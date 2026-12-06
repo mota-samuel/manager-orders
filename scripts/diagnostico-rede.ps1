@@ -61,7 +61,15 @@ foreach ($p in 80, 5000) {
 }
 $udp = Get-NetUDPEndpoint -LocalPort 5353 -ErrorAction SilentlyContinue |
     Where-Object { (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName -like "TiuDri*" }
-if ($udp) { Ok "Nome na rede (UDP 5353) ativo" } else { Ruim "Nome na rede (UDP 5353) NAO esta ativo"; $problemas += "O nome tiudri.local nao esta respondendo; use o IP enquanto isso." }
+$nomePc = $env:COMPUTERNAME
+if ($udp) { Ok "Nome na rede (UDP 5353) ativo" }
+elseif ($nomePc -ieq "tiudri") { Ok "O computador se chama TIUDRI: o proprio Windows responde por tiudri.local" }
+else {
+    Ruim "O Windows nao deixou o sistema responder por tiudri.local (porta UDP 5353 presa pelo Windows)"
+    Info "Solucao: renomear este computador (hoje '$nomePc') para 'tiudri'; o proprio Windows passa a responder pelo nome."
+    $problemas += "tiudri.local sem resposta: renomeie o computador para 'tiudri' (o script faz isso se voce aceitar) e reinicie. Enquanto isso, use o IP."
+    $correcoes += "renomear"
+}
 
 # 4. Rede do Windows: Publica bloqueia (as regras do firewall valem para Privada)
 Write-Host ""
@@ -128,7 +136,9 @@ Write-Host ""
 Write-Host "=== Resultado ===" -ForegroundColor Cyan
 if ($enderecos.Count) {
     Write-Host "No celular (mesmo Wi-Fi do computador), teste nesta ordem:" -ForegroundColor Yellow
-    if ($portas[80]) { Write-Host "    http://tiudri.local" -ForegroundColor Yellow } else { Write-Host "    http://tiudri.local:5000" -ForegroundColor Yellow }
+    if ($udp -or $nomePc -ieq "tiudri") {
+        if ($portas[80]) { Write-Host "    http://tiudri.local" -ForegroundColor Yellow } else { Write-Host "    http://tiudri.local:5000" -ForegroundColor Yellow }
+    }
     foreach ($e in $enderecos) { Write-Host "    $e" -ForegroundColor Yellow }
 }
 if ($problemas.Count) {
@@ -159,6 +169,16 @@ if ($correcoes.Count) {
             Write-Host "Firewall liberado (TCP 80 e 5000, UDP 5353)." -ForegroundColor Green
         }
         if ($correcoes -contains "servico") { Start-Service $servico; Write-Host "Servico iniciado." -ForegroundColor Green }
+        if ($correcoes -contains "renomear") {
+            Write-Host ""
+            Write-Host "Atencao: impressoras ou pastas compartilhadas por OUTROS computadores pelo nome '$nomePc' precisam ser ajustadas depois." -ForegroundColor DarkYellow
+            Write-Host "(As impressoras do Tiu Dri ligadas neste computador por USB nao sao afetadas.)" -ForegroundColor DarkYellow
+            if ((Read-Host "Renomear '$nomePc' para 'tiudri'? [S/N]") -match '^[sS]') {
+                Rename-Computer -NewName "tiudri" -Force
+                Write-Host "Computador renomeado. REINICIE o computador para valer." -ForegroundColor Green
+                if ((Read-Host "Reiniciar agora? [S/N]") -match '^[sS]') { Restart-Computer -Force }
+            }
+        }
         Write-Host "Pronto. Teste de novo no celular."
     }
 }

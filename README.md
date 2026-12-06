@@ -116,6 +116,10 @@ Isso cria a pasta `publicado`, que já inclui tudo. O PC da lanchonete **não pr
 - Funciona em iPhone, Windows, Mac e na maioria dos Android recentes. Alguns Android não
   entendem `.local`: nesses, use o IP (mostrado em **Config. → Endereço do sistema na rede**).
 - Os **QR Codes das mesas usam sempre o IP**, porque são lidos pelo celular de qualquer cliente.
+- Em alguns computadores o Windows não divide a porta do nome (UDP 5353) e o `tiudri.local` não
+  responde. Solução: **renomear o computador para `tiudri`** (Configurações → Sistema → Sobre →
+  Renomear este PC) e reiniciar; aí o próprio Windows responde pelo nome. O diagnóstico abaixo
+  detecta isso e faz a troca se você aceitar.
 - **O celular não abre?** No PC do caixa, rode `scripts\diagnostico-rede.ps1` (botão direito →
   Executar com o PowerShell). Ele confere versão instalada, serviço, portas, firewall, se a rede está
   como Privada e se o `tiudri.local` responde; mostra os endereços que funcionam e oferece corrigir.

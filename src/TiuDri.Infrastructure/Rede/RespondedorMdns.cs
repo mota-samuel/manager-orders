@@ -49,7 +49,16 @@ public class RespondedorMdns(NomeNaRede nome, ILogger<RespondedorMdns> log) : Ba
         }
         catch (SocketException e)
         {
-            nome.Problema = $"Não consegui usar a porta UDP {MensagemMdns.Porta} ({e.SocketErrorCode}). Use o endereço pelo IP.";
+            // Alguns Windows não dividem a porta do mDNS. Se o computador se chama "tiudri", o próprio Windows responde.
+            if (NomeDoComputadorAtende(nome.Nome))
+            {
+                nome.Respondendo = true;
+                log.LogInformation("Porta mDNS ocupada ({Erro}); o Windows responde por {Nome} (nome do computador).", e.SocketErrorCode, nome.Nome);
+                return;
+            }
+            nome.Problema = $"O Windows não deixou o sistema responder por {nome.Nome} (porta UDP {MensagemMdns.Porta}: {e.SocketErrorCode}). " +
+                $"Solução: renomeie este computador para \"{nome.Nome[..^".local".Length]}\" (Configurações → Sistema → Sobre → Renomear este PC) " +
+                "e reinicie; aí o próprio Windows responde pelo nome. Enquanto isso, use o IP.";
             log.LogWarning("Nome na rede desligado: {Problema}", nome.Problema);
             return;
         }
@@ -84,6 +93,10 @@ public class RespondedorMdns(NomeNaRede nome, ILogger<RespondedorMdns> log) : Ba
             _socket.Dispose();
         }
     }
+
+    /// <summary>O computador se chama igual ao nome (ex.: "TIUDRI" para tiudri.local): o Windows já responde por ele.</summary>
+    public static bool NomeDoComputadorAtende(string nomeLocal) =>
+        string.Equals(Environment.MachineName + ".local", nomeLocal, StringComparison.OrdinalIgnoreCase);
 
     private static Socket Abrir()
     {
