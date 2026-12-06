@@ -1,10 +1,21 @@
 import { api, tentar } from '../api.js';
 import { h, moeda, hora, janela, campo, ocupado, encher } from '../ui.js';
+import { CHAVE_ABRIR_CARDAPIO } from './comanda.js';
 
 let raiz;
+let relogio;   // redesenha a cada minuto para atualizar o "há X min"
+
+/** "há 12 min" desde o último envio para a cozinha. */
+const ha = d => {
+  if (!d) return null;
+  const min = Math.max(0, Math.floor((Date.now() - new Date(d)) / 60000));
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`;
+};
 
 export async function render(app) {
   raiz = app;
+  clearInterval(relogio);
+  relogio = setInterval(() => { if (raiz.isConnected) desenhar(); else clearInterval(relogio); }, 60000);
   await desenhar();
 }
 
@@ -53,6 +64,7 @@ async function desenhar() {
     const total = lista.reduce((s, c) => s + c.total, 0);
     const pendentes = lista.reduce((s, c) => s + c.qtdPendentes, 0);
     const alerta = lista.some(c => c.qtdDoCliente > 0) || dados.chamados.some(ch => ch.mesa === n);
+    const envio = lista.map(c => c.ultimoEnvioEm).filter(Boolean).sort().at(-1);
     mesas.push(h('button', {
       class: 'mesa' + (lista.length ? ' ocupada' : '') + (alerta ? ' alerta' : ''),
       onclick: () => lista.length ? escolherComanda(n, lista) : abrirComanda('Mesa', n),
@@ -61,7 +73,8 @@ async function desenhar() {
       h('span', { class: 'mesa-num' }, n),
       lista.length
         ? h('span', { class: 'mesa-info' }, moeda(total), lista.length > 1 ? ` · ${lista.length} comandas` : '')
-        : h('span', { class: 'mesa-info' }, 'livre')));
+        : h('span', { class: 'mesa-info' }, 'livre'),
+      envio ? h('span', { class: 'mesa-tempo', title: 'Desde o último envio para a cozinha' }, `🕒 ${ha(envio)}`) : null));
   }
 
   encher(raiz, 
@@ -90,7 +103,7 @@ function cardComanda(c) {
       h('strong', {}, c.cliente || `Comanda #${c.id}`),
       h('strong', {}, moeda(c.total))),
     h('div', { class: 'linha sutil' },
-      h('span', {}, `#${c.id} · ${hora(c.abertaEm)} · ${c.abertaPor}`),
+      h('span', {}, `#${c.id} · ${hora(c.abertaEm)} · ${c.abertaPor}`, c.ultimoEnvioEm ? ` · 🕒 ${ha(c.ultimoEnvioEm)}` : ''),
       h('span', {}, `${c.qtdItens} ${c.qtdItens === 1 ? 'item' : 'itens'}`)),
     c.qtdDoCliente ? h('div', { class: 'aviso-pendente' }, `📱 ${c.qtdDoCliente} pedido(s) pelo celular para conferir`) : null,
     c.qtdPendentes > c.qtdDoCliente ? h('div', { class: 'aviso-pendente' }, `${c.qtdPendentes - c.qtdDoCliente} não enviado(s) para a cozinha`) : null);
@@ -107,6 +120,8 @@ function escolherComanda(mesa, lista) {
 }
 
 export function abrirComanda(tipo, mesa) {
+  // Mesa: abre na hora e já mostra o cardápio. O nome do cliente, se quiser, vai depois em "Mesa / cliente".
+  if (tipo === 'Mesa') return abrirMesa(mesa);
   const cliente = h('input', { type: 'text', maxlength: 40, placeholder: tipo === 'Mesa' ? 'Ex.: João' : 'Ex.: João, moto azul…' });
   const criar = async () => {
     const c = await ocupado(botao, () => tentar(() => api.post('/comandas', { tipo, mesa, cliente: cliente.value })));
@@ -117,4 +132,11 @@ export function abrirComanda(tipo, mesa) {
   const j = janela(tipo === 'Mesa' ? `Nova comanda · Mesa ${mesa}` : 'Novo pedido no balcão',
     campo('Nome do cliente (opcional)', cliente),
     [h('button', { class: 'btn', onclick: () => j.fechar() }, 'Cancelar'), botao]);
+}
+
+async function abrirMesa(mesa) {
+  const c = await tentar(() => api.post('/comandas', { tipo: 'Mesa', mesa }));
+  if (!c) return;
+  sessionStorage.setItem(CHAVE_ABRIR_CARDAPIO, String(c.id));
+  location.hash = `#/comanda/${c.id}`;
 }

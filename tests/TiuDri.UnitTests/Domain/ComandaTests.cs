@@ -170,4 +170,20 @@ public class ComandaTests
         cfg.ValidarLocal(TipoComanda.Balcao, null);
         Assert.Throws<RegraDeNegocioException>(() => cfg.Atualizar("Tiu Dri", 4, 0, null, maiorMesaEmUso: 7, slogan: null));
     }
+
+    [Fact]
+    public void Vazia_so_sem_itens_e_ultimo_envio_e_o_mais_recente()
+    {
+        var c = Criar.ComandaMesa();
+        Assert.True(c.Vazia);
+        Assert.Null(c.UltimoEnvioEm);
+
+        c.AdicionarItem(Criar.Refrigerante(), Opcoes(), "Ana", Agora);
+        Assert.False(c.Vazia);
+        c.EnviarPendentes(Agora);
+        c.AdicionarItem(Criar.Refrigerante(), Opcoes(), "Ana", Agora.AddMinutes(10));
+        Assert.Equal(Agora, c.UltimoEnvioEm);   // item pendente não conta
+        c.EnviarPendentes(Agora.AddMinutes(12));
+        Assert.Equal(Agora.AddMinutes(12), c.UltimoEnvioEm);
+    }
 }

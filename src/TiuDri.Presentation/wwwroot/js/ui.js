@@ -35,11 +35,19 @@ export const valorParaCampo = v => (Number(v) || 0).toFixed(2).replace('.', ',')
 export const hora = d => new Date(d).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 export const dataHora = d => new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
-export function toast(msg, tipo = 'ok', ms = 3500) {
-  const t = h('div', { class: `toast ${tipo}` }, msg);
+/**
+ * Aviso rápido. Com <c>acao</c> ({ rotulo, fn }) ganha um botão, ex.: "Desfazer".
+ */
+export function toast(msg, tipo = 'ok', ms = 3500, acao = null) {
+  const t = h('div', { class: `toast ${tipo}` }, h('span', {}, msg),
+    acao ? h('button', { class: 'toast-acao', onclick: () => { t.remove(); acao.fn(); } }, acao.rotulo) : null);
   document.getElementById('toasts').append(t);
   setTimeout(() => t.remove(), ms);
+  return t;
 }
+
+/** Mouse e teclado (computador do balcão). No celular não abrimos o teclado sozinhos: ele cobre metade da tela. */
+export const temTeclado = () => window.matchMedia('(pointer: fine)').matches;
 
 /** Mostra o resultado de uma impressão retornada pela API. */
 export function avisarImpressao(r) {
@@ -53,7 +61,8 @@ export function avisarImpressao(r) {
  * Abre uma janela. `conteudo` é um elemento; `acoes` uma lista de botões.
  * Retorna { fechar, corpo }.
  */
-export function janela(titulo, conteudo, acoes = [], { larga = false, aoFechar } = {}) {
+/** @param focar 'auto' = foca o 1º campo só no computador; true = sempre (quando é preciso digitar). */
+export function janela(titulo, conteudo, acoes = [], { larga = false, aoFechar, focar = 'auto' } = {}) {
   const fundo = h('div', { class: 'janela-fundo' });
   const fechar = () => { fundo.remove(); document.removeEventListener('keydown', esc); aoFechar?.(); };
   const esc = e => { if (e.key === 'Escape') fechar(); };
@@ -67,7 +76,8 @@ export function janela(titulo, conteudo, acoes = [], { larga = false, aoFechar }
   fundo.addEventListener('mousedown', e => { if (e.target === fundo) fechar(); });
   document.addEventListener('keydown', esc);
   document.body.append(fundo);
-  setTimeout(() => caixa.querySelector('input:not([type=checkbox]):not([type=radio]), textarea, select')?.focus(), 50);
+  if (focar === true || (focar === 'auto' && temTeclado()))
+    setTimeout(() => caixa.querySelector('input:not([type=checkbox]):not([type=radio]), textarea, select')?.focus({ preventScroll: true }), 50);
   return { fechar, corpo: caixa };
 }
 
@@ -95,7 +105,7 @@ export function perguntar(titulo, rotulo, { valor = '', textoSim = 'OK', obrigat
     const j = janela(titulo, h('label', { class: 'campo' }, rotulo, campo), [
       h('button', { class: 'btn', onclick: () => j.fechar() }, 'Cancelar'),
       h('button', { class: 'btn primario', onclick: ok }, textoSim),
-    ], { aoFechar: () => resolve(resposta) });
+    ], { aoFechar: () => resolve(resposta), focar: true });
   });
 }
 

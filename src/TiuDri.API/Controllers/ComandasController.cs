@@ -4,6 +4,7 @@ using TiuDri.Application.UseCases.Comandas.AbrirComanda;
 using TiuDri.Application.UseCases.Comandas.AdicionarItem;
 using TiuDri.Application.UseCases.Comandas.AlterarLocalComanda;
 using TiuDri.Application.UseCases.Comandas.CancelarComanda;
+using TiuDri.Application.UseCases.Comandas.DescartarComanda;
 using TiuDri.Application.UseCases.Comandas.EditarItem;
 using TiuDri.Application.UseCases.Comandas.EnviarParaCozinha;
 using TiuDri.Application.UseCases.Comandas.FecharComanda;
@@ -40,6 +41,14 @@ public class ComandasController : ControllerBase
     [HttpPut("comandas/{id:int}")]
     public async Task<IActionResult> AlterarLocal([FromServices] IAlterarLocalComandaUseCase useCase, int id,
         [FromBody] RequestAbrirComandaJson request) => Ok(await useCase.Execute(id, request));
+
+    /// <summary>Apaga comanda sem nenhum item (aberta por engano).</summary>
+    [HttpDelete("comandas/{id:int}")]
+    public async Task<IActionResult> Descartar([FromServices] IDescartarComandaUseCase useCase, int id)
+    {
+        await useCase.Execute(id);
+        return NoContent();
+    }
 
     [HttpPost("comandas/{id:int}/itens")]
     public async Task<IActionResult> AdicionarItem([FromServices] IAdicionarItemUseCase useCase, int id,

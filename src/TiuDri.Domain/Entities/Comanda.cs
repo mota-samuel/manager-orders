@@ -222,6 +222,12 @@ public class Comanda : Entidade
         return naCozinha;
     }
 
+    /// <summary>Aberta por engano e sem nada lançado: pode sumir sem deixar rastro no histórico.</summary>
+    public bool Vazia => Status == StatusComanda.Aberta && _itens.Count == 0 && _pagamentos.Count == 0;
+
+    /// <summary>Última vez que algo foi para a cozinha (para o painel mostrar há quanto tempo).</summary>
+    public DateTime? UltimoEnvioEm => _itens.Where(i => i.Status == StatusItem.Enviado).Max(i => i.EnviadoEm);
+
     public void GarantirFechada()
     {
         if (Status != StatusComanda.Fechada) throw new RegraDeNegocioException(MensagensDeErro.COMANDA_NAO_FOI_FECHADA);

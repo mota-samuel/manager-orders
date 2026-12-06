@@ -1,7 +1,11 @@
 import { api, tentar } from '../api.js';
 import { h, moeda, hora, dataHora, janela, campo, confirmar, perguntar, toast, avisarImpressao, ocupado, encher, lerValor, valorParaCampo } from '../ui.js';
 
+/** Painel avisa a comanda recém-aberta de uma mesa para já abrir o cardápio (menos toques para o garçom). */
+export const CHAVE_ABRIR_CARDAPIO = 'tiudri-abrir-cardapio';
+
 let raiz, comandaId, cardapio = null;
+let ultima = null;   // última versão desenhada da comanda
 
 const STATUS_ITEM = { Pendente: 'Não enviado', Enviado: 'Na cozinha', Cancelado: 'Cancelado' };
 
@@ -15,6 +19,18 @@ export async function render(app, id) {
   comandaId = Number(id);
   await carregarCardapio();
   await desenhar();
+  if (sessionStorage.getItem(CHAVE_ABRIR_CARDAPIO) === String(comandaId) && ultima?.id === comandaId) {
+    sessionStorage.removeItem(CHAVE_ABRIR_CARDAPIO);
+    escolherProduto(ultima);
+  }
+}
+
+/** Saiu da comanda sem lançar nada (tocou na mesa errada, desistiu): apaga para a mesa não ficar "ocupada com R$ 0,00". */
+export function aoSair(id) {
+  const c = ultima;
+  if (c && c.id === Number(id) && c.status === 'Aberta' && c.itens.length === 0 && c.pagamentos.length === 0)
+    api.del(`/comandas/${c.id}`).catch(() => {});
+  document.querySelectorAll('.janela-fundo').forEach(j => j.remove());
 }
 
 export function aoEvento(evento) {
@@ -25,6 +41,7 @@ export function aoEvento(evento) {
 async function desenhar(c) {
   c ??= await tentar(() => api.get(`/comandas/${comandaId}`));
   if (!c || !raiz.isConnected || c.id !== comandaId) return;
+  ultima = c;
   const aberta = c.status === 'Aberta';
   const pendentes = c.itens.filter(i => i.status === 'Pendente').length;
 
@@ -57,11 +74,13 @@ async function desenhar(c) {
       c.jaRecebido > 0 && aberta ? h('div', { class: 'linha falta' }, h('span', {}, 'Falta pagar'), h('span', {}, moeda(c.restante))) : null),
 
     aberta ? h('div', { class: 'barra-acoes' },
-      h('button', { class: 'btn primario grande', onclick: () => escolherProduto(c) }, '+ Adicionar item'),
-      h('button', {
-        class: 'btn grande ' + (pendentes ? 'destaque' : ''), disabled: !pendentes,
-        onclick: e => enviar(e.currentTarget),
-      }, pendentes ? `🖨 Enviar para cozinha (${pendentes})` : 'Tudo enviado ✓'),
+      // Fica presa no rodapé do celular: as duas ações do garçom sempre ao alcance do polegar.
+      h('div', { class: 'barra-principal' },
+        h('button', { class: 'btn primario grande', onclick: () => escolherProduto(c) }, '+ Item'),
+        h('button', {
+          class: 'btn grande ' + (pendentes ? 'destaque' : ''), disabled: !pendentes,
+          onclick: e => enviar(e.currentTarget),
+        }, pendentes ? `🖨 Enviar (${pendentes})` : 'Tudo enviado ✓')),
       h('div', { class: 'acoes-secundarias' },
         h('button', { class: 'btn', onclick: e => imprimir(e.currentTarget, 'preconta') }, 'Pré-conta'),
         h('button', { class: 'btn', onclick: e => imprimir(e.currentTarget, 'reimprimir') }, 'Reimprimir pedido'),
@@ -121,9 +140,17 @@ function escolherProduto(c) {
       .flatMap(cat => cat.produtos)
       .filter(p => !termo || p.nome.toLowerCase().includes(termo));
     encher(grade, ...(produtos.length
-      ? produtos.map(p => h('button', { class: 'produto', onclick: () => opcoesItem(c, p) },
-        h('span', { class: 'produto-nome' }, p.nome),
-        h('span', { class: 'produto-preco' }, moeda(p.preco))))
+      ? produtos.map(p => semOpcoes(p)
+        // Sem ingredientes nem adicionais (bebidas, porções): 1 toque já lança; ⚙ abre as opções.
+        ? h('div', { class: 'produto-rapido' },
+          h('button', { class: 'produto', onclick: e => adicionarRapido(c, p, e.currentTarget) },
+            h('span', { class: 'produto-nome' }, p.nome),
+            h('span', { class: 'produto-preco' }, moeda(p.preco)),
+            h('span', { class: 'produto-dica' }, '1 toque adiciona')),
+          h('button', { class: 'produto-opcoes', 'aria-label': `Opções de ${p.nome}`, title: 'Quantidade, observação…', onclick: () => opcoesItem(c, p) }, '⚙'))
+        : h('button', { class: 'produto', onclick: () => opcoesItem(c, p) },
+          h('span', { class: 'produto-nome' }, p.nome),
+          h('span', { class: 'produto-preco' }, moeda(p.preco))))
       : [h('p', { class: 'vazio' }, cardapio.length ? 'Nenhum produto encontrado.' : 'Cardápio vazio. Cadastre produtos em "Cardápio".')]));
   };
   const desenharAbas = () => encher(abas, 
@@ -138,6 +165,23 @@ function escolherProduto(c) {
 
   const j = janela('Adicionar item', h('div', {}, busca, abas, grade),
     [h('button', { class: 'btn primario', onclick: () => j.fechar() }, 'Concluir')], { larga: true });
+}
+
+const semOpcoes = p => !p.ingredientes.length && !p.adicionais.length;
+
+/** Lança 1 unidade direto (bebida sai "agora", como no padrão). "Desfazer" tira o item enquanto não foi enviado. */
+async function adicionarRapido(c, p, botao) {
+  botao.disabled = true;
+  const r = await tentar(() => api.post(`/comandas/${c.id}/itens`, { produtoId: p.id, quantidade: 1 }));
+  botao.disabled = false;
+  if (!r) return;
+  botao.classList.remove('adicionado'); void botao.offsetWidth; botao.classList.add('adicionado');
+  const novo = r.itens.filter(i => i.produtoId === p.id && i.status === 'Pendente').at(-1);
+  toast(`+1 ${p.nome}`, 'ok', 4000, novo ? {
+    rotulo: 'Desfazer',
+    fn: async () => { const d = await tentar(() => api.del(`/comandas/${c.id}/itens/${novo.id}`)); if (d) desenhar(d.comanda ?? d); },
+  } : null);
+  desenhar(r);
 }
 
 /** Janela de opções de um item (novo ou edição). */
@@ -194,11 +238,12 @@ function opcoesItem(c, produto, existente) {
       h('button', { class: 'btn', onclick: () => { if (qtd < 99) { qtd++; atualizar(); } } }, '+')),
     !produto ? h('p', { class: 'aviso' }, 'Este produto não está mais ativo no cardápio: só dá para mudar quantidade e observação.') : null,
     chkIng.length ? h('fieldset', {},
-      h('legend', {}, 'Ingredientes (desmarque para tirar)'),
-      chkIng.map(x => h('label', { class: 'check' }, x.el, x.i.nome))) : null,
-    chkAd.length ? h('fieldset', {},
-      h('legend', {}, 'Adicionais'),
-      chkAd.map(x => h('label', { class: 'check' }, x.el, x.a.nome, h('span', { class: 'sutil' }, ` +${moeda(x.a.preco)}`)))) : null,
+      h('legend', {}, 'Ingredientes · toque para tirar'),
+      h('div', { class: 'chips' }, chkIng.map(x => h('label', { class: 'chip-ing' }, x.el, x.i.nome)))) : null,
+    // Adicionais recolhidos: lista longa (20+) empurrava os ingredientes para fora da tela.
+    chkAd.length ? h('details', { class: 'adicionais', open: chkAd.some(x => x.el.checked) },
+      h('summary', {}, `+ Adicionais (${chkAd.length})`),
+      chkAd.map(x => h('label', { class: 'check' }, x.el, h('span', { class: 'adic-nome' }, x.a.nome), h('span', { class: 'sutil' }, `+${moeda(x.a.preco)}`)))) : null,
     campo('Observação', obs),
     existente?.status === 'Enviado' ? h('p', { class: 'aviso' }, 'Este item já está na cozinha: ao salvar, será impresso um aviso de ALTERAÇÃO.') : null);
 

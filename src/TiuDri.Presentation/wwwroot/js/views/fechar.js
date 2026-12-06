@@ -1,11 +1,24 @@
 import { api, tentar } from '../api.js';
-import { h, moeda, lerValor, valorParaCampo, campo, toast, avisarImpressao, ocupado, encher } from '../ui.js';
+import { h, moeda, lerValor, valorParaCampo, campo, toast, avisarImpressao, ocupado, encher, temTeclado } from '../ui.js';
 
 const FORMAS = [
-  { id: 'Dinheiro', rotulo: '💵 Dinheiro' },
-  { id: 'Pix', rotulo: '⚡ Pix' },
-  { id: 'Cartao', rotulo: '💳 Cartão' },
+  { id: 'Dinheiro', rotulo: '💵 Dinheiro', tecla: 'D' },
+  { id: 'Pix', rotulo: '⚡ Pix', tecla: 'P' },
+  { id: 'Cartao', rotulo: '💳 Cartão', tecla: 'C' },
 ];
+const NOTAS = [10, 20, 50, 100, 200];
+
+/** Notas que o cliente provavelmente vai entregar: as que cobrem o que falta (no máximo 3). */
+export function notasProvaveis(falta) {
+  if (!(falta > 0)) return [];
+  return NOTAS.filter(n => n > falta).slice(0, 3);
+}
+
+let teclas = null;   // atalhos do teclado enquanto a tela está aberta
+export function aoSair() {
+  if (teclas) document.removeEventListener('keydown', teclas);
+  teclas = null;
+}
 const rotuloForma = id => FORMAS.find(f => f.id === id)?.rotulo ?? id;
 const centavos = v => Math.round(v * 100);
 const MAX_PESSOAS = 50;
@@ -45,6 +58,7 @@ export async function render(app, id) {
   const resumo = h('div', { class: 'totais' });
   const blocoDivisao = h('div', { class: 'divisao' });
   const lista = h('div', { class: 'lista-pagamentos' });
+  const rapidos = h('div', { class: 'notas-rapidas' });
   const confirmar = h('button', { class: 'btn sucesso grande', onclick: () => concluir() });
   const botoesModo = {
     conta: h('button', { class: 'segmento', onclick: () => trocarModo('conta') }, 'Conta inteira'),
@@ -125,6 +139,11 @@ export async function render(app, id) {
       h('strong', {}, moeda(p.valor)),
       h('button', { class: 'btn-icone', 'aria-label': 'Remover', onclick: () => { pagamentos.splice(idx, 1); atualizar(); } }, '✕'))));
     if (preencherValor) valor.value = k.falta > 0 ? valorParaCampo(k.falta) : '';
+    // Dinheiro em 1 clique: o valor exato ou a nota que o cliente entregou (o troco aparece na hora).
+    encher(rapidos, k.falta > 0 && !k.erro ? [
+      h('button', { class: 'btn', onclick: () => receber('Dinheiro', k.falta) }, `💵 Exato ${moeda(k.falta)}`),
+      notasProvaveis(k.falta).map(n => h('button', { class: 'btn', onclick: () => receber('Dinheiro', n) }, `💵 ${moeda(n)}`)),
+    ] : null);
     confirmar.textContent = modo === 'itens'
       ? (selecionados.size === emAberto.length ? 'Receber e fechar a conta' : 'Receber itens marcados')
       : 'Confirmar fechamento';
@@ -138,11 +157,16 @@ export async function render(app, id) {
     atualizar();
   };
 
+  const receber = (forma, v) => {
+    pagamentos.push({ forma, valor: v });
+    atualizar();
+    if (temTeclado()) { valor.focus(); valor.select(); }
+  };
+
   const adicionar = forma => {
     const v = lerValor(valor.value);
     if (!(v > 0)) { toast('Informe o valor recebido.', 'aviso'); valor.focus(); return; }
-    pagamentos.push({ forma, valor: v });
-    atualizar();
+    receber(forma, v);
   };
 
   const imprimirDivisao = botao => ocupado(botao, async () => {
@@ -174,6 +198,17 @@ export async function render(app, id) {
     }
   });
 
+  // Computador do balcão: digita o valor, D/P/C lança a forma, Enter confirma.
+  aoSair();
+  teclas = e => {
+    if (!app.isConnected) return aoSair();
+    if (e.ctrlKey || e.altKey || e.metaKey || document.querySelector('.janela-fundo')) return;
+    const forma = FORMAS.find(f => f.tecla === e.key.toUpperCase());
+    if (forma && e.target !== desconto) { e.preventDefault(); adicionar(forma.id); return; }
+    if (e.key === 'Enter' && e.target.tagName !== 'BUTTON' && !confirmar.disabled) { e.preventDefault(); concluir(); }
+  };
+  document.addEventListener('keydown', teclas);
+
   chkTaxa.addEventListener('change', () => atualizar());
   desconto.addEventListener('input', () => atualizar());
 
@@ -194,7 +229,10 @@ export async function render(app, id) {
         h('h2', {}, 'Pagamento'),
         campo('Valor recebido', valor, 'Digite o valor e toque na forma de pagamento. Pode combinar várias.'),
         h('div', { class: 'formas' }, FORMAS.map(f => h('button', { class: 'btn grande', onclick: () => adicionar(f.id) }, f.rotulo))),
+        rapidos,
+        temTeclado() ? h('div', { class: 'atalhos' }, 'Atalhos: ', FORMAS.map(f => [h('kbd', {}, f.tecla), ` ${f.id === 'Cartao' ? 'Cartão' : f.id}  `]), h('kbd', {}, 'Enter'), ' confirma') : null,
         lista,
         confirmar)));
   atualizar();
+  if (temTeclado()) { valor.focus(); valor.select(); }
 }

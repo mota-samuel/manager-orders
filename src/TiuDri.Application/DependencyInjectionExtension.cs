@@ -60,6 +60,7 @@ public static class DependencyInjectionExtension
         services.AddScoped<TiuDri.Application.UseCases.Mesas.FazerPedidoCliente.IFazerPedidoClienteUseCase, TiuDri.Application.UseCases.Mesas.FazerPedidoCliente.FazerPedidoClienteUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Mesas.ChamarAtendente.IChamarAtendenteUseCase, TiuDri.Application.UseCases.Mesas.ChamarAtendente.ChamarAtendenteUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Mesas.AtenderChamado.IAtenderChamadoUseCase, TiuDri.Application.UseCases.Mesas.AtenderChamado.AtenderChamadoUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Comandas.DescartarComanda.IDescartarComandaUseCase, TiuDri.Application.UseCases.Comandas.DescartarComanda.DescartarComandaUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Comandas.ReceberItens.IReceberItensUseCase, TiuDri.Application.UseCases.Comandas.ReceberItens.ReceberItensUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Comandas.ReimprimirComprovante.IReimprimirComprovanteUseCase, TiuDri.Application.UseCases.Comandas.ReimprimirComprovante.ReimprimirComprovanteUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Comandas.CancelarComanda.ICancelarComandaUseCase, TiuDri.Application.UseCases.Comandas.CancelarComanda.CancelarComandaUseCase>();

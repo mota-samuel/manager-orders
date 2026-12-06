@@ -258,6 +258,38 @@ button.tabela-linha:hover { background: var(--fundo); }
 .toast { padding: .8rem 1rem; border-radius: 10px; color: #fff; background: #2b2722; box-shadow: 0 4px 16px rgba(0,0,0,.25); font-weight: 500; animation: aparece .15s; }
 .toast.erro { background: var(--vermelho); }
 .toast.aviso { background: #8a5b00; }
+.toast { display: flex; align-items: center; gap: .75rem; }
+.toast > span { flex: 1; }
+.toast-acao { background: none; border: 1px solid rgba(255,255,255,.6); color: var(--amarelo); font: inherit; font-weight: 800; border-radius: 8px; padding: .35rem .7rem; cursor: pointer; }
+
+/* ---------- Comanda: barra principal, toque rápido, ingredientes */
+.barra-principal { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.barra-principal .btn { min-height: 52px; font-size: 1.05rem; font-weight: 700; }
+.produto-rapido { position: relative; display: flex; }
+.produto-rapido .produto { flex: 1; padding-right: 2.4rem; }
+.produto-opcoes {
+  position: absolute; top: 4px; right: 4px; width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid var(--borda); background: var(--fundo, #f6f2ea); font-size: 1rem; cursor: pointer;
+}
+.produto-dica { font-size: .72rem; color: var(--sutil); }
+.produto.adicionado { animation: adicionado .6s ease-out; }
+@keyframes adicionado { 0% { background: #d9f2dd; border-color: var(--verde); } 100% { background: var(--superficie); } }
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.chip-ing {
+  display: inline-flex; align-items: center; padding: .5rem .8rem; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--borda); background: var(--superficie); font-weight: 500; user-select: none; min-height: 40px;
+}
+.chip-ing input { position: absolute; opacity: 0; pointer-events: none; }
+.chip-ing:has(input:not(:checked)) { text-decoration: line-through; color: var(--vermelho); border-color: var(--vermelho); background: #fdecea; }
+.chip-ing:has(input:focus-visible) { outline: 2px solid var(--vermelho); outline-offset: 2px; }
+details.adicionais { border: 1px solid var(--borda); border-radius: 10px; padding: 0 .75rem; margin: .5rem 0; }
+details.adicionais summary { padding: .7rem 0; font-weight: 700; cursor: pointer; }
+details.adicionais[open] summary { border-bottom: 1px dashed var(--borda); margin-bottom: .2rem; }
+.adic-nome { flex: 1; }
+.mesa-tempo { font-size: .75rem; color: var(--sutil); text-align: center; }
+.atalhos { font-size: .8rem; color: var(--sutil); margin-top: .4rem; }
+.atalhos kbd { border: 1px solid var(--borda); border-bottom-width: 2px; border-radius: 4px; padding: 0 .3rem; font: inherit; font-weight: 700; }
+.notas-rapidas { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; }
 
 /* ---------- Celular */
 @media (max-width: 640px) {
@@ -271,6 +303,26 @@ button.tabela-linha:hover { background: var(--fundo); }
   .barra-acoes { grid-template-columns: 1fr; }
   .formas { grid-template-columns: 1fr 1fr 1fr; }
   .formas .btn { font-size: .95rem; padding: .5rem; }
+
+  /* Cabeçalho numa linha só: sobra tela para o que importa. */
+  .topo { flex-wrap: nowrap; gap: .4rem; padding: .3rem .5rem; padding-top: max(.3rem, env(safe-area-inset-top)); }
+  .marca-texto, .usuario { display: none; }
+  .marca img { width: 34px; height: 34px; }
+  .menu { order: 0; width: auto; flex: 1; justify-content: flex-start; }
+  .menu a { padding: .35rem .55rem; font-size: .85rem; }
+
+  /* Avisos no topo: embaixo ficam sob o polegar e sob a barra de ações. */
+  #toasts { top: calc(.5rem + env(safe-area-inset-top)); bottom: auto; }
+
+  /* Abas de categoria: esmaece a borda para mostrar que tem mais para o lado. */
+  .abas { mask-image: linear-gradient(to right, #000 85%, transparent); -webkit-mask-image: linear-gradient(to right, #000 85%, transparent); padding-right: 2rem; }
+
+  /* "+ Item" e "Enviar" sempre ao alcance do polegar. */
+  .barra-principal {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; padding: .6rem .75rem;
+    padding-bottom: max(.6rem, env(safe-area-inset-bottom));
+    background: var(--superficie); box-shadow: 0 -3px 12px rgba(0,0,0,.12);
+  }
 }
 
 /* Troca de ingrediente */

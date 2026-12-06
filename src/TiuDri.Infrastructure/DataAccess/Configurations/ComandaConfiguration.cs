@@ -12,7 +12,8 @@ public class ComandaConfiguration : IEntityTypeConfiguration<Comanda>
         b.Ignore(c => c.ItensAtivos).Ignore(c => c.ItensPendentes).Ignore(c => c.ItensEnviados)
             .Ignore(c => c.Subtotal).Ignore(c => c.Total).Ignore(c => c.Identificacao)
             .Ignore(c => c.ItensEmAberto).Ignore(c => c.SubtotalEmAberto).Ignore(c => c.JaRecebido).Ignore(c => c.Restante)
-            .Ignore(c => c.ItensDoClienteAConferir).Ignore(c => c.Local);
+            .Ignore(c => c.ItensDoClienteAConferir).Ignore(c => c.Local)
+            .Ignore(c => c.Vazia).Ignore(c => c.UltimoEnvioEm);
 
         b.HasMany(c => c.Itens).WithOne().HasForeignKey(i => i.ComandaId).OnDelete(DeleteBehavior.Cascade);
         b.HasMany(c => c.Pagamentos).WithOne().HasForeignKey(p => p.ComandaId).OnDelete(DeleteBehavior.Cascade);

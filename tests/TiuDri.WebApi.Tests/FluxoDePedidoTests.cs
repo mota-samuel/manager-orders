@@ -131,6 +131,24 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
     }
 
     [Fact]
+    public async Task Comanda_aberta_por_engano_e_descartada_so_se_vazia()
+    {
+        var http = await ClienteIdentificado("Caio");
+        var id = (await Json(await http.PostAsJsonAsync("/api/comandas", new { tipo = "Mesa", mesa = 8 }))).GetProperty("id").GetInt32();
+        Assert.Equal(HttpStatusCode.NoContent, (await http.DeleteAsync($"/api/comandas/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync($"/api/comandas/{id}")).StatusCode);
+
+        var categoria = await Json(await http.PostAsJsonAsync("/api/categorias", new { nome = "Doces", ordem = 5 }));
+        var produto = await Json(await http.PostAsJsonAsync("/api/produtos", new
+        {
+            nome = "Pudim", preco = 9, categoriaId = categoria.GetProperty("id").GetInt32(), ativo = true,
+        }));
+        id = (await Json(await http.PostAsJsonAsync("/api/comandas", new { tipo = "Mesa", mesa = 8 }))).GetProperty("id").GetInt32();
+        await Json(await http.PostAsJsonAsync($"/api/comandas/{id}/itens", new { produtoId = produto.GetProperty("id").GetInt32(), quantidade = 1 }));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await http.DeleteAsync($"/api/comandas/{id}")).StatusCode);
+    }
+
+    [Fact]
     public async Task Cada_um_paga_o_seu_e_o_resto_fecha_a_conta()
     {
         var http = await ClienteIdentificado("Caio");

@@ -8,7 +8,7 @@ public static class ComandaMapper
 {
     public static ResponseComandaResumoJson ParaResumo(this Comanda c) => new(
         c.Id, c.Tipo.ParaComunicacao(), c.Mesa, c.Cliente, c.Status.ParaComunicacao(), c.Identificacao, c.AbertaEm, c.AbertaPor, c.FechadaEm, c.CanceladaEm,
-        c.Total, c.ItensAtivos.Sum(i => i.Quantidade), c.Itens.Count(i => i.Status == StatusItem.Pendente), c.ItensDoClienteAConferir.Count(),
+        c.Total, c.ItensAtivos.Sum(i => i.Quantidade), c.Itens.Count(i => i.Status == StatusItem.Pendente), c.ItensDoClienteAConferir.Count(), c.UltimoEnvioEm,
         c.Pagamentos.Select(p => new ResponsePagamentoResumoJson(p.Forma.ParaComunicacao(), p.Valor)).ToList());
 
     public static ResponseComandaJson ParaResposta(this Comanda c) => new(

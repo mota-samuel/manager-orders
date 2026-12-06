@@ -32,6 +32,8 @@ async function navegar() {
   const rota = rotas.find(r => r.padrao.test(caminho)) || rotas[0];
   const params = (caminho.match(rota.padrao) || []).slice(1);
   document.querySelectorAll('.menu a').forEach(a => a.classList.toggle('ativo', a.dataset.rota === rota.nome));
+  // Ao sair de uma tela, ela pode limpar o que ficou pela metade (ex.: comanda aberta sem nenhum item).
+  if (atual && (atual.view !== rota.view || atual.params.join() !== params.join())) atual.view.aoSair?.(...atual.params);
   atual = { view: rota.view, params };
   encher(app, h('div', { class: 'carregando-tela' }, 'Carregando…'));
   window.scrollTo(0, 0);
@@ -48,6 +50,7 @@ function ouvirEventos() {
       // Cliente pediu ou chamou pelo celular: toca em qualquer tela, para ninguém deixar passar.
       if (evento === 'chamados') {
         tocarAviso();
+        navigator.vibrate?.([200, 100, 200]);   // celular do garçom (Android)
         if (atual?.view !== painel) toast('📱 Mesa chamando ou pedido pelo celular. Veja em Pedidos.', 'aviso', 6000);
       }
       atual?.view.aoEvento?.(evento, ...atual.params);

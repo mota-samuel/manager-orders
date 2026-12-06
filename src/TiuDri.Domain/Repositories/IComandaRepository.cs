@@ -12,4 +12,5 @@ public interface IComandaRepository
     /// <summary>Comanda aberta mais antiga da mesa (onde entram os pedidos do QR Code).</summary>
     Task<Comanda?> AbertaDaMesa(int mesa);
     Task Adicionar(Comanda comanda);
+    void Remover(Comanda comanda);
 }

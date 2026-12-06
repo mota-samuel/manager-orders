@@ -54,6 +54,7 @@ public static class MensagensDeErro
     public const string ITEM_JA_PAGO = "Este item já foi pago.";
     public const string ITEM_SELECIONADO_NAO_ENVIADO = "Só dá para receber itens que já foram enviados para a cozinha.";
     public const string COMANDA_COM_RECEBIMENTO_PARCIAL = "Esta comanda já tem pagamento parcial e não pode ser cancelada. Remova os itens em aberto e feche a conta.";
+    public const string COMANDA_NAO_VAZIA = "Só dá para descartar comanda sem nenhum item. Use \"Cancelar comanda\".";
     public const string PESSOAS_INVALIDAS = "Divida entre 1 e 50 pessoas.";
 
     // Configurações

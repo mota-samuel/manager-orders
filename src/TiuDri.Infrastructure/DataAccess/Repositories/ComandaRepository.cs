@@ -24,5 +24,7 @@ public class ComandaRepository(TiuDriDbContext db) : IComandaRepository
         .Where(c => c.Status == StatusComanda.Aberta && c.Tipo == TipoComanda.Mesa && c.Mesa == mesa)
         .OrderBy(c => c.AbertaEm).FirstOrDefaultAsync();
 
+    public void Remover(Comanda comanda) => db.Comandas.Remove(comanda);
+
     public async Task Adicionar(Comanda comanda) => await db.Comandas.AddAsync(comanda);
 }
