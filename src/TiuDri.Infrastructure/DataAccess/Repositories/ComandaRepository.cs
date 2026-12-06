@@ -20,5 +20,9 @@ public class ComandaRepository(TiuDriDbContext db) : IComandaRepository
     public Task<int?> MaiorMesaEmUso() => db.Comandas
         .Where(c => c.Status == StatusComanda.Aberta && c.Mesa != null).MaxAsync(c => c.Mesa);
 
+    public Task<Comanda?> AbertaDaMesa(int mesa) => Completas
+        .Where(c => c.Status == StatusComanda.Aberta && c.Tipo == TipoComanda.Mesa && c.Mesa == mesa)
+        .OrderBy(c => c.AbertaEm).FirstOrDefaultAsync();
+
     public async Task Adicionar(Comanda comanda) => await db.Comandas.AddAsync(comanda);
 }

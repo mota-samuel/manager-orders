@@ -8,7 +8,7 @@ public static class ComandaMapper
 {
     public static ResponseComandaResumoJson ParaResumo(this Comanda c) => new(
         c.Id, c.Tipo.ParaComunicacao(), c.Mesa, c.Cliente, c.Status.ParaComunicacao(), c.Identificacao, c.AbertaEm, c.AbertaPor, c.FechadaEm, c.CanceladaEm,
-        c.Total, c.ItensAtivos.Sum(i => i.Quantidade), c.Itens.Count(i => i.Status == StatusItem.Pendente),
+        c.Total, c.ItensAtivos.Sum(i => i.Quantidade), c.Itens.Count(i => i.Status == StatusItem.Pendente), c.ItensDoClienteAConferir.Count(),
         c.Pagamentos.Select(p => new ResponsePagamentoResumoJson(p.Forma.ParaComunicacao(), p.Valor)).ToList());
 
     public static ResponseComandaJson ParaResposta(this Comanda c) => new(
@@ -25,5 +25,18 @@ public static class ComandaMapper
     public static ResponseItemComandaJson ParaResposta(this ItemComanda i) => new(
         i.Id, i.ProdutoId, i.NomeProduto, i.PrecoUnitario, i.Quantidade, i.Observacao, i.SemIngredientes,
         i.Adicionais.Select(a => new ResponseAdicionalDoItemJson(a.Nome, a.Preco)).ToList(), i.AjusteTroca, i.Bebida, i.EntregarAgora, i.Status.ParaComunicacao(),
-        i.LancadoEm, i.LancadoPor, i.EnviadoEm, i.CanceladoEm, i.CanceladoPor, i.Total, i.Parcial);
+        i.LancadoEm, i.LancadoPor, i.EnviadoEm, i.CanceladoEm, i.CanceladoPor, i.Total, i.Parcial, i.PeloCliente);
+
+    public static ResponseChamadoJson ParaResposta(this Chamado c) => new(c.Id, c.Mesa, c.Tipo.ParaComunicacao(), c.CriadoEm);
+
+    /// <summary>A conta como o cliente vê no celular: sem nomes da equipe nem itens cancelados.</summary>
+    public static ResponseContaClienteJson ParaContaDoCliente(this Comanda? c) => c is null
+        ? new([], 0, 0, 0)
+        : new(c.ItensAtivos.OrderBy(i => i.LancadoEm).Select(i => new ResponseItemContaClienteJson(
+                i.NomeProduto, i.Quantidade,
+                [.. i.SemIngredientes.Select(s => "sem " + s), .. i.Adicionais.Select(a => "com " + a.Nome),
+                    .. (string.IsNullOrWhiteSpace(i.Observacao) ? Array.Empty<string>() : [i.Observacao!])],
+                i.Total,
+                i.Pago ? "Pago" : i.Status == StatusItem.Pendente ? "Aguardando confirmação" : "Confirmado")).ToList(),
+            c.Total, c.JaRecebido, c.Restante);
 }

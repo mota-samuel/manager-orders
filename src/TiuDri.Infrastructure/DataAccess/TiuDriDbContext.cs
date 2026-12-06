@@ -11,6 +11,7 @@ public class TiuDriDbContext(DbContextOptions<TiuDriDbContext> options) : DbCont
     public DbSet<Ingrediente> Ingredientes => Set<Ingrediente>();
     public DbSet<Adicional> Adicionais => Set<Adicional>();
     public DbSet<Comanda> Comandas => Set<Comanda>();
+    public DbSet<Chamado> Chamados => Set<Chamado>();
     public DbSet<Configuracao> Configuracoes => Set<Configuracao>();
     public DbSet<Impressora> Impressoras => Set<Impressora>();
     public DbSet<DestinoImpressao> DestinosImpressao => Set<DestinoImpressao>();

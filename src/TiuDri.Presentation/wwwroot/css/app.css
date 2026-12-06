@@ -318,3 +318,43 @@ button.tabela-linha:hover { background: var(--fundo); }
 .partes { display: flex; flex-wrap: wrap; gap: .5rem; }
 .btn.parte { flex: 1 1 auto; border-color: var(--amarelo); background: #fff8dc; }
 .btn.parte strong { color: var(--vermelho); font-size: 1.15rem; }
+
+/* Cartões das mesas (QR Code) */
+.cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; margin-top: 1rem; }
+.cartao-mesa { background: #fff; border: 2px dashed #c9b8a4; border-radius: 14px; padding: 1rem 1.1rem; break-inside: avoid; page-break-inside: avoid; }
+.cartao-mesa header { display: flex; align-items: center; gap: .7rem; border-bottom: 4px solid var(--amarelo); padding-bottom: .6rem; }
+.cartao-mesa header div { flex: 1; display: grid; }
+.cartao-mesa header strong { color: var(--vermelho); font-size: 1.15rem; text-transform: uppercase; }
+.cartao-mesa header small { color: var(--sutil); font-weight: 600; }
+.cartao-num { display: grid; justify-items: center; background: var(--vermelho); color: #fff; border-radius: 10px; padding: .2rem .7rem; font-size: 2rem; font-weight: 800; line-height: 1; }
+.cartao-num small { font-size: .6rem; letter-spacing: .1em; margin-bottom: .1rem; }
+.cartao-mesa h3 { text-align: center; margin: .8rem 0 .5rem; color: var(--vinho); }
+.cartao-qrs { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+.cartao-qrs.so-um { grid-template-columns: minmax(0, 220px); justify-content: center; }
+.passo { display: grid; justify-items: center; text-align: center; gap: .15rem; position: relative; }
+.passo-num { position: absolute; top: -.35rem; left: -.2rem; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--amarelo); color: var(--vinho); font-weight: 800; display: grid; place-items: center; }
+.passo .qr { width: 100%; max-width: 170px; }
+.passo .qr svg { width: 100%; height: auto; display: block; }
+.passo small { color: var(--sutil); font-size: .8rem; overflow-wrap: anywhere; }
+.cartao-rodape { text-align: center; font-size: .75rem; color: var(--sutil); margin: .6rem 0 0; }
+
+@media print {
+  @page { size: A4; margin: 10mm; }
+  body { background: #fff; }
+  .topo, .nao-imprimir, #toasts { display: none !important; }
+  main { padding: 0 !important; max-width: none !important; }
+  .cartoes { grid-template-columns: 1fr 1fr; gap: 6mm; margin: 0; }
+  .cartao-mesa { border-color: #999; }
+  .cartao-mesa, .cartao-num, .passo-num { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* Painel: chamados e pedidos feitos pelo celular */
+.chamados { display: grid; gap: .5rem; margin-bottom: 1rem; }
+.chamado { display: flex; align-items: center; gap: .75rem; background: #fff8dc; border: 2px solid var(--amarelo); border-radius: var(--raio); padding: .6rem .8rem; animation: piscar 1.4s ease-in-out infinite; }
+.chamado.cliente { background: #fff1ef; border-color: var(--vermelho); }
+.chamado .chamado-texto { flex: 1; display: grid; }
+.chamado strong { font-size: 1.05rem; }
+@keyframes piscar { 50% { box-shadow: 0 0 0 4px rgba(252, 194, 0, .35); } }
+.mesa.alerta { outline: 3px solid var(--amarelo); outline-offset: 2px; animation: piscar 1.4s ease-in-out infinite; }
+.etiqueta.celular { background: #fdeceb; color: var(--vermelho); margin-left: .3rem; }
+@media (prefers-reduced-motion: reduce) { .chamado, .mesa.alerta { animation: none; } }

@@ -7,6 +7,8 @@ import * as historico from './views/historico.js';
 import * as cardapio from './views/cardapio.js';
 import * as config from './views/config.js';
 import * as registro from './views/registro.js';
+import * as qrcodes from './views/qrcodes.js';
+import { tocarAviso, toast } from './ui.js';
 
 const rotas = [
   { padrao: /^\/$/, nome: 'painel', view: painel },
@@ -15,6 +17,7 @@ const rotas = [
   { padrao: /^\/historico$/, nome: 'historico', view: historico },
   { padrao: /^\/cardapio$/, nome: 'cardapio', view: cardapio },
   { padrao: /^\/config$/, nome: 'config', view: config },
+  { padrao: /^\/qrcodes$/, nome: 'config', view: qrcodes },
 ];
 
 const app = document.getElementById('app');
@@ -42,6 +45,11 @@ function ouvirEventos() {
     fonte = new EventSource('/api/eventos');
     fonte.onmessage = e => {
       const { evento } = JSON.parse(e.data);
+      // Cliente pediu ou chamou pelo celular: toca em qualquer tela, para ninguém deixar passar.
+      if (evento === 'chamados') {
+        tocarAviso();
+        if (atual?.view !== painel) toast('📱 Mesa chamando ou pedido pelo celular. Veja em Pedidos.', 'aviso', 6000);
+      }
       atual?.view.aoEvento?.(evento, ...atual.params);
     };
     fonte.onerror = () => { fonte.close(); setTimeout(conectar, 3000); };

@@ -92,6 +92,34 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                     b.ToTable("Categorias");
                 });
 
+            modelBuilder.Entity("TiuDri.Domain.Entities.Chamado", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("AtendidoEm")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AtendidoPor")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Mesa")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Tipo")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AtendidoEm");
+
+                    b.ToTable("Chamados");
+                });
+
             modelBuilder.Entity("TiuDri.Domain.Entities.Comanda", b =>
                 {
                     b.Property<int>("Id")
@@ -154,12 +182,24 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("ChaveQrCode")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CodigoEquipe")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("EnderecoCardapio")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("MensagemRodape")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("NomeLoja")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("PedidoPeloCelular")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("QuantidadeMesas")
                         .HasColumnType("INTEGER");
@@ -168,6 +208,12 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("TaxaServicoPercentual")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("WifiNome")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("WifiSenha")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
@@ -180,6 +226,7 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                             Id = 1,
                             MensagemRodape = "Obrigado pela preferência!",
                             NomeLoja = "Tiu Dri Lanches",
+                            PedidoPeloCelular = false,
                             QuantidadeMesas = 10,
                             Slogan = "Irmão bem ti vi",
                             TaxaServicoPercentual = 0m
@@ -378,6 +425,9 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<int?>("Parcial")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("PeloCliente")
                         .HasColumnType("INTEGER");
 
                     b.Property<decimal>("PrecoUnitario")

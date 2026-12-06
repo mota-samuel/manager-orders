@@ -96,6 +96,7 @@ function linhaItem(c, i, aberta) {
         h('div', { class: 'det sutil' },
           h('span', { class: `etiqueta ${i.status.toLowerCase()}` }, STATUS_ITEM[i.status]),
           pago ? h('span', { class: 'etiqueta pago' }, `✓ Pago (parcial ${i.parcial})`) : null,
+          i.peloCliente && i.status === 'Pendente' ? h('span', { class: 'etiqueta celular' }, '📱 Pedido pelo cliente · confira') : null,
           ` ${hora(i.lancadoEm)} · ${i.lancadoPor}`,
           cancelado && i.canceladoPor ? ` · cancelado por ${i.canceladoPor}` : '')),
       h('div', { class: 'item-valor' }, moeda(i.total))),

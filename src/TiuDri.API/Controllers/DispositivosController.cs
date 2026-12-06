@@ -18,13 +18,18 @@ public class DispositivosController : ControllerBase
     [ProducesResponseType<ResponseDispositivoJson>(StatusCodes.Status200OK)]
     public IActionResult Eu([FromServices] IObterDispositivoAtualUseCase useCase) => Ok(useCase.Execute());
 
+    /// <summary>A tela de primeiro acesso pergunta se precisa do código da equipe.</summary>
+    [HttpGet("registrar")]
+    public async Task<IActionResult> InfoRegistro([FromServices] IRegistrarDispositivoUseCase useCase) =>
+        Ok(await useCase.Info(AcessoLocal.Eh(HttpContext)));
+
     [HttpPost("registrar")]
     [ProducesResponseType<ResponseDispositivoJson>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Registrar([FromServices] IRegistrarDispositivoUseCase useCase,
         [FromBody] RequestRegistrarDispositivoJson request)
     {
         var ip = HttpContext.Connection.RemoteIpAddress?.MapToIPv4().ToString();
-        var resultado = await useCase.Execute(request, ip, Request.Headers.UserAgent.ToString());
+        var resultado = await useCase.Execute(request, ip, Request.Headers.UserAgent.ToString(), AcessoLocal.Eh(HttpContext));
         CookieAparelho.Gravar(Response, resultado.Token);
         return Ok(resultado.Dispositivo);
     }

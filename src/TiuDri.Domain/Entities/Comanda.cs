@@ -44,6 +44,8 @@ public class Comanda : Entidade
 
     public IEnumerable<ItemComanda> ItensAtivos => _itens.Where(i => i.Status != StatusItem.Cancelado);
     public IEnumerable<ItemComanda> ItensPendentes => _itens.Where(i => i.Status == StatusItem.Pendente).OrderBy(i => i.Id);
+    /// <summary>Pedidos feitos pelo cliente no celular que o atendente ainda não conferiu/enviou.</summary>
+    public IEnumerable<ItemComanda> ItensDoClienteAConferir => ItensPendentes.Where(i => i.PeloCliente);
     public IEnumerable<ItemComanda> ItensEnviados => _itens.Where(i => i.Status == StatusItem.Enviado).OrderBy(i => i.Id);
     public decimal Subtotal => ItensAtivos.Sum(i => i.Total);
     /// <summary>Taxa e desconto acumulam: os dos recebimentos parciais mais os do fechamento.</summary>
@@ -81,10 +83,10 @@ public class Comanda : Entidade
         Cliente = Guarda.TextoOpcional(cliente, 40);
     }
 
-    public ItemComanda AdicionarItem(Produto produto, OpcoesDoItem opcoes, string lancadoPor, DateTime agora)
+    public ItemComanda AdicionarItem(Produto produto, OpcoesDoItem opcoes, string lancadoPor, DateTime agora, bool peloCliente = false)
     {
         GarantirAberta();
-        var item = new ItemComanda(produto, opcoes, lancadoPor, agora);
+        var item = new ItemComanda(produto, opcoes, lancadoPor, agora, peloCliente);
         _itens.Add(item);
         return item;
     }

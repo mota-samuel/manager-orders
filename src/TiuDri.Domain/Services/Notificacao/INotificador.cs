@@ -10,4 +10,6 @@ public static class Eventos
 {
     public const string Comandas = "comandas";
     public const string Cardapio = "cardapio";
+    /// <summary>Cliente chamou o garçom, pediu a conta ou fez pedido pelo celular (o painel toca um som).</summary>
+    public const string Chamados = "chamados";
 }

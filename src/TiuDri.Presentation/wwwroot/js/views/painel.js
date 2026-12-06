@@ -9,7 +9,31 @@ export async function render(app) {
 }
 
 export function aoEvento(evento) {
-  if (evento === 'comandas') desenhar();
+  if (evento === 'comandas' || evento === 'chamados') desenhar();
+}
+
+const TEXTO_CHAMADO = { Garcom: '🙋 Chamou o garçom', Conta: '🧾 Pediu a conta' };
+
+async function atender(botao, id) {
+  await ocupado(botao, () => tentar(() => api.post(`/chamados/${id}/atender`)));
+  desenhar();
+}
+
+/** Faixa no topo: quem chamou e quais mesas pediram pelo celular (precisam ser conferidas e enviadas). */
+function blocoChamados(dados) {
+  const doCliente = dados.comandas.filter(c => c.qtdDoCliente > 0);
+  if (!dados.chamados.length && !doCliente.length) return null;
+  return h('section', { class: 'chamados' },
+    dados.chamados.map(ch => h('div', { class: 'chamado' },
+      h('div', { class: 'chamado-texto' },
+        h('strong', {}, `Mesa ${ch.mesa} · ${TEXTO_CHAMADO[ch.tipo] ?? ch.tipo}`),
+        h('small', { class: 'sutil' }, `às ${hora(ch.criadoEm)}`)),
+      h('button', { class: 'btn sucesso', onclick: e => atender(e.currentTarget, ch.id) }, '✓ Atendido'))),
+    doCliente.map(c => h('div', { class: 'chamado cliente' },
+      h('div', { class: 'chamado-texto' },
+        h('strong', {}, `${c.mesa ? `Mesa ${c.mesa}` : 'Balcão'} · 📱 ${c.qtdDoCliente} ${c.qtdDoCliente === 1 ? 'item pedido' : 'itens pedidos'} pelo celular`),
+        h('small', { class: 'sutil' }, 'Confira e envie para a cozinha.')),
+      h('a', { class: 'btn primario', href: `#/comanda/${c.id}` }, 'Conferir'))));
 }
 
 async function desenhar() {
@@ -28,8 +52,9 @@ async function desenhar() {
     const lista = porMesa.get(n) || [];
     const total = lista.reduce((s, c) => s + c.total, 0);
     const pendentes = lista.reduce((s, c) => s + c.qtdPendentes, 0);
+    const alerta = lista.some(c => c.qtdDoCliente > 0) || dados.chamados.some(ch => ch.mesa === n);
     mesas.push(h('button', {
-      class: 'mesa' + (lista.length ? ' ocupada' : ''),
+      class: 'mesa' + (lista.length ? ' ocupada' : '') + (alerta ? ' alerta' : ''),
       onclick: () => lista.length ? escolherComanda(n, lista) : abrirComanda('Mesa', n),
     },
       pendentes ? h('span', { class: 'selo' }, pendentes) : null,
@@ -43,6 +68,8 @@ async function desenhar() {
     h('div', { class: 'cabecalho' },
       h('h1', {}, 'Pedidos'),
       h('button', { class: 'btn primario', onclick: () => abrirComanda('Balcao') }, '+ Pedido no balcão')),
+
+    blocoChamados(dados),
 
     h('section', {},
       h('h2', {}, 'Balcão ', h('span', { class: 'contador' }, balcao.length)),
@@ -65,7 +92,8 @@ function cardComanda(c) {
     h('div', { class: 'linha sutil' },
       h('span', {}, `#${c.id} · ${hora(c.abertaEm)} · ${c.abertaPor}`),
       h('span', {}, `${c.qtdItens} ${c.qtdItens === 1 ? 'item' : 'itens'}`)),
-    c.qtdPendentes ? h('div', { class: 'aviso-pendente' }, `${c.qtdPendentes} não enviado(s) para a cozinha`) : null);
+    c.qtdDoCliente ? h('div', { class: 'aviso-pendente' }, `📱 ${c.qtdDoCliente} pedido(s) pelo celular para conferir`) : null,
+    c.qtdPendentes > c.qtdDoCliente ? h('div', { class: 'aviso-pendente' }, `${c.qtdPendentes - c.qtdDoCliente} não enviado(s) para a cozinha`) : null);
 }
 
 function escolherComanda(mesa, lista) {

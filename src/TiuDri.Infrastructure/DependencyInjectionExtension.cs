@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TiuDri.Domain.Repositories;
 using TiuDri.Domain.Services.Impressao;
+using TiuDri.Domain.Services.Mesas;
 using TiuDri.Domain.Services.Relogio;
 using TiuDri.Infrastructure.DataAccess;
 using TiuDri.Infrastructure.DataAccess.Repositories;
@@ -20,6 +21,8 @@ public static class DependencyInjectionExtension
         AddRepositories(services);
         AddImpressao(services, pastaBase);
         services.AddSingleton<IRelogio, Relogio>();
+        services.AddSingleton<IGeradorQrCode, GeradorQrCode>();
+        services.AddSingleton<IEnderecosDaRede, EnderecosDaRede>();
     }
 
     private static void AddDbContext(IServiceCollection services, string connectionString) =>
@@ -34,6 +37,7 @@ public static class DependencyInjectionExtension
         services.AddScoped<IIngredienteRepository, IngredienteRepository>();
         services.AddScoped<IAdicionalRepository, AdicionalRepository>();
         services.AddScoped<IComandaRepository, ComandaRepository>();
+        services.AddScoped<IChamadoRepository, ChamadoRepository>();
         services.AddScoped<IConfiguracaoRepository, ConfiguracaoRepository>();
         services.AddScoped<IImpressoraRepository, ImpressoraRepository>();
         services.AddScoped<IDestinoImpressaoRepository, DestinoImpressaoRepository>();

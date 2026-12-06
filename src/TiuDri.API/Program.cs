@@ -51,6 +51,13 @@ app.UseStaticFiles(new StaticFileOptions
 app.UseMiddleware<IdentificacaoAparelhoMiddleware>();
 app.MapControllers();
 
+// Link curto do QR Code da mesa (/m/4/abc123...): abre a tela do cliente, que lê mesa e código do endereço.
+app.MapGet("/m/{mesa:int}/{token}", (IWebHostEnvironment env) =>
+{
+    var arquivo = env.WebRootFileProvider.GetFileInfo("mesa.html");
+    return arquivo.Exists ? Results.Stream(arquivo.CreateReadStream(), "text/html; charset=utf-8") : Results.NotFound();
+});
+
 await app.RunAsync();
 
 /// <summary>Exposto para os testes de integração (WebApplicationFactory).</summary>

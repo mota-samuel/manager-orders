@@ -1,0 +1,75 @@
+/* Tela do cliente na mesa (celular). Usa as cores e fontes de app.css. */
+body.cliente { padding-bottom: 6rem; }
+body.travado { overflow: hidden; }
+
+.cli-topo { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: .6rem; padding: .55rem .9rem;
+  background: linear-gradient(135deg, var(--vermelho) 0%, var(--vermelho-escuro) 100%); color: #fff; border-bottom: 3px solid var(--amarelo); }
+.cli-topo img { border-radius: 50%; background: #fff; flex: none; }
+.cli-marca { flex: 1; display: grid; line-height: 1.15; min-width: 0; }
+.cli-marca strong { text-transform: uppercase; font-weight: 800; color: var(--amarelo); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cli-marca small { font-size: .72rem; opacity: .9; }
+.cli-mesa { display: grid; justify-items: center; background: var(--amarelo); color: var(--vinho); border-radius: 10px; padding: .15rem .6rem; font-size: 1.4rem; font-weight: 800; line-height: 1; }
+.cli-mesa small { font-size: .55rem; letter-spacing: .1em; }
+
+.cli-abas { position: sticky; top: 61px; z-index: 19; display: grid; grid-template-columns: 1fr 1fr; background: var(--superficie); border-bottom: 1px solid var(--borda); }
+.cli-abas button { font: inherit; font-weight: 700; border: 0; background: none; padding: .8rem .4rem; color: var(--sutil); border-bottom: 3px solid transparent; cursor: pointer; }
+.cli-abas button.ativo { color: var(--vermelho); border-bottom-color: var(--vermelho); }
+
+.cli-app { padding: .5rem .9rem 1rem; max-width: 640px; margin: 0 auto; }
+.cli-chips { position: sticky; top: 108px; z-index: 18; display: flex; gap: .45rem; overflow-x: auto; padding: .55rem 0; margin: 0 -.9rem; padding-inline: .9rem;
+  background: var(--fundo); scrollbar-width: none; }
+.cli-chips::-webkit-scrollbar { display: none; }
+.cli-chip { flex: none; font: inherit; font-weight: 600; font-size: .9rem; border: 1px solid var(--borda); background: var(--superficie); border-radius: 999px; padding: .45rem .9rem; cursor: pointer; }
+.cli-chip.ativo { background: var(--vermelho); border-color: var(--vermelho); color: #fff; }
+
+.cli-categoria { scroll-margin-top: 160px; }
+.cli-produto { width: 100%; display: flex; align-items: center; gap: .8rem; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); padding: .75rem .85rem; margin-bottom: .55rem; box-shadow: var(--sombra); }
+.cli-produto:active { transform: scale(.99); }
+.cli-produto-info { flex: 1; display: grid; gap: .15rem; min-width: 0; }
+.cli-produto-info small { color: var(--sutil); font-size: .82rem; }
+.cli-preco { font-weight: 800; color: var(--vermelho); }
+.cli-preco.grande { font-size: 1.3rem; margin: 0 0 .8rem; }
+.cli-mais { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--amarelo-botao); color: var(--vinho); font-size: 1.5rem; font-weight: 800; display: grid; place-items: center; }
+
+#carrinho-barra { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: .6rem .9rem calc(.6rem + env(safe-area-inset-bottom)); pointer-events: none; }
+.cli-barra { pointer-events: auto; width: 100%; max-width: 640px; margin: 0 auto; display: flex; align-items: center; gap: .7rem; font: inherit; font-weight: 700; font-size: 1.05rem;
+  background: var(--verde); color: #fff; border: 0; border-radius: 14px; padding: .95rem 1.1rem; box-shadow: 0 6px 20px rgba(0,0,0,.25); cursor: pointer; }
+.cli-barra span:nth-child(2) { flex: 1; text-align: left; }
+.cli-barra-qtd { background: #fff; color: var(--verde); border-radius: 999px; min-width: 1.8rem; height: 1.8rem; display: grid; place-items: center; font-weight: 800; }
+
+.cli-folha-fundo { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; animation: aparece .15s; }
+.cli-folha { position: relative; width: 100%; max-width: 640px; max-height: 92vh; display: flex; flex-direction: column; background: var(--fundo); border-radius: 18px 18px 0 0; animation: sobe .2s ease-out; }
+@keyframes sobe { from { transform: translateY(40px); opacity: .5; } }
+.cli-folha-corpo { overflow-y: auto; padding: 1.1rem 1rem .5rem; }
+.cli-folha-titulo { font-size: 1.3rem; text-transform: none; letter-spacing: 0; color: var(--vermelho-escuro); margin: 0 2.5rem .3rem 0; }
+.cli-folha-fechar { position: absolute; top: .6rem; right: .6rem; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--superficie); font-size: 1.1rem; cursor: pointer; z-index: 1; }
+.cli-folha-rodape { display: flex; align-items: center; gap: .7rem; padding: .7rem 1rem calc(.7rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--borda); background: var(--superficie); }
+.cli-folha-rodape .stepper { margin: 0; gap: .5rem; }
+.cli-folha-rodape .stepper .btn { width: 44px; height: 44px; font-size: 1.3rem; }
+.cli-folha-rodape .qtd { font-size: 1.4rem; }
+.cli-adicionar { flex: 1; }
+.cli-folha .check { font-weight: 500; }
+.cli-adic-nome { flex: 1; }
+.cli-folha textarea { width: 100%; resize: vertical; }
+
+.cli-linha { display: flex; align-items: center; gap: .5rem; border-bottom: 1px dashed var(--borda); padding: .55rem 0; }
+.cli-linha-info { flex: 1; display: grid; text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.cli-linha-info small { color: var(--sutil); font-size: .82rem; }
+.cli-editar { color: var(--azul) !important; }
+
+.cli-chamar { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: .6rem 0 .3rem; }
+.cli-chamar .btn { font-size: 1rem; padding-inline: .4rem; }
+.cli-chamado { background: #e3f3e7 !important; color: var(--verde) !important; border-color: #b9dfc4 !important; opacity: 1 !important; }
+.cli-conta { display: grid; gap: .45rem; }
+.cli-conta-item { display: flex; justify-content: space-between; gap: .8rem; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); padding: .65rem .8rem; }
+.cli-conta-item > div { display: grid; gap: .15rem; }
+.cli-conta-item small { color: var(--sutil); font-size: .82rem; }
+.cli-situacao { justify-self: start; font-size: .72rem; font-weight: 700; border-radius: 6px; padding: .05rem .45rem; background: #eee; }
+.cli-situacao.aguardando { background: #fff1c7; color: #7a5300; }
+.cli-situacao.confirmado { background: #e3f3e7; color: var(--verde); }
+.cli-situacao.pago { background: #e4ecf7; color: var(--azul); }
+.cli-voltar { width: 100%; margin-top: 1rem; }
+
+.cli-erro { text-align: center; padding: 3rem 1rem; }
+.cli-erro-icone { font-size: 3.5rem; }

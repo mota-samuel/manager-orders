@@ -20,13 +20,14 @@ const modeloDe = imp => !imp ? 'epson'
 export async function render(app) { raiz = app; await desenhar(); }
 
 async function desenhar() {
-  const [cfg, impressoras, destinos, aparelhos] = await Promise.all(
-    ['/config', '/impressoras', '/destinos', '/dispositivos'].map(u => tentar(() => api.get(u))));
+  const [cfg, impressoras, destinos, aparelhos, celular] = await Promise.all(
+    ['/config', '/impressoras', '/destinos', '/dispositivos', '/config/pedido-celular'].map(u => tentar(() => api.get(u))));
   if (!cfg || !raiz.isConnected) return;
 
   encher(raiz, 
     h('h1', {}, 'Configurações'),
     blocoGeral(cfg),
+    celular ? blocoCelular(celular) : null,
     blocoImpressoras(impressoras),
     blocoDestinos(destinos, impressoras),
     blocoAparelhos(aparelhos));
@@ -54,6 +55,37 @@ function blocoGeral(cfg) {
       campo('Taxa de serviço (%)', taxa, 'Opcional, cobrada só quando marcada no fechamento. 0 = não usa.'),
       campo('Mensagem no rodapé do cupom', rodape)),
     salvar);
+}
+
+/** Pedido pelo celular: QR Code em cada mesa, cliente pede e o atendente confere. */
+function blocoCelular(c) {
+  const ativo = h('input', { type: 'checkbox', checked: c.ativo });
+  const codigo = h('input', { type: 'text', inputmode: 'numeric', value: c.codigoEquipe ?? '', maxlength: 8, placeholder: 'Ex.: 2580' });
+  const wifi = h('input', { type: 'text', value: c.wifiNome ?? '', maxlength: 32, placeholder: 'Nome da rede (SSID)' });
+  const senha = h('input', { type: 'text', value: c.wifiSenha ?? '', maxlength: 63, placeholder: 'Vazio = rede aberta' });
+  const endereco = h('input', { type: 'text', value: c.enderecoCardapio ?? '', maxlength: 120, placeholder: c.enderecoEmUso, list: 'enderecos-sugeridos' });
+  const sugeridos = h('datalist', { id: 'enderecos-sugeridos' }, c.enderecosSugeridos.map(e => h('option', { value: e })));
+  const salvar = h('button', { class: 'btn primario', onclick: () => ocupado(salvar, async () => {
+    const r = await tentar(() => api.put('/config/pedido-celular', {
+      ativo: ativo.checked, codigoEquipe: codigo.value, wifiNome: wifi.value, wifiSenha: senha.value, enderecoCardapio: endereco.value,
+    }));
+    if (r) { toast(r.ativo ? 'Pedido pelo celular ligado.' : 'Configurações salvas.'); desenhar(); }
+  }) }, 'Salvar');
+  return h('section', { class: 'painel-bloco' },
+    h('h2', {}, '📱 Pedido pelo celular (QR Code na mesa)'),
+    h('p', { class: 'sutil' }, 'Cada mesa recebe um cartão com 2 QR Codes: um conecta o celular no Wi-Fi, o outro abre o cardápio da mesa. ',
+      'O pedido do cliente aparece no painel com aviso sonoro; o atendente confere e envia para a cozinha.'),
+    h('label', { class: 'check' }, ativo, 'Clientes podem pedir pelo celular'),
+    h('div', { class: 'form-grade' },
+      campo('Código da equipe (obrigatório)', codigo, 'De 4 a 8 números. Pedido para cadastrar celular da equipe, já que os clientes usam o mesmo Wi-Fi. O computador do caixa não precisa.'),
+      campo('Wi-Fi dos clientes', wifi),
+      campo('Senha do Wi-Fi', senha),
+      campo('Endereço do sistema na rede', endereco,
+        `Vai dentro do QR Code. Vazio = ${c.enderecoEmUso}. Use o IP fixo do computador do caixa (veja o README).`),
+      sugeridos),
+    h('div', { class: 'acoes-linha' },
+      salvar,
+      h('a', { class: 'btn', href: '#/qrcodes' }, '🖨 Cartões das mesas')));
 }
 
 function blocoImpressoras(impressoras) {

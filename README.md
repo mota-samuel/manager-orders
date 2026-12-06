@@ -27,6 +27,7 @@ do computador (ex.: `http://192.168.0.10:5000`). Não precisa de internet.
 | **Fechar conta** | Desconto, taxa de serviço opcional, **pagamento misto** (dinheiro + Pix + cartão) e **cálculo de troco**. Imprime o comprovante. |
 | **Cada um paga o seu** | Na tela de fechar, modo **Por itens**: marque o que uma pessoa consumiu e receba só isso (com taxa/desconto próprios). Sai um **comprovante parcial**, os itens ficam "✓ Pago" e a comanda continua aberta com o que **falta pagar**. Quando o último item é pago, a conta fecha sozinha. |
 | **Dividir por pessoas** | Botões − / + mostram quanto cada um paga, sem perder centavo (R$ 100,00 / 3 = 2 × 33,33 + 1 × 33,34). Tocar no valor joga ele no campo de pagamento; dá para imprimir a **conferência dividida**. |
+| **Pedido pelo celular (QR Code)** | Cada mesa tem um cartão com 2 QR Codes: **① conecta no Wi-Fi** e **② abre o cardápio da mesa**. O cliente monta o pedido (tira ingrediente, põe adicional, bebida agora ou junto), vê a conta da mesa e pode **chamar o garçom** ou **pedir a conta**. Tudo aparece no painel com **aviso sonoro**; o atendente confere e envia para a cozinha. |
 | **Histórico** | Contas fechadas/canceladas por dia, total vendido e total por forma de pagamento. 2ª via do comprovante. |
 | **Cardápio** | Categorias, produtos, preços, ingredientes (retiráveis) e adicionais (pagos). |
 | **Config.** | Nome no cupom, quantidade de mesas, taxa de serviço, impressoras, **qual impressora imprime cada documento** e aparelhos/pessoas. |
@@ -130,6 +131,27 @@ Se a impressora for trocada por uma **de rede**, use o tipo "Rede (IP)" com `IP:
 Com o sistema aberto, clique com o botão direito em `scripts\importar-cardapio.ps1` → **Executar com o PowerShell**.
 Ele cadastra categorias, lanches (com ingredientes retiráveis), adicionais, porções e bebidas do cardápio 2026.
 Pode rodar de novo sem duplicar nada. Depois, ajuste pela tela **Cardápio**.
+
+### 5. Pedido pelo celular (QR Code nas mesas)
+
+1. Em **Config. → Pedido pelo celular**, defina o **código da equipe** (4 a 8 números), o nome e a senha
+   do **Wi-Fi dos clientes**, marque *Clientes podem pedir pelo celular* e salve.
+   - Os clientes usam o mesmo Wi-Fi, então a partir daqui **cadastrar um celular da equipe pede esse código**.
+     O computador do caixa não precisa dele.
+2. Deixe o **IP do PC do caixa fixo** (reserva de DHCP no roteador). O endereço vai *dentro* do QR Code;
+   se o IP mudar, os cartões param de funcionar. O sistema mostra os endereços que encontrou e você pode
+   escolher um no campo *Endereço do sistema na rede*.
+3. Clique em **🖨 Cartões das mesas**, **teste o QR de uma mesa com o seu celular** e imprima em A4
+   (2 cartões por folha). Recorte e coloque num display de mesa.
+4. Alguém levou um cartão ou fotografou o QR para pedir de fora? Use **Gerar novos códigos** e troque os cartões.
+
+> Um único QR Code não consegue conectar no Wi-Fi **e** abrir uma página: é limitação dos celulares.
+> Por isso o cartão tem dois. No iPhone e no Android, o QR do Wi-Fi conecta direto pela câmera, sem digitar senha.
+
+**Segurança:** cada mesa tem um código secreto no QR (não dá para pedir por outra mesa trocando o número no
+endereço), o cliente só vê o cardápio e a conta da própria mesa, não mexe em preço (troca de ingrediente fica para o
+atendente ajustar) e nada vai para a cozinha sem um atendente conferir. Dica: se o roteador permitir, use uma
+**rede de convidados** para os clientes, separada da rede do caixa, com acesso ao IP do PC liberado.
 
 ### Backup
 Todos os dados ficam em `C:\TiuDriLanches\dados\`. Para fazer backup, pare o serviço

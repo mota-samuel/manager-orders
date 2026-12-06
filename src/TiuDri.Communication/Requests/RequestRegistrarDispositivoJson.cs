@@ -1,3 +1,3 @@
 namespace TiuDri.Communication.Requests;
 
-public record RequestRegistrarDispositivoJson(string? Nome);
+public record RequestRegistrarDispositivoJson(string? Nome, string? CodigoEquipe = null);

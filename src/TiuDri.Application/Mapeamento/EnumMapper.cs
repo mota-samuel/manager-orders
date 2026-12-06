@@ -11,6 +11,7 @@ public static class EnumMapper
 {
     public static Dom.TipoComanda ParaDominio(this Com.TipoComanda v) => (Dom.TipoComanda)v;
     public static Dom.FormaPagamento ParaDominio(this Com.FormaPagamento v) => (Dom.FormaPagamento)v;
+    public static Dom.TipoChamado ParaDominio(this Com.TipoChamado v) => (Dom.TipoChamado)v;
     public static Dom.TipoImpressora ParaDominio(this Com.TipoImpressora v) => (Dom.TipoImpressora)v;
     public static Dom.TipoDocumento ParaDominio(this Com.TipoDocumento v) => (Dom.TipoDocumento)v;
 
@@ -18,6 +19,7 @@ public static class EnumMapper
     public static Com.StatusComanda ParaComunicacao(this Dom.StatusComanda v) => (Com.StatusComanda)v;
     public static Com.StatusItem ParaComunicacao(this Dom.StatusItem v) => (Com.StatusItem)v;
     public static Com.FormaPagamento ParaComunicacao(this Dom.FormaPagamento v) => (Com.FormaPagamento)v;
+    public static Com.TipoChamado ParaComunicacao(this Dom.TipoChamado v) => (Com.TipoChamado)v;
     public static Com.TipoImpressora ParaComunicacao(this Dom.TipoImpressora v) => (Com.TipoImpressora)v;
     public static Com.TipoDocumento ParaComunicacao(this Dom.TipoDocumento v) => (Com.TipoDocumento)v;
 }

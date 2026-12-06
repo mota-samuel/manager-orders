@@ -116,3 +116,24 @@ export async function ocupado(botao, acao) {
 export function encher(el, ...filhos) {
   el.replaceChildren(...filhos.flat(Infinity).filter(f => f !== null && f !== undefined && f !== false));
 }
+
+let audio;
+/** "Plim-plom" curto (Web Audio, sem arquivo de som) para chamados e pedidos de cliente. */
+export function tocarAviso() {
+  try {
+    audio ??= new (window.AudioContext || window.webkitAudioContext)();
+    const agora = audio.currentTime;
+    [[880, 0], [660, 0.18], [880, 0.5], [660, 0.68]].forEach(([freq, t]) => {
+      const osc = audio.createOscillator();
+      const vol = audio.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      vol.gain.setValueAtTime(0.0001, agora + t);
+      vol.gain.exponentialRampToValueAtTime(0.4, agora + t + 0.02);
+      vol.gain.exponentialRampToValueAtTime(0.0001, agora + t + 0.16);
+      osc.connect(vol).connect(audio.destination);
+      osc.start(agora + t);
+      osc.stop(agora + t + 0.18);
+    });
+  } catch { /* navegador sem áudio: o aviso visual continua */ }
+}

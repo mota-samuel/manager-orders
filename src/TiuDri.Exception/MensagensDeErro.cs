@@ -70,4 +70,17 @@ public static class MensagensDeErro
     public const string COLUNAS_INVALIDAS = "Colunas deve ser entre 20 e 80 (TM-T20X com papel de 80 mm = 48).";
     public const string COPIAS_INVALIDAS = "Cópias deve ser entre 1 e 5.";
     public const string TIPO_DOCUMENTO_INVALIDO = "Tipo de documento inválido.";
+
+    // Pedido pelo celular
+    public const string CODIGO_EQUIPE_INVALIDO = "O código da equipe deve ter de 4 a 8 números.";
+    public const string CODIGO_EQUIPE_OBRIGATORIO = "Defina o código da equipe antes de ligar o pedido pelo celular: os clientes vão usar o mesmo Wi-Fi.";
+    public const string CODIGO_EQUIPE_ERRADO = "Código da equipe incorreto. Peça ao responsável.";
+    public const string ENDERECO_CARDAPIO_INVALIDO = "Endereço inválido. Exemplo: http://192.168.0.10:5000";
+    public const string MESA_QR_INVALIDA = "Este QR Code não é mais válido. Chame um atendente.";
+    public const string PEDIDO_CLIENTE_VAZIO = "Escolha pelo menos um item.";
+    public const string PEDIDO_CLIENTE_GRANDE = "Pedido muito grande. Chame um atendente.";
+    public const string PEDIDO_CLIENTE_QUANTIDADE = "Quantidade deve ser entre 1 e 10 por item.";
+    public const string MUITOS_PEDIDOS_AGUARDANDO = "Seus pedidos anteriores ainda estão aguardando o atendente. Aguarde um instante.";
+    public const string TIPO_CHAMADO_INVALIDO = "Chamado inválido.";
+    public const string CHAMADO_NAO_ENCONTRADO = "Chamado não encontrado.";
 }

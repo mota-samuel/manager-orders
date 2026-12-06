@@ -41,6 +41,8 @@ public class ItemComanda : Entidade
     public string? CanceladoPor { get; private set; }
     /// <summary>Número do recebimento parcial que pagou este item; nulo = ainda em aberto.</summary>
     public int? Parcial { get; private set; }
+    /// <summary>Lançado pelo próprio cliente no celular (QR Code da mesa): o atendente confere antes de enviar.</summary>
+    public bool PeloCliente { get; private set; }
     public bool Pago => Parcial != null;
 
     public decimal ValorAdicionais => Adicionais.Sum(a => a.Preco);
@@ -52,8 +54,9 @@ public class ItemComanda : Entidade
 
     private ItemComanda() { }
 
-    internal ItemComanda(Produto produto, OpcoesDoItem opcoes, string lancadoPor, DateTime agora)
+    internal ItemComanda(Produto produto, OpcoesDoItem opcoes, string lancadoPor, DateTime agora, bool peloCliente = false)
     {
+        PeloCliente = peloCliente;
         if (!produto.Ativo) throw new RegraDeNegocioException(MensagensDeErro.PRODUTO_INATIVO);
         ProdutoId = produto.Id;
         NomeProduto = produto.Nome;
@@ -130,7 +133,7 @@ public class ItemComanda : Entidade
         SemIngredientes = [.. SemIngredientes],
         Adicionais = Adicionais.Select(a => new ItemAdicional(a.Nome, a.Preco)).ToList(),
         AjusteTroca = AjusteTroca, Bebida = Bebida, EntregarAgora = EntregarAgora,
-        Status = Status, LancadoEm = LancadoEm, LancadoPor = LancadoPor, EnviadoEm = EnviadoEm, Parcial = Parcial,
+        Status = Status, LancadoEm = LancadoEm, LancadoPor = LancadoPor, EnviadoEm = EnviadoEm, Parcial = Parcial, PeloCliente = PeloCliente,
     };
 
     internal bool DiferenteDe(ItemComanda outro) =>

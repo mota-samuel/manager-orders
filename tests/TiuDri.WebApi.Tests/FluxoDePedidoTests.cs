@@ -167,4 +167,66 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
         Assert.Equal("Fechada", fim.GetProperty("comanda").GetProperty("status").GetString());
         Assert.Equal(60m, fim.GetProperty("comanda").GetProperty("total").GetDecimal());
     }
+
+    [Fact]
+    public async Task Cliente_pede_pelo_qr_code_e_atendente_confere()
+    {
+        var http = await ClienteIdentificado("Dani");
+        var categoria = await Json(await http.PostAsJsonAsync("/api/categorias", new { nome = "Sanduíches", ordem = 4 }));
+        var produto = await Json(await http.PostAsJsonAsync("/api/produtos", new
+        {
+            nome = "X-Egg", preco = 18, categoriaId = categoria.GetProperty("id").GetInt32(), ativo = true,
+        }));
+        var produtoId = produto.GetProperty("id").GetInt32();
+
+        var semCodigo = await http.PutAsJsonAsync("/api/config/pedido-celular", new { ativo = true });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, semCodigo.StatusCode);
+        (await http.PutAsJsonAsync("/api/config/pedido-celular", new { ativo = true, codigoEquipe = "2580", wifiNome = "Loja" }))
+            .EnsureSuccessStatusCode();
+
+        var qrs = await Json(await http.GetAsync("/api/mesas/qrcodes"));
+        Assert.StartsWith("<svg", qrs.GetProperty("wifiQrSvg").GetString());
+        var url = qrs.GetProperty("mesas")[8].GetProperty("url").GetString()!;   // mesa 9
+        var caminho = new Uri(url).AbsolutePath;                               // /m/9/xxxxxxxxxxxx
+        var api = "/api/publico/mesas/" + caminho["/m/".Length..];
+
+        // Cliente: sem cookie de aparelho
+        var cliente = factory.CreateClient();
+        Assert.Equal(HttpStatusCode.OK, (await cliente.GetAsync(caminho)).StatusCode);   // tela do cliente
+        Assert.Equal(HttpStatusCode.NotFound, (await cliente.GetAsync("/api/publico/mesas/9/000000000000")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.GetAsync("/api/painel")).StatusCode);
+
+        var mesa = await Json(await cliente.GetAsync(api));
+        Assert.Equal(9, mesa.GetProperty("mesa").GetInt32());
+
+        var conta = await Json(await cliente.PostAsJsonAsync($"{api}/pedido", new
+        {
+            nome = "Marcos", itens = new[] { new { produtoId, quantidade = 2, observacao = "sem gema mole" } },
+        }));
+        Assert.Equal(36m, conta.GetProperty("total").GetDecimal());
+        Assert.Equal("Aguardando confirmação", conta.GetProperty("itens")[0].GetProperty("situacao").GetString());
+        var demais = await cliente.PostAsJsonAsync($"{api}/pedido", new { itens = new[] { new { produtoId, quantidade = 11 } } });
+        Assert.Equal(HttpStatusCode.BadRequest, demais.StatusCode);
+
+        (await cliente.PostAsJsonAsync($"{api}/chamar", new { tipo = "Conta" })).EnsureSuccessStatusCode();
+        (await cliente.PostAsJsonAsync($"{api}/chamar", new { tipo = "Conta" })).EnsureSuccessStatusCode();   // não duplica
+
+        // Equipe: painel mostra o chamado e o pedido a conferir
+        var painel = await Json(await http.GetAsync("/api/painel"));
+        var chamado = Assert.Single(painel.GetProperty("chamados").EnumerateArray(), c => c.GetProperty("mesa").GetInt32() == 9);
+        var comanda = Assert.Single(painel.GetProperty("comandas").EnumerateArray(), c => c.GetProperty("mesa").GetInt32() == 9);
+        Assert.Equal(1, comanda.GetProperty("qtdDoCliente").GetInt32());   // linhas de pedido, como os "não enviados"
+
+        var envio = await Json(await http.PostAsync($"/api/comandas/{comanda.GetProperty("id").GetInt32()}/enviar", null));
+        Assert.Equal("Impresso", envio.GetProperty("impressao").GetProperty("status").GetString());
+        (await http.PostAsync($"/api/chamados/{chamado.GetProperty("id").GetInt32()}/atender", null)).EnsureSuccessStatusCode();
+
+        mesa = await Json(await cliente.GetAsync(api));
+        Assert.Equal("Confirmado", mesa.GetProperty("conta").GetProperty("itens")[0].GetProperty("situacao").GetString());
+        Assert.Empty(mesa.GetProperty("chamados").EnumerateArray());
+
+        // Desligou: o QR para de funcionar
+        (await http.PutAsJsonAsync("/api/config/pedido-celular", new { ativo = false, codigoEquipe = "2580" })).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NotFound, (await cliente.GetAsync(api)).StatusCode);
+    }
 }

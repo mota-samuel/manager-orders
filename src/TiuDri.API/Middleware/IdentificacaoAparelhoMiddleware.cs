@@ -14,10 +14,13 @@ public class IdentificacaoAparelhoMiddleware(RequestDelegate next)
 {
     private static readonly PathString Api = "/api";
     private static readonly PathString Registrar = "/api/registrar";
+    /// <summary>Rotas do cliente (QR Code da mesa): protegidas pelo código da mesa, não pelo aparelho.</summary>
+    private static readonly PathString Publico = "/api/publico";
 
     public async Task InvokeAsync(HttpContext ctx, IDispositivoRepository dispositivos, IUsuarioLogado usuario)
     {
-        if (!ctx.Request.Path.StartsWithSegments(Api) || ctx.Request.Path.StartsWithSegments(Registrar))
+        if (!ctx.Request.Path.StartsWithSegments(Api) || ctx.Request.Path.StartsWithSegments(Registrar)
+            || ctx.Request.Path.StartsWithSegments(Publico))
         {
             await next(ctx);
             return;
