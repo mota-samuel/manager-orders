@@ -1,0 +1,13 @@
+namespace TiuDri.Domain.Services.Notificacao;
+
+/// <summary>Avisa os aparelhos conectados que algo mudou, para as telas se atualizarem.</summary>
+public interface INotificador
+{
+    void Publicar(string evento);
+}
+
+public static class Eventos
+{
+    public const string Comandas = "comandas";
+    public const string Cardapio = "cardapio";
+}

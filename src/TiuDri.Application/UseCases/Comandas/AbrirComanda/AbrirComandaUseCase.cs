@@ -1,0 +1,18 @@
+namespace TiuDri.Application.UseCases.Comandas.AbrirComanda;
+
+public class AbrirComandaUseCase(
+    IComandaRepository comandas, IConfiguracaoRepository configuracoes, IUnitOfWork unitOfWork,
+    IUsuarioLogado usuario, IRelogio relogio, INotificador notificador) : IAbrirComandaUseCase
+{
+    public async Task<ResponseComandaJson> Execute(RequestAbrirComandaJson request)
+    {
+        new AbrirComandaValidator().ValidarOuLancar(request);
+        (await configuracoes.Obter()).ValidarLocal(request.Tipo, request.Mesa);
+
+        var comanda = Comanda.Abrir(request.Tipo, request.Mesa, request.Cliente, usuario.Obter().Nome, relogio.Agora);
+        await comandas.Adicionar(comanda);
+        await unitOfWork.Commit();
+        notificador.Publicar(Eventos.Comandas);
+        return comanda.ParaResposta();
+    }
+}

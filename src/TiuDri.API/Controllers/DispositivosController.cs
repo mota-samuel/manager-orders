@@ -1,0 +1,49 @@
+using Microsoft.AspNetCore.Mvc;
+using TiuDri.API.Seguranca;
+using TiuDri.Application.Requests;
+using TiuDri.Application.Responses;
+using TiuDri.Application.UseCases.Dispositivos.AtualizarDispositivo;
+using TiuDri.Application.UseCases.Dispositivos.ListarDispositivos;
+using TiuDri.Application.UseCases.Dispositivos.ObterDispositivoAtual;
+using TiuDri.Application.UseCases.Dispositivos.RegistrarDispositivo;
+using TiuDri.Application.UseCases.Dispositivos.RemoverDispositivo;
+
+namespace TiuDri.API.Controllers;
+
+[ApiController]
+[Route("api")]
+public class DispositivosController : ControllerBase
+{
+    [HttpGet("eu")]
+    [ProducesResponseType<ResponseDispositivoJson>(StatusCodes.Status200OK)]
+    public IActionResult Eu([FromServices] IObterDispositivoAtualUseCase useCase) => Ok(useCase.Execute());
+
+    [HttpPost("registrar")]
+    [ProducesResponseType<ResponseDispositivoJson>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Registrar([FromServices] IRegistrarDispositivoUseCase useCase,
+        [FromBody] RequestRegistrarDispositivoJson request)
+    {
+        var ip = HttpContext.Connection.RemoteIpAddress?.MapToIPv4().ToString();
+        var resultado = await useCase.Execute(request, ip, Request.Headers.UserAgent.ToString());
+        CookieAparelho.Gravar(Response, resultado.Token);
+        return Ok(resultado.Dispositivo);
+    }
+
+    [HttpGet("dispositivos")]
+    public async Task<IActionResult> Listar([FromServices] IListarDispositivosUseCase useCase) => Ok(await useCase.Execute());
+
+    [HttpPut("dispositivos/{id:int}")]
+    public async Task<IActionResult> Atualizar([FromServices] IAtualizarDispositivoUseCase useCase, int id,
+        [FromBody] RequestAtualizarDispositivoJson request)
+    {
+        await useCase.Execute(id, request);
+        return NoContent();
+    }
+
+    [HttpDelete("dispositivos/{id:int}")]
+    public async Task<IActionResult> Remover([FromServices] IRemoverDispositivoUseCase useCase, int id)
+    {
+        await useCase.Execute(id);
+        return NoContent();
+    }
+}

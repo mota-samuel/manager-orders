@@ -1,0 +1,23 @@
+using TiuDri.Domain.Enums;
+
+namespace TiuDri.Domain.Comum;
+
+public static class Rotulos
+{
+    public static string De(TipoDocumento t) => t switch
+    {
+        TipoDocumento.PedidoCozinha => "Pedido para cozinha",
+        TipoDocumento.AlteracaoCancelamento => "Alteração / cancelamento",
+        TipoDocumento.PreConta => "Pré-conta (conferência)",
+        TipoDocumento.ComprovanteFechamento => "Comprovante de fechamento",
+        _ => t.ToString(),
+    };
+
+    public static string De(FormaPagamento f) => f switch
+    {
+        FormaPagamento.Dinheiro => "Dinheiro",
+        FormaPagamento.Pix => "Pix",
+        FormaPagamento.Cartao => "Cartão",
+        _ => f.ToString(),
+    };
+}

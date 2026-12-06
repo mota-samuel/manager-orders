@@ -1,0 +1,170 @@
+using TiuDri.Domain.Comum;
+using TiuDri.Domain.Enums;
+using TiuDri.Domain.Services.Fechamento;
+using TiuDri.Domain.ValueObjects;
+using TiuDri.Exception;
+using TiuDri.Exception.ExceptionBase;
+
+namespace TiuDri.Domain.Entities;
+
+public record AlteracaoDeItem(ItemComanda Antes, ItemComanda Depois, bool AvisarCozinha);
+public record RemocaoDeItem(ItemComanda Item, bool AvisarCozinha);
+
+/// <summary>
+/// Raiz do agregado de pedido: itens e pagamentos só mudam por aqui, garantindo as regras
+/// (comanda aberta, item na cozinha gera aviso, só fecha com tudo enviado, troco, etc.).
+/// </summary>
+public class Comanda : Entidade
+{
+    private readonly List<ItemComanda> _itens = [];
+    private readonly List<Pagamento> _pagamentos = [];
+
+    public TipoComanda Tipo { get; private set; }
+    public int? Mesa { get; private set; }
+    /// <summary>Nome do cliente ou identificação livre ("João", "moto azul"...).</summary>
+    public string? Cliente { get; private set; }
+    public StatusComanda Status { get; private set; } = StatusComanda.Aberta;
+
+    public DateTime AbertaEm { get; private set; }
+    public string AbertaPor { get; private set; } = "";
+    public DateTime? FechadaEm { get; private set; }
+    public string? FechadaPor { get; private set; }
+    public DateTime? CanceladaEm { get; private set; }
+    public string? CanceladaPor { get; private set; }
+    public string? MotivoCancelamento { get; private set; }
+
+    public decimal TaxaServico { get; private set; }
+    public decimal Desconto { get; private set; }
+    public decimal Troco { get; private set; }
+
+    public IReadOnlyCollection<ItemComanda> Itens => _itens;
+    public IReadOnlyCollection<Pagamento> Pagamentos => _pagamentos;
+
+    public IEnumerable<ItemComanda> ItensAtivos => _itens.Where(i => i.Status != StatusItem.Cancelado);
+    public IEnumerable<ItemComanda> ItensPendentes => _itens.Where(i => i.Status == StatusItem.Pendente).OrderBy(i => i.Id);
+    public IEnumerable<ItemComanda> ItensEnviados => _itens.Where(i => i.Status == StatusItem.Enviado).OrderBy(i => i.Id);
+    public decimal Subtotal => ItensAtivos.Sum(i => i.Total);
+    public decimal Total => Subtotal + TaxaServico - Desconto;
+    public string Identificacao =>
+        (Tipo == TipoComanda.Mesa ? $"Mesa {Mesa}" : "Balcão")
+        + (string.IsNullOrWhiteSpace(Cliente) ? "" : $" - {Cliente}");
+
+    private Comanda() { }
+
+    public static Comanda Abrir(TipoComanda tipo, int? mesa, string? cliente, string abertaPor, DateTime agora)
+    {
+        var c = new Comanda { AbertaPor = abertaPor, AbertaEm = agora };
+        c.DefinirLocal(tipo, mesa, cliente);
+        return c;
+    }
+
+    public void AlterarLocal(TipoComanda tipo, int? mesa, string? cliente)
+    {
+        GarantirAberta();
+        DefinirLocal(tipo, mesa, cliente);
+    }
+
+    private void DefinirLocal(TipoComanda tipo, int? mesa, string? cliente)
+    {
+        if (!Enum.IsDefined(tipo)) throw new RegraDeNegocioException(MensagensDeErro.TIPO_COMANDA_INVALIDO);
+        Tipo = tipo;
+        Mesa = tipo == TipoComanda.Mesa ? mesa : null;
+        Cliente = Guarda.TextoOpcional(cliente, 40);
+    }
+
+    public ItemComanda AdicionarItem(Produto produto, OpcoesDoItem opcoes, string lancadoPor, DateTime agora)
+    {
+        GarantirAberta();
+        var item = new ItemComanda(produto, opcoes, lancadoPor, agora);
+        _itens.Add(item);
+        return item;
+    }
+
+    /// <summary>Altera um item. Se ele já estava na cozinha e algo mudou, a cozinha precisa ser avisada.</summary>
+    public AlteracaoDeItem EditarItem(int itemId, Produto produto, OpcoesDoItem opcoes)
+    {
+        GarantirAberta();
+        var item = BuscarItem(itemId);
+        if (item.Status == StatusItem.Cancelado) throw new RegraDeNegocioException(MensagensDeErro.ITEM_CANCELADO);
+
+        var antes = item.Copiar();
+        item.AplicarOpcoes(produto, opcoes);
+        return new AlteracaoDeItem(antes, item, item.Status == StatusItem.Enviado && item.DiferenteDe(antes));
+    }
+
+    /// <summary>Item não enviado some; item já na cozinha fica cancelado (e a cozinha é avisada).</summary>
+    public RemocaoDeItem RemoverItem(int itemId, string por, DateTime agora)
+    {
+        GarantirAberta();
+        var item = BuscarItem(itemId);
+        switch (item.Status)
+        {
+            case StatusItem.Pendente:
+                _itens.Remove(item);
+                return new RemocaoDeItem(item, false);
+            case StatusItem.Enviado:
+                item.Cancelar(por, agora);
+                return new RemocaoDeItem(item, true);
+            default:
+                throw new RegraDeNegocioException(MensagensDeErro.ITEM_CANCELADO);
+        }
+    }
+
+    /// <summary>Marca os itens novos como enviados e devolve quais são, para imprimir.</summary>
+    public IReadOnlyList<ItemComanda> EnviarPendentes(DateTime agora)
+    {
+        GarantirAberta();
+        var pendentes = ItensPendentes.ToList();
+        if (pendentes.Count == 0) throw new RegraDeNegocioException(MensagensDeErro.NADA_PARA_ENVIAR);
+        pendentes.ForEach(i => i.MarcarEnviado(agora));
+        return pendentes;
+    }
+
+    public void Fechar(decimal desconto, decimal taxaServico, IEnumerable<PagamentoInformado> pagamentos, string por, DateTime agora)
+    {
+        GarantirAberta();
+        if (ItensPendentes.Any()) throw new RegraDeNegocioException(MensagensDeErro.ITENS_NAO_ENVIADOS);
+        if (desconto < 0 || taxaServico < 0) throw new RegraDeNegocioException(MensagensDeErro.DESCONTO_OU_TAXA_NEGATIVOS);
+
+        Desconto = Math.Round(desconto, 2);
+        TaxaServico = Math.Round(taxaServico, 2);
+        var resultado = CalculadoraFechamento.Calcular(Total, pagamentos);
+        if (!resultado.Ok)
+        {
+            Desconto = TaxaServico = 0;
+            throw new RegraDeNegocioException(resultado.Erro!);
+        }
+
+        _pagamentos.AddRange(resultado.Pagamentos);
+        Troco = resultado.Troco;
+        Status = StatusComanda.Fechada;
+        FechadaEm = agora;
+        FechadaPor = por;
+    }
+
+    /// <summary>Cancela a comanda inteira. Devolve os itens que estavam na cozinha, para avisá-la.</summary>
+    public IReadOnlyList<ItemComanda> Cancelar(string? motivo, string por, DateTime agora)
+    {
+        GarantirAberta();
+        var naCozinha = ItensEnviados.ToList();
+        foreach (var i in ItensAtivos.ToList()) i.Cancelar(por, agora);
+        Status = StatusComanda.Cancelada;
+        CanceladaEm = agora;
+        CanceladaPor = por;
+        MotivoCancelamento = Guarda.TextoOpcional(motivo, 200);
+        return naCozinha;
+    }
+
+    public void GarantirFechada()
+    {
+        if (Status != StatusComanda.Fechada) throw new RegraDeNegocioException(MensagensDeErro.COMANDA_NAO_FOI_FECHADA);
+    }
+
+    private void GarantirAberta()
+    {
+        if (Status != StatusComanda.Aberta) throw new RegraDeNegocioException(MensagensDeErro.COMANDA_NAO_ESTA_ABERTA);
+    }
+
+    private ItemComanda BuscarItem(int itemId) =>
+        _itens.FirstOrDefault(i => i.Id == itemId) ?? throw new NotFoundException(MensagensDeErro.ITEM_NAO_ENCONTRADO);
+}

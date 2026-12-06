@@ -1,0 +1,36 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using TiuDri.Domain.Entities;
+
+namespace TiuDri.Infrastructure.DataAccess.Configurations;
+
+public class ComandaConfiguration : IEntityTypeConfiguration<Comanda>
+{
+    public void Configure(EntityTypeBuilder<Comanda> b)
+    {
+        b.HasIndex(c => c.Status);
+        b.Ignore(c => c.ItensAtivos).Ignore(c => c.ItensPendentes).Ignore(c => c.ItensEnviados)
+            .Ignore(c => c.Subtotal).Ignore(c => c.Total).Ignore(c => c.Identificacao);
+
+        b.HasMany(c => c.Itens).WithOne().HasForeignKey(i => i.ComandaId).OnDelete(DeleteBehavior.Cascade);
+        b.HasMany(c => c.Pagamentos).WithOne().HasForeignKey(p => p.ComandaId).OnDelete(DeleteBehavior.Cascade);
+        b.Navigation(c => c.Itens).UsePropertyAccessMode(PropertyAccessMode.Field);
+        b.Navigation(c => c.Pagamentos).UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+public class PagamentoConfiguration : IEntityTypeConfiguration<Pagamento>
+{
+    public void Configure(EntityTypeBuilder<Pagamento> b) => b.ToTable("Pagamentos");
+}
+
+public class ItemComandaConfiguration : IEntityTypeConfiguration<ItemComanda>
+{
+    public void Configure(EntityTypeBuilder<ItemComanda> b)
+    {
+        b.ToTable("ItensComanda");
+        b.Ignore(i => i.Total).Ignore(i => i.PrecoUnitarioComAdicionais);
+        // Adicionais cobrados ficam numa coluna JSON dentro do próprio item.
+        b.OwnsMany(i => i.Adicionais, a => a.ToJson());
+    }
+}

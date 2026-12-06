@@ -1,0 +1,25 @@
+using TiuDri.Application.Responses;
+using TiuDri.Domain.Entities;
+using TiuDri.Domain.Enums;
+
+namespace TiuDri.Application.Mapeamento;
+
+public static class ComandaMapper
+{
+    public static ResponseComandaResumoJson ParaResumo(this Comanda c) => new(
+        c.Id, c.Tipo, c.Mesa, c.Cliente, c.Status, c.Identificacao, c.AbertaEm, c.AbertaPor, c.FechadaEm, c.CanceladaEm,
+        c.Total, c.ItensAtivos.Sum(i => i.Quantidade), c.Itens.Count(i => i.Status == StatusItem.Pendente),
+        c.Pagamentos.Select(p => new ResponsePagamentoResumoJson(p.Forma, p.Valor)).ToList());
+
+    public static ResponseComandaJson ParaResposta(this Comanda c) => new(
+        c.Id, c.Tipo, c.Mesa, c.Cliente, c.Status, c.Identificacao,
+        c.AbertaEm, c.AbertaPor, c.FechadaEm, c.FechadaPor, c.CanceladaEm, c.CanceladaPor, c.MotivoCancelamento,
+        c.Subtotal, c.TaxaServico, c.Desconto, c.Total, c.Troco,
+        c.Itens.OrderBy(i => i.Id).Select(ParaResposta).ToList(),
+        c.Pagamentos.Select(p => new ResponsePagamentoJson(p.Forma, p.Valor, p.ValorRecebido)).ToList());
+
+    public static ResponseItemComandaJson ParaResposta(this ItemComanda i) => new(
+        i.Id, i.ProdutoId, i.NomeProduto, i.PrecoUnitario, i.Quantidade, i.Observacao, i.SemIngredientes,
+        i.Adicionais.Select(a => new ResponseAdicionalDoItemJson(a.Nome, a.Preco)).ToList(), i.Status,
+        i.LancadoEm, i.LancadoPor, i.EnviadoEm, i.CanceladoEm, i.CanceladoPor, i.Total);
+}

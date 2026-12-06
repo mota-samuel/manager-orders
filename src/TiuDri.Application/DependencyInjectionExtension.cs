@@ -1,0 +1,69 @@
+using Microsoft.Extensions.DependencyInjection;
+using TiuDri.Application.Impressao;
+
+namespace TiuDri.Application;
+
+public static class DependencyInjectionExtension
+{
+    public static void AddApplication(this IServiceCollection services)
+    {
+        AddServicos(services);
+        AddUseCases(services);
+    }
+
+    private static void AddServicos(IServiceCollection services)
+    {
+        services.AddScoped<IServicoImpressao, ServicoImpressao>();
+        services.AddScoped<IImpressorDeComanda, ImpressorDeComanda>();
+    }
+
+    private static void AddUseCases(IServiceCollection services)
+    {
+        services.AddScoped<TiuDri.Application.UseCases.Dispositivos.RegistrarDispositivo.IRegistrarDispositivoUseCase, TiuDri.Application.UseCases.Dispositivos.RegistrarDispositivo.RegistrarDispositivoUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Dispositivos.ObterDispositivoAtual.IObterDispositivoAtualUseCase, TiuDri.Application.UseCases.Dispositivos.ObterDispositivoAtual.ObterDispositivoAtualUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Dispositivos.ListarDispositivos.IListarDispositivosUseCase, TiuDri.Application.UseCases.Dispositivos.ListarDispositivos.ListarDispositivosUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Dispositivos.AtualizarDispositivo.IAtualizarDispositivoUseCase, TiuDri.Application.UseCases.Dispositivos.AtualizarDispositivo.AtualizarDispositivoUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Dispositivos.RemoverDispositivo.IRemoverDispositivoUseCase, TiuDri.Application.UseCases.Dispositivos.RemoverDispositivo.RemoverDispositivoUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Cardapio.ObterCardapio.IObterCardapioUseCase, TiuDri.Application.UseCases.Cardapio.ObterCardapio.ObterCardapioUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Categorias.ListarCategorias.IListarCategoriasUseCase, TiuDri.Application.UseCases.Categorias.ListarCategorias.ListarCategoriasUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Categorias.CriarCategoria.ICriarCategoriaUseCase, TiuDri.Application.UseCases.Categorias.CriarCategoria.CriarCategoriaUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Categorias.AtualizarCategoria.IAtualizarCategoriaUseCase, TiuDri.Application.UseCases.Categorias.AtualizarCategoria.AtualizarCategoriaUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Categorias.ExcluirCategoria.IExcluirCategoriaUseCase, TiuDri.Application.UseCases.Categorias.ExcluirCategoria.ExcluirCategoriaUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Ingredientes.ListarIngredientes.IListarIngredientesUseCase, TiuDri.Application.UseCases.Ingredientes.ListarIngredientes.ListarIngredientesUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Ingredientes.CriarIngrediente.ICriarIngredienteUseCase, TiuDri.Application.UseCases.Ingredientes.CriarIngrediente.CriarIngredienteUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Ingredientes.AtualizarIngrediente.IAtualizarIngredienteUseCase, TiuDri.Application.UseCases.Ingredientes.AtualizarIngrediente.AtualizarIngredienteUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Ingredientes.ExcluirIngrediente.IExcluirIngredienteUseCase, TiuDri.Application.UseCases.Ingredientes.ExcluirIngrediente.ExcluirIngredienteUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Adicionais.ListarAdicionais.IListarAdicionaisUseCase, TiuDri.Application.UseCases.Adicionais.ListarAdicionais.ListarAdicionaisUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Adicionais.CriarAdicional.ICriarAdicionalUseCase, TiuDri.Application.UseCases.Adicionais.CriarAdicional.CriarAdicionalUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Adicionais.AtualizarAdicional.IAtualizarAdicionalUseCase, TiuDri.Application.UseCases.Adicionais.AtualizarAdicional.AtualizarAdicionalUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Adicionais.ExcluirAdicional.IExcluirAdicionalUseCase, TiuDri.Application.UseCases.Adicionais.ExcluirAdicional.ExcluirAdicionalUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Produtos.ListarProdutos.IListarProdutosUseCase, TiuDri.Application.UseCases.Produtos.ListarProdutos.ListarProdutosUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Produtos.CriarProduto.ICriarProdutoUseCase, TiuDri.Application.UseCases.Produtos.CriarProduto.CriarProdutoUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Produtos.AtualizarProduto.IAtualizarProdutoUseCase, TiuDri.Application.UseCases.Produtos.AtualizarProduto.AtualizarProdutoUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Produtos.ExcluirProduto.IExcluirProdutoUseCase, TiuDri.Application.UseCases.Produtos.ExcluirProduto.ExcluirProdutoUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Comandas.ObterPainel.IObterPainelUseCase, TiuDri.Application.UseCases.Comandas.ObterPainel.ObterPainelUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Comandas.ObterHistorico.IObterHistoricoUseCase, TiuDri.Application.UseCases.Comandas.ObterHistorico.ObterHistoricoUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Comandas.AbrirComanda.IAbrirComandaUseCase, TiuDri.Application.UseCases.Comandas.AbrirComanda.AbrirComandaUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Comandas.ObterComanda.IObterComandaUseCase, TiuDri.Application.UseCases.Comandas.ObterComanda.ObterComandaUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Comandas.AlterarLocalComanda.IAlterarLocalComandaUseCase, TiuDri.Application.UseCases.Comandas.AlterarLocalComanda.AlterarLocalComandaUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Comandas.AdicionarItem.IAdicionarItemUseCase, TiuDri.Application.UseCases.Comandas.AdicionarItem.AdicionarItemUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Comandas.EditarItem.IEditarItemUseCase, TiuDri.Application.UseCases.Comandas.EditarItem.EditarItemUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Comandas.RemoverItem.IRemoverItemUseCase, TiuDri.Application.UseCases.Comandas.RemoverItem.RemoverItemUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Comandas.EnviarParaCozinha.IEnviarParaCozinhaUseCase, TiuDri.Application.UseCases.Comandas.EnviarParaCozinha.EnviarParaCozinhaUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Comandas.ReimprimirPedido.IReimprimirPedidoUseCase, TiuDri.Application.UseCases.Comandas.ReimprimirPedido.ReimprimirPedidoUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Comandas.ImprimirPreConta.IImprimirPreContaUseCase, TiuDri.Application.UseCases.Comandas.ImprimirPreConta.ImprimirPreContaUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Comandas.FecharComanda.IFecharComandaUseCase, TiuDri.Application.UseCases.Comandas.FecharComanda.FecharComandaUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Comandas.ReimprimirComprovante.IReimprimirComprovanteUseCase, TiuDri.Application.UseCases.Comandas.ReimprimirComprovante.ReimprimirComprovanteUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Comandas.CancelarComanda.ICancelarComandaUseCase, TiuDri.Application.UseCases.Comandas.CancelarComanda.CancelarComandaUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Configuracoes.ObterConfiguracao.IObterConfiguracaoUseCase, TiuDri.Application.UseCases.Configuracoes.ObterConfiguracao.ObterConfiguracaoUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Configuracoes.AtualizarConfiguracao.IAtualizarConfiguracaoUseCase, TiuDri.Application.UseCases.Configuracoes.AtualizarConfiguracao.AtualizarConfiguracaoUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Impressoras.ListarImpressoras.IListarImpressorasUseCase, TiuDri.Application.UseCases.Impressoras.ListarImpressoras.ListarImpressorasUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Impressoras.ListarImpressorasDoSistema.IListarImpressorasDoSistemaUseCase, TiuDri.Application.UseCases.Impressoras.ListarImpressorasDoSistema.ListarImpressorasDoSistemaUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Impressoras.CriarImpressora.ICriarImpressoraUseCase, TiuDri.Application.UseCases.Impressoras.CriarImpressora.CriarImpressoraUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Impressoras.AtualizarImpressora.IAtualizarImpressoraUseCase, TiuDri.Application.UseCases.Impressoras.AtualizarImpressora.AtualizarImpressoraUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Impressoras.ExcluirImpressora.IExcluirImpressoraUseCase, TiuDri.Application.UseCases.Impressoras.ExcluirImpressora.ExcluirImpressoraUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Impressoras.TestarImpressora.ITestarImpressoraUseCase, TiuDri.Application.UseCases.Impressoras.TestarImpressora.TestarImpressoraUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.DestinosImpressao.ListarDestinos.IListarDestinosUseCase, TiuDri.Application.UseCases.DestinosImpressao.ListarDestinos.ListarDestinosUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.DestinosImpressao.AtualizarDestinos.IAtualizarDestinosUseCase, TiuDri.Application.UseCases.DestinosImpressao.AtualizarDestinos.AtualizarDestinosUseCase>();
+    }
+}

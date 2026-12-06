@@ -1,0 +1,165 @@
+import { api, tentar } from '../api.js';
+import { h, lerValor, valorParaCampo, janela, campo, confirmar, toast, avisarImpressao, ocupado, dataHora, encher } from '../ui.js';
+import { usuarioAtual } from '../app.js';
+
+let raiz;
+const TIPOS_IMP = { Windows: 'USB (instalada no Windows)', Rede: 'Rede (IP)', Arquivo: 'Arquivo (teste)' };
+
+export async function render(app) { raiz = app; await desenhar(); }
+
+async function desenhar() {
+  const [cfg, impressoras, destinos, aparelhos] = await Promise.all(
+    ['/config', '/impressoras', '/destinos', '/dispositivos'].map(u => tentar(() => api.get(u))));
+  if (!cfg || !raiz.isConnected) return;
+
+  encher(raiz, 
+    h('h1', {}, 'Configurações'),
+    blocoGeral(cfg),
+    blocoImpressoras(impressoras),
+    blocoDestinos(destinos, impressoras),
+    blocoAparelhos(aparelhos));
+}
+
+function blocoGeral(cfg) {
+  const nome = h('input', { type: 'text', value: cfg.nomeLoja, maxlength: 60 });
+  const mesas = h('input', { type: 'number', min: 0, max: 200, value: cfg.quantidadeMesas });
+  const taxa = h('input', { type: 'text', inputmode: 'decimal', value: valorParaCampo(cfg.taxaServicoPercentual) });
+  const rodape = h('input', { type: 'text', value: cfg.mensagemRodape ?? '', maxlength: 120 });
+  const salvar = h('button', { class: 'btn primario', onclick: () => ocupado(salvar, async () => {
+    const r = await tentar(() => api.put('/config', {
+      nomeLoja: nome.value, quantidadeMesas: Number(mesas.value) || 0,
+      taxaServicoPercentual: lerValor(taxa.value) || 0, mensagemRodape: rodape.value,
+    }));
+    if (r) toast('Configurações salvas.');
+  }) }, 'Salvar');
+  return h('section', { class: 'painel-bloco' },
+    h('h2', {}, 'Geral'),
+    h('div', { class: 'form-grade' },
+      campo('Nome da lanchonete (sai no cupom)', nome),
+      campo('Quantidade de mesas', mesas),
+      campo('Taxa de serviço (%)', taxa, 'Opcional, cobrada só quando marcada no fechamento. 0 = não usa.'),
+      campo('Mensagem no rodapé do cupom', rodape)),
+    salvar);
+}
+
+function blocoImpressoras(impressoras) {
+  return h('section', { class: 'painel-bloco' },
+    h('div', { class: 'cabecalho' },
+      h('h2', {}, 'Impressoras'),
+      h('button', { class: 'btn', onclick: () => formImpressora(null) }, '+ Adicionar')),
+    h('div', { class: 'tabela' }, impressoras.map(i => h('div', { class: 'tabela-linha' },
+      h('div', {}, h('strong', {}, i.nome), h('div', { class: 'sutil' }, `${TIPOS_IMP[i.tipo]} · ${i.destino} · ${i.colunas} colunas`)),
+      h('div', { class: 'acoes-linha' },
+        h('button', { class: 'btn pequeno', onclick: e => ocupado(e.currentTarget, async () => {
+          const r = await tentar(() => api.post(`/impressoras/${i.id}/teste`));
+          avisarImpressao(r);
+        }) }, 'Testar'),
+        h('button', { class: 'btn pequeno', onclick: () => formImpressora(i) }, 'Editar'))))));
+}
+
+async function formImpressora(imp) {
+  const sistema = await tentar(() => api.get('/impressoras/sistema')) ?? { windows: false, impressoras: [] };
+  const nome = h('input', { type: 'text', value: imp?.nome ?? 'Epson TM-T20X', maxlength: 60 });
+  const tipo = h('select', {}, Object.entries(TIPOS_IMP).map(([k, v]) =>
+    h('option', { value: k, selected: (imp?.tipo ?? 'Windows') === k }, v)));
+  const destinoTexto = h('input', { type: 'text', value: imp?.destino ?? '', maxlength: 260 });
+  const destinoLista = h('select', {},
+    h('option', { value: '' }, sistema.impressoras.length ? '— escolha —' : '(nenhuma impressora encontrada)'),
+    sistema.impressoras.map(n => h('option', { value: n, selected: imp?.destino === n }, n)));
+  const colunas = h('input', { type: 'number', min: 20, max: 80, value: imp?.colunas ?? 48 });
+  const semAcento = h('input', { type: 'checkbox', checked: !!imp?.removerAcentos });
+  const cortar = h('input', { type: 'checkbox', checked: imp ? imp.cortarPapel : true });
+  const dica = h('small', {});
+  const campoDestino = h('label', { class: 'campo' }, h('span', { id: 'rotulo-destino' }), destinoLista, destinoTexto, dica);
+
+  const sync = () => {
+    const t = tipo.value;
+    const usarLista = t === 'Windows' && sistema.windows;
+    destinoLista.hidden = !usarLista;
+    destinoTexto.hidden = usarLista;
+    campoDestino.querySelector('span').textContent =
+      t === 'Windows' ? 'Impressora do Windows' : t === 'Rede' ? 'Endereço IP (e porta)' : 'Pasta';
+    destinoTexto.placeholder = t === 'Rede' ? '192.168.0.50:9100' : t === 'Arquivo' ? 'impressoes' : 'Nome exato da impressora no Windows';
+    dica.textContent = t === 'Windows'
+      ? (sistema.windows ? 'Instale o driver da Epson antes; ela aparecerá nesta lista.' : 'O sistema não está rodando no Windows, digite o nome manualmente.')
+      : t === 'Arquivo' ? 'Grava os cupons como texto nessa pasta, sem imprimir.' : '';
+  };
+  tipo.addEventListener('change', sync);
+  sync();
+
+  const salvar = h('button', { class: 'btn primario', onclick: () => ocupado(salvar, async () => {
+    const destino = tipo.value === 'Windows' && sistema.windows ? destinoLista.value : destinoTexto.value;
+    const corpo = { nome: nome.value, tipo: tipo.value, destino, colunas: Number(colunas.value) || 48,
+      removerAcentos: semAcento.checked, cortarPapel: cortar.checked };
+    const r = await tentar(() => imp ? api.put(`/impressoras/${imp.id}`, corpo) : api.post('/impressoras', corpo));
+    if (r) { j.fechar(); toast('Impressora salva. Use "Testar" para conferir.'); desenhar(); }
+  }) }, 'Salvar');
+
+  const acoes = [h('button', { class: 'btn', onclick: () => j.fechar() }, 'Cancelar'), salvar];
+  if (imp) acoes.unshift(h('button', { class: 'btn perigo-leve', style: { marginRight: 'auto' }, onclick: async () => {
+    if (!await confirmar('Excluir impressora', `Excluir "${imp.nome}"? Os documentos que saíam nela ficarão sem impressora.`, { textoSim: 'Excluir', perigo: true })) return;
+    if (await tentar(() => api.del(`/impressoras/${imp.id}`)) !== undefined) { j.fechar(); desenhar(); }
+  } }, 'Excluir'));
+
+  const j = janela(imp ? 'Editar impressora' : 'Nova impressora', h('div', {},
+    campo('Nome (apelido)', nome),
+    campo('Tipo de ligação', tipo),
+    campoDestino,
+    campo('Caracteres por linha', colunas, 'TM-T20X com papel de 80 mm: 48. Papel de 58 mm: 32.'),
+    h('label', { class: 'check' }, cortar, 'Cortar o papel no fim'),
+    h('label', { class: 'check' }, semAcento, 'Imprimir sem acentos (use se os acentos saírem errados)')), acoes);
+}
+
+function blocoDestinos(destinos, impressoras) {
+  const linhas = destinos.map(d => {
+    const sel = h('select', {},
+      h('option', { value: '' }, 'Não imprimir'),
+      impressoras.map(i => h('option', { value: i.id, selected: d.impressoraId === i.id }, i.nome)));
+    const copias = h('input', { type: 'number', min: 1, max: 5, value: d.copias, class: 'curto' });
+    return { d, sel, copias };
+  });
+  const salvar = h('button', { class: 'btn primario', onclick: () => ocupado(salvar, async () => {
+    const r = await tentar(() => api.put('/destinos', linhas.map(l => ({
+      tipo: l.d.tipo, impressoraId: l.sel.value ? Number(l.sel.value) : null, copias: Number(l.copias.value) || 1,
+    }))));
+    if (r !== undefined) toast('Destinos de impressão salvos.');
+  }) }, 'Salvar destinos');
+  return h('section', { class: 'painel-bloco' },
+    h('h2', {}, 'Onde imprimir cada documento'),
+    h('div', { class: 'tabela' }, linhas.map(l => h('div', { class: 'tabela-linha destino' },
+      h('strong', {}, l.d.rotulo),
+      h('div', { class: 'acoes-linha' }, l.sel, h('label', { class: 'copias' }, l.copias, ' cópia(s)'))))),
+    salvar);
+}
+
+function blocoAparelhos(aparelhos) {
+  const eu = usuarioAtual()?.id;
+  return h('section', { class: 'painel-bloco' },
+    h('h2', {}, 'Aparelhos e pessoas'),
+    h('p', { class: 'sutil' }, 'Cada aparelho fica ligado ao nome informado no primeiro acesso. Bloqueie aparelhos que não devem mais acessar.'),
+    h('div', { class: 'tabela' }, aparelhos.map(a => h('div', { class: 'tabela-linha' + (a.ativo ? '' : ' inativo') },
+      h('div', {},
+        h('strong', {}, a.nome, a.id === eu ? ' (este aparelho)' : ''),
+        h('div', { class: 'sutil' }, `IP ${a.ipPrimeiroAcesso ?? '?'} · desde ${dataHora(a.criadoEm)}${a.ativo ? '' : ' · BLOQUEADO'}`)),
+      h('div', { class: 'acoes-linha' },
+        h('button', { class: 'btn pequeno', onclick: () => editarAparelho(a, a.id === eu) }, 'Editar'))))));
+}
+
+function editarAparelho(a, ehEu) {
+  const nome = h('input', { type: 'text', value: a.nome, maxlength: 40 });
+  const ativo = h('input', { type: 'checkbox', checked: a.ativo, disabled: ehEu });
+  const salvar = h('button', { class: 'btn primario', onclick: () => ocupado(salvar, async () => {
+    if (await tentar(() => api.put(`/dispositivos/${a.id}`, { nome: nome.value, ativo: ativo.checked })) !== undefined) {
+      j.fechar(); desenhar();
+      if (ehEu) document.getElementById('usuario').textContent = '👤 ' + nome.value.trim();
+    }
+  }) }, 'Salvar');
+  const acoes = [h('button', { class: 'btn', onclick: () => j.fechar() }, 'Cancelar'), salvar];
+  if (!ehEu) acoes.unshift(h('button', { class: 'btn perigo-leve', style: { marginRight: 'auto' }, onclick: async () => {
+    if (!await confirmar('Remover aparelho', `Remover "${a.nome}"? No próximo acesso, o aparelho pedirá o nome de novo.`, { textoSim: 'Remover', perigo: true })) return;
+    if (await tentar(() => api.del(`/dispositivos/${a.id}`)) !== undefined) { j.fechar(); desenhar(); }
+  } }, 'Remover'));
+  const j = janela('Aparelho', h('div', {},
+    campo('Nome', nome),
+    h('label', { class: 'check' }, ativo, ehEu ? 'Ativo (não dá para bloquear o próprio aparelho)' : 'Ativo (desmarque para bloquear)')), acoes);
+}
