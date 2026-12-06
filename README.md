@@ -116,6 +116,9 @@ Isso cria a pasta `publicado`, que já inclui tudo. O PC da lanchonete **não pr
 - Funciona em iPhone, Windows, Mac e na maioria dos Android recentes. Alguns Android não
   entendem `.local`: nesses, use o IP (mostrado em **Config. → Endereço do sistema na rede**).
 - Os **QR Codes das mesas usam sempre o IP**, porque são lidos pelo celular de qualquer cliente.
+- **O celular não abre?** No PC do caixa, rode `scripts\diagnostico-rede.ps1` (botão direito →
+  Executar com o PowerShell). Ele confere versão instalada, serviço, portas, firewall, se a rede está
+  como Privada e se o `tiudri.local` responde; mostra os endereços que funcionam e oferece corrigir.
 - Para trocar o nome ou a porta, edite `appsettings.json` (`"Rede": { "Nome": "tiudri", "Porta": 80 }`)
   e reinicie o serviço. `"Nome": ""` desliga o nome.
 
