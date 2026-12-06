@@ -168,6 +168,6 @@ public class ComandaTests
         var cfg = Configuracao.Padrao();
         Assert.Throws<RegraDeNegocioException>(() => cfg.ValidarLocal(TipoComanda.Mesa, 11));
         cfg.ValidarLocal(TipoComanda.Balcao, null);
-        Assert.Throws<RegraDeNegocioException>(() => cfg.Atualizar("Tiu Dri", 4, 0, null, maiorMesaEmUso: 7));
+        Assert.Throws<RegraDeNegocioException>(() => cfg.Atualizar("Tiu Dri", 4, 0, null, maiorMesaEmUso: 7, slogan: null));
     }
 }

@@ -82,4 +82,24 @@ public class ImpressaoTests
         Assert.Contains("Troca de ingrediente: -4,00", texto);
         Assert.Contains("19,90", texto);
     }
+
+    [Fact]
+    public void Cabecalho_da_conta_traz_o_slogan_abaixo_do_nome()
+    {
+        var c = Criar.ComandaMesa();
+        c.AdicionarItem(Criar.Refrigerante(), new OpcoesDoItem(1, null, [], []), "Ana", new DateTime(2026, 12, 6, 20, 0, 0));
+        var linhas = Documentos.PreConta(c, Configuracao.Padrao(), "Ana", new DateTime(2026, 12, 6, 21, 0, 0), 48)
+            .Linhas.Select(l => l.Texto.Trim()).ToList();
+        var nome = linhas.IndexOf("Tiu Dri Lanches");
+        Assert.True(nome >= 0);
+        Assert.Equal("· IRMÃO BEM TI VI ·", linhas[nome + 1]);
+    }
+
+    [Fact]
+    public void Ponto_do_slogan_sai_na_pagina_de_codigo_da_impressora()
+    {
+        var bytes = EscPos.Gerar(new Cupom(48).Centro("· IRMÃO ·"), removerAcentos: false, cortar: false);
+        Assert.Contains((byte)0xFA, bytes); // "·" na PC860
+        Assert.DoesNotContain((byte)'?', bytes);
+    }
 }

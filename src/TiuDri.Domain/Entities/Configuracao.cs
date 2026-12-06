@@ -10,7 +10,11 @@ public class Configuracao : Entidade
 {
     public const int IdUnico = 1;
 
+    public const string SloganPadrao = "Irmão bem ti vi";
+
     public string NomeLoja { get; private set; } = "Tiu Dri Lanches";
+    /// <summary>Sai logo abaixo do nome no cabeçalho da pré-conta e do comprovante.</summary>
+    public string? Slogan { get; private set; } = SloganPadrao;
     public int QuantidadeMesas { get; private set; } = 10;
     public decimal TaxaServicoPercentual { get; private set; }
     public string? MensagemRodape { get; private set; } = "Obrigado pela preferência!";
@@ -19,7 +23,7 @@ public class Configuracao : Entidade
 
     public static Configuracao Padrao() => new() { Id = IdUnico };
 
-    public void Atualizar(string nomeLoja, int quantidadeMesas, decimal taxaServicoPercentual, string? mensagemRodape, int? maiorMesaEmUso)
+    public void Atualizar(string nomeLoja, int quantidadeMesas, decimal taxaServicoPercentual, string? mensagemRodape, int? maiorMesaEmUso, string? slogan)
     {
         if (quantidadeMesas is < 0 or > 200) throw new RegraDeNegocioException(MensagensDeErro.QUANTIDADE_MESAS_INVALIDA);
         if (taxaServicoPercentual is < 0 or > 100) throw new RegraDeNegocioException(MensagensDeErro.TAXA_SERVICO_INVALIDA);
@@ -30,6 +34,7 @@ public class Configuracao : Entidade
         QuantidadeMesas = quantidadeMesas;
         TaxaServicoPercentual = taxaServicoPercentual;
         MensagemRodape = Guarda.TextoOpcional(mensagemRodape, 120);
+        Slogan = Guarda.TextoOpcional(slogan, 60);
     }
 
     public void ValidarLocal(TipoComanda tipo, int? mesa)

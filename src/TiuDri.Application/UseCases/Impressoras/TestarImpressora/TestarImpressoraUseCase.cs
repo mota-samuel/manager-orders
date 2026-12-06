@@ -8,6 +8,6 @@ public class TestarImpressoraUseCase(
     {
         var impressora = await impressoras.PorId(id) ?? throw new NotFoundException(MensagensDeErro.IMPRESSORA_NAO_ENCONTRADA);
         var cfg = await configuracoes.Obter();
-        return await servico.ImprimirEm(impressora, Documentos.Teste(impressora, cfg.NomeLoja, relogio.Agora), "Teste");
+        return await servico.ImprimirEm(impressora, Documentos.Teste(impressora, cfg.NomeLoja, relogio.Agora, cfg.Slogan), "Teste");
     }
 }

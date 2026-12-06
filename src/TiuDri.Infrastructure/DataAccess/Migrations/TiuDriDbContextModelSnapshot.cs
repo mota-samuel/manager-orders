@@ -161,6 +161,9 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                     b.Property<int>("QuantidadeMesas")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Slogan")
+                        .HasColumnType("TEXT");
+
                     b.Property<decimal>("TaxaServicoPercentual")
                         .HasColumnType("TEXT");
 
@@ -175,6 +178,7 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                             MensagemRodape = "Obrigado pela preferência!",
                             NomeLoja = "Tiu Dri Lanches",
                             QuantidadeMesas = 10,
+                            Slogan = "Irmão bem ti vi",
                             TaxaServicoPercentual = 0m
                         });
                 });

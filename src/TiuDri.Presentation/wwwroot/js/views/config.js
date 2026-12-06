@@ -25,10 +25,11 @@ function blocoGeral(cfg) {
   const mesas = h('input', { type: 'number', min: 0, max: 200, value: cfg.quantidadeMesas });
   const taxa = h('input', { type: 'text', inputmode: 'decimal', value: valorParaCampo(cfg.taxaServicoPercentual) });
   const rodape = h('input', { type: 'text', value: cfg.mensagemRodape ?? '', maxlength: 120 });
+  const slogan = h('input', { type: 'text', value: cfg.slogan ?? '', maxlength: 60 });
   const salvar = h('button', { class: 'btn primario', onclick: () => ocupado(salvar, async () => {
     const r = await tentar(() => api.put('/config', {
       nomeLoja: nome.value, quantidadeMesas: Number(mesas.value) || 0,
-      taxaServicoPercentual: lerValor(taxa.value) || 0, mensagemRodape: rodape.value,
+      taxaServicoPercentual: lerValor(taxa.value) || 0, mensagemRodape: rodape.value, slogan: slogan.value,
     }));
     if (r) toast('Configurações salvas.');
   }) }, 'Salvar');
@@ -36,6 +37,7 @@ function blocoGeral(cfg) {
     h('h2', {}, 'Geral'),
     h('div', { class: 'form-grade' },
       campo('Nome da lanchonete (sai no cupom)', nome),
+      campo('Slogan (sai abaixo do nome no cupom)', slogan, 'Ex.: Irmão bem ti vi. Deixe vazio para não imprimir.'),
       campo('Quantidade de mesas', mesas),
       campo('Taxa de serviço (%)', taxa, 'Opcional, cobrada só quando marcada no fechamento. 0 = não usa.'),
       campo('Mensagem no rodapé do cupom', rodape)),

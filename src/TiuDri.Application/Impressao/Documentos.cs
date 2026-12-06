@@ -81,6 +81,7 @@ public static class Documentos
     private static void Conta(Cupom c, Comanda comanda, Configuracao cfg, DateTime agora, string atendente)
     {
         c.Centro(cfg.NomeLoja, Tamanho.Alto, true);
+        Slogan(c, cfg.Slogan);
         c.Vazia();
         c.Texto(comanda.Identificacao, negrito: true);
         c.Colunado($"Comanda #{comanda.Id}", Hora(agora));
@@ -135,10 +136,17 @@ public static class Documentos
         return c;
     }
 
-    public static Cupom Teste(Impressora imp, string nomeLoja, DateTime agora)
+    /// <summary>Slogan da casa logo abaixo do nome, como no logo: "· IRMÃO BEM TI VI ·".</summary>
+    private static void Slogan(Cupom c, string? slogan)
+    {
+        if (!string.IsNullOrWhiteSpace(slogan)) c.Centro($"· {slogan.Trim().ToUpper(new System.Globalization.CultureInfo("pt-BR"))} ·", negrito: true);
+    }
+
+    public static Cupom Teste(Impressora imp, string nomeLoja, DateTime agora, string? slogan = null)
     {
         var c = new Cupom(imp.Colunas);
         c.Centro(nomeLoja, Tamanho.Grande, true);
+        Slogan(c, slogan);
         c.Centro("Teste de impressão", Tamanho.Alto);
         c.Separador();
         c.Texto($"Impressora: {imp.Nome}");
