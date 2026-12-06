@@ -12,7 +12,7 @@ public class DriverWindowsUsb : IDriverImpressora
 
     public Task Imprimir(Impressora impressora, Cupom cupom, string nomeDocumento)
     {
-        var dados = EscPos.Gerar(cupom, impressora.RemoverAcentos, impressora.CortarPapel);
+        var dados = EscPos.Gerar(cupom, impressora);
         return Task.Run(() =>
         {
             if (!OperatingSystem.IsWindows())

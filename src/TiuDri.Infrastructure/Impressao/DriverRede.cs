@@ -19,6 +19,6 @@ public class DriverRede : IDriverImpressora
         using var tcp = new TcpClient();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         await tcp.ConnectAsync(partes[0], porta, cts.Token);
-        await tcp.GetStream().WriteAsync(EscPos.Gerar(cupom, impressora.RemoverAcentos, impressora.CortarPapel), cts.Token);
+        await tcp.GetStream().WriteAsync(EscPos.Gerar(cupom, impressora), cts.Token);
     }
 }

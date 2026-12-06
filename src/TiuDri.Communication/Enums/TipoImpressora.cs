@@ -8,4 +8,6 @@ public enum TipoImpressora
     Rede = 1,
     /// <summary>Grava o cupom como texto numa pasta. Útil para testes.</summary>
     Arquivo = 2,
+    /// <summary>Porta COM: impressora pareada por Bluetooth (o Windows cria uma porta COM) ou cabo serial.</summary>
+    Serial = 3,
 }

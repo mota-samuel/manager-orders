@@ -104,6 +104,18 @@ Isso cria a pasta `publicado`, que já inclui tudo. O PC da lanchonete **não pr
 > Enquanto nenhuma impressora real estiver configurada, os cupons são gravados como texto em
 > `C:\TiuDriLanches\impressoes\` (impressora "Teste (arquivo)"), útil para conferir o layout.
 
+### Impressora térmica de 58 mm (JP-58H, POS-58 e parecidas)
+Em **Config. → Impressoras → + Adicionar**, escolha o modelo **Térmica 58 mm**: ele já ajusta 32 caracteres
+por linha, desliga o corte (essas impressoras não cortam, é só rasgar) e liga o **modo genérico**
+(desliga o "modo chinês" que algumas vêm ativado).
+
+- **Pelo USB:** instale o driver do fabricante ("POS-58") ou adicione no Windows uma impressora
+  "Generic / Text Only" na porta USB dela. Depois escolha o tipo **USB (instalada no Windows)**.
+- **Pelo Bluetooth:** pareie no Windows (Configurações → Bluetooth; senha costuma ser `0000` ou `1234`).
+  Em *Mais opções de Bluetooth → Portas COM*, veja a porta de **saída** (ex.: COM5). No sistema, escolha o tipo
+  **Bluetooth / porta COM** e a porta.
+- Toque em **Testar**. Acentos errados? Marque "Imprimir sem acentos".
+
 Se a impressora for trocada por uma **de rede**, use o tipo "Rede (IP)" com `IP:9100`.
 
 ### 4. Cadastrar o cardápio

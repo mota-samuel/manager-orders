@@ -46,6 +46,7 @@ public static class DependencyInjectionExtension
         services.AddSingleton<IDriverImpressora, DriverWindowsUsb>();
         services.AddSingleton<IDriverImpressora, DriverRede>();
         services.AddSingleton<IDriverImpressora, DriverArquivo>();
+        services.AddSingleton<IDriverImpressora, DriverSerial>();
         services.AddSingleton<IImpressorasDoSistema, ImpressorasDoWindows>();
     }
 

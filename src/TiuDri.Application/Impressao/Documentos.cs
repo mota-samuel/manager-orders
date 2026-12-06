@@ -10,6 +10,17 @@ public static class Documentos
 {
     private static string Hora(DateTime d) => d.ToString("dd/MM/yyyy HH:mm");
 
+    /// <summary>
+    /// Título de aviso em letra grande ("*** ALTERAÇÃO ***"). No papel de 58 mm cabe metade dos
+    /// caracteres em letra grande, então os asteriscos diminuem para não quebrar a linha.
+    /// </summary>
+    private static void Aviso(Cupom c, string texto)
+    {
+        var largura = c.Colunas / 2;
+        var titulo = new[] { $"*** {texto} ***", $"* {texto} *", texto }.FirstOrDefault(t => t.Length <= largura) ?? texto;
+        c.Centro(titulo, Tamanho.Grande, true);
+    }
+
     private static void Cabecalho(Cupom c, Comanda comanda, DateTime agora, string atendente)
     {
         c.Centro(comanda.Tipo == TipoComanda.Mesa ? $"MESA {comanda.Mesa}" : "BALCÃO", Tamanho.Grande, true);
@@ -50,7 +61,7 @@ public static class Documentos
         DateTime agora, int colunas)
     {
         var c = new Cupom(colunas);
-        c.Centro("*** ALTERAÇÃO ***", Tamanho.Grande, true);
+        Aviso(c, "ALTERAÇÃO");
         Cabecalho(c, comanda, agora, atendente);
         c.Texto("ERA:", negrito: true);
         ItemCozinha(c, antes);
@@ -65,7 +76,7 @@ public static class Documentos
         DateTime agora, int colunas, string? motivo = null)
     {
         var c = new Cupom(colunas);
-        c.Centro("*** CANCELADO ***", Tamanho.Grande, true);
+        Aviso(c, "CANCELADO");
         Cabecalho(c, comanda, agora, atendente);
         c.Texto("NÃO PREPARAR:", negrito: true);
         foreach (var i in itens)

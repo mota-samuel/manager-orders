@@ -9,7 +9,7 @@ public class AtualizarImpressoraUseCase(IImpressoraRepository impressoras, IUnit
     {
         new ImpressoraValidator().ValidarOuLancar(request);
         var impressora = await impressoras.PorId(id) ?? throw new NotFoundException(MensagensDeErro.IMPRESSORA_NAO_ENCONTRADA);
-        impressora.Atualizar(request.Nome!, request.Tipo.ParaDominio(), request.Destino!, request.Colunas, request.RemoverAcentos, request.CortarPapel);
+        impressora.Atualizar(request.Nome!, request.Tipo.ParaDominio(), request.Destino!, request.Colunas, request.RemoverAcentos, request.CortarPapel, request.ModoGenerico);
         await unitOfWork.Commit();
         return impressora.ParaResposta();
     }

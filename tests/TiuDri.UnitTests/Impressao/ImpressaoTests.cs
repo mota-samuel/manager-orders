@@ -102,4 +102,35 @@ public class ImpressaoTests
         Assert.Contains((byte)0xFA, bytes); // "·" na PC860
         Assert.DoesNotContain((byte)'?', bytes);
     }
+
+    [Fact]
+    public void Modo_generico_desliga_o_modo_chines_logo_apos_inicializar()
+    {
+        var generica = EscPos.Gerar(new Cupom(32).Texto("Pão"), removerAcentos: false, cortar: false, modoGenerico: true);
+        Assert.Equal(new byte[] { 0x1B, (byte)'@', 0x1C, (byte)'.' }, generica[..4]);
+        var epson = EscPos.Gerar(new Cupom(48).Texto("Pão"), removerAcentos: false, cortar: true);
+        Assert.Equal((byte)'t', epson[3]); // sem FS ".": vai direto para a tabela de caracteres
+    }
+
+    [Theory]
+    [InlineData("COM5", "COM5", 9600)]
+    [InlineData(" com7:115200 ", "COM7", 115200)]
+    [InlineData("/dev/rfcomm0", "/dev/rfcomm0", 9600)]
+    public void Destino_serial_aceita_porta_e_velocidade(string destino, string porta, int velocidade)
+    {
+        Assert.Equal((porta, velocidade), DriverSerial.LerDestino(destino));
+    }
+
+    [Fact]
+    public void Aviso_grande_cabe_numa_linha_no_papel_de_58mm()
+    {
+        var c = Criar.ComandaMesa();
+        var item = c.AdicionarItem(Criar.Refrigerante(), new OpcoesDoItem(1, null, [], []), "Ana", new DateTime(2026, 12, 6, 20, 0, 0));
+        c.Salvar();
+        var cupom = Documentos.Cancelamento(c, [item], "Ana", new DateTime(2026, 12, 6, 20, 5, 0), 32);
+        var titulo = cupom.Linhas.First(l => l.Tamanho == Tamanho.Grande);
+        Assert.Equal("* CANCELADO *", titulo.Texto.Trim());
+        Assert.Equal("*** CANCELADO ***", Documentos.Cancelamento(c, [item], "Ana", DateTime.Now, 48)
+            .Linhas.First(l => l.Tamanho == Tamanho.Grande).Texto.Trim());
+    }
 }

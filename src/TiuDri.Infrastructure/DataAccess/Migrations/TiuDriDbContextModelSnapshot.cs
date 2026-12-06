@@ -278,6 +278,9 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("ModoGenerico")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -299,6 +302,7 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                             Colunas = 48,
                             CortarPapel = true,
                             Destino = "impressoes",
+                            ModoGenerico = false,
                             Nome = "Teste (arquivo)",
                             RemoverAcentos = false,
                             Tipo = 2

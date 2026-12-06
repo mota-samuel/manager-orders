@@ -3,7 +3,19 @@ import { h, lerValor, valorParaCampo, janela, campo, confirmar, toast, avisarImp
 import { usuarioAtual } from '../app.js';
 
 let raiz;
-const TIPOS_IMP = { Windows: 'USB (instalada no Windows)', Rede: 'Rede (IP)', Arquivo: 'Arquivo (teste)' };
+const TIPOS_IMP = {
+  Windows: 'USB (instalada no Windows)', Serial: 'Bluetooth / porta COM', Rede: 'Rede (IP)', Arquivo: 'Arquivo (teste)',
+};
+
+// Modelos conhecidos: escolher um já preenche a largura do papel e as opções certas.
+const MODELOS = {
+  epson: { rotulo: 'Epson TM-T20X (papel 80 mm)', nome: 'Epson TM-T20X', colunas: 48, cortar: true, generico: false },
+  t58: { rotulo: 'Térmica 58 mm (JP-58H, POS-58 e parecidas)', nome: 'Térmica 58 mm', colunas: 32, cortar: false, generico: true },
+  outra: { rotulo: 'Outra' },
+};
+const modeloDe = imp => !imp ? 'epson'
+  : imp.colunas === 48 && imp.cortarPapel && !imp.modoGenerico ? 'epson'
+  : imp.colunas === 32 && !imp.cortarPapel && imp.modoGenerico ? 't58' : 'outra';
 
 export async function render(app) { raiz = app; await desenhar(); }
 
@@ -60,39 +72,61 @@ function blocoImpressoras(impressoras) {
 }
 
 async function formImpressora(imp) {
-  const sistema = await tentar(() => api.get('/impressoras/sistema')) ?? { windows: false, impressoras: [] };
+  const sistema = await tentar(() => api.get('/impressoras/sistema')) ?? { windows: false, impressoras: [], portasSerie: [] };
+  const modelo = h('select', {}, Object.entries(MODELOS).map(([k, m]) => h('option', { value: k, selected: modeloDe(imp) === k }, m.rotulo)));
   const nome = h('input', { type: 'text', value: imp?.nome ?? 'Epson TM-T20X', maxlength: 60 });
   const tipo = h('select', {}, Object.entries(TIPOS_IMP).map(([k, v]) =>
     h('option', { value: k, selected: (imp?.tipo ?? 'Windows') === k }, v)));
   const destinoTexto = h('input', { type: 'text', value: imp?.destino ?? '', maxlength: 260 });
-  const destinoLista = h('select', {},
-    h('option', { value: '' }, sistema.impressoras.length ? '— escolha —' : '(nenhuma impressora encontrada)'),
-    sistema.impressoras.map(n => h('option', { value: n, selected: imp?.destino === n }, n)));
+  const destinoLista = h('select', {});
+  const encherLista = itens => {
+    const atual = destinoLista.value || imp?.destino;
+    destinoLista.replaceChildren(
+      h('option', { value: '' }, itens.length ? '— escolha —' : '(nada encontrado)'),
+      ...itens.map(n => h('option', { value: n, selected: atual === n }, n)));
+  };
   const colunas = h('input', { type: 'number', min: 20, max: 80, value: imp?.colunas ?? 48 });
   const semAcento = h('input', { type: 'checkbox', checked: !!imp?.removerAcentos });
   const cortar = h('input', { type: 'checkbox', checked: imp ? imp.cortarPapel : true });
+  const generico = h('input', { type: 'checkbox', checked: !!imp?.modoGenerico });
+  modelo.addEventListener('change', () => {
+    const m = MODELOS[modelo.value];
+    if (!m.colunas) return;
+    colunas.value = m.colunas; cortar.checked = m.cortar; generico.checked = m.generico;
+    if (!imp || Object.values(MODELOS).some(x => x.nome === nome.value)) nome.value = m.nome;
+  });
   const dica = h('small', {});
   const campoDestino = h('label', { class: 'campo' }, h('span', { id: 'rotulo-destino' }), destinoLista, destinoTexto, dica);
 
+  // Lista do sistema quando há o que listar; senão, digita.
+  const usaLista = t => (t === 'Windows' && sistema.windows) || (t === 'Serial' && sistema.portasSerie.length > 0);
   const sync = () => {
     const t = tipo.value;
-    const usarLista = t === 'Windows' && sistema.windows;
-    destinoLista.hidden = !usarLista;
-    destinoTexto.hidden = usarLista;
+    if (t === 'Windows') encherLista(sistema.impressoras);
+    if (t === 'Serial') encherLista(sistema.portasSerie);
+    destinoLista.hidden = !usaLista(t);
+    destinoTexto.hidden = usaLista(t);
     campoDestino.querySelector('span').textContent =
-      t === 'Windows' ? 'Impressora do Windows' : t === 'Rede' ? 'Endereço IP (e porta)' : 'Pasta';
-    destinoTexto.placeholder = t === 'Rede' ? '192.168.0.50:9100' : t === 'Arquivo' ? 'impressoes' : 'Nome exato da impressora no Windows';
-    dica.textContent = t === 'Windows'
-      ? (sistema.windows ? 'Instale o driver da Epson antes; ela aparecerá nesta lista.' : 'O sistema não está rodando no Windows, digite o nome manualmente.')
-      : t === 'Arquivo' ? 'Grava os cupons como texto nessa pasta, sem imprimir.' : '';
+      { Windows: 'Impressora do Windows', Serial: 'Porta COM', Rede: 'Endereço IP (e porta)', Arquivo: 'Pasta' }[t];
+    destinoTexto.placeholder =
+      { Windows: 'Nome exato da impressora no Windows', Serial: 'COM5', Rede: '192.168.0.50:9100', Arquivo: 'impressoes' }[t];
+    dica.textContent = {
+      Windows: sistema.windows
+        ? 'Instale o driver da impressora antes (Epson: TM-T20X; 58 mm: driver "POS-58" do fabricante ou "Generic / Text Only"). Ela aparecerá nesta lista.'
+        : 'O sistema não está rodando no Windows, digite o nome manualmente.',
+      Serial: 'Bluetooth: pareie a impressora no Windows (Configurações → Bluetooth; senha costuma ser 0000 ou 1234). '
+        + 'Depois, em "Mais opções de Bluetooth → Portas COM", veja a porta de SAÍDA e escolha aqui.',
+      Rede: '',
+      Arquivo: 'Grava os cupons como texto nessa pasta, sem imprimir.',
+    }[t];
   };
   tipo.addEventListener('change', sync);
   sync();
 
   const salvar = h('button', { class: 'btn primario', onclick: () => ocupado(salvar, async () => {
-    const destino = tipo.value === 'Windows' && sistema.windows ? destinoLista.value : destinoTexto.value;
+    const destino = usaLista(tipo.value) ? destinoLista.value : destinoTexto.value;
     const corpo = { nome: nome.value, tipo: tipo.value, destino, colunas: Number(colunas.value) || 48,
-      removerAcentos: semAcento.checked, cortarPapel: cortar.checked };
+      removerAcentos: semAcento.checked, cortarPapel: cortar.checked, modoGenerico: generico.checked };
     const r = await tentar(() => imp ? api.put(`/impressoras/${imp.id}`, corpo) : api.post('/impressoras', corpo));
     if (r) { j.fechar(); toast('Impressora salva. Use "Testar" para conferir.'); desenhar(); }
   }) }, 'Salvar');
@@ -104,12 +138,14 @@ async function formImpressora(imp) {
   } }, 'Excluir'));
 
   const j = janela(imp ? 'Editar impressora' : 'Nova impressora', h('div', {},
+    campo('Modelo', modelo),
     campo('Nome (apelido)', nome),
     campo('Tipo de ligação', tipo),
     campoDestino,
     campo('Caracteres por linha', colunas, 'TM-T20X com papel de 80 mm: 48. Papel de 58 mm: 32.'),
     h('label', { class: 'check' }, cortar, 'Cortar o papel no fim'),
-    h('label', { class: 'check' }, semAcento, 'Imprimir sem acentos (use se os acentos saírem errados)')), acoes);
+    h('label', { class: 'check' }, semAcento, 'Imprimir sem acentos (use se os acentos saírem errados)'),
+    h('label', { class: 'check' }, generico, 'Impressora genérica: desligar o "modo chinês" (use se sair letra chinesa no lugar dos acentos)')), acoes);
 }
 
 function blocoDestinos(destinos, impressoras) {
