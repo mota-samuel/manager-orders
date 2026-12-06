@@ -1,3 +1,5 @@
+using TiuDri.Communication.Enums;
+
 namespace TiuDri.Communication.Requests;
 
 /// <summary>
@@ -7,6 +9,7 @@ namespace TiuDri.Communication.Requests;
 /// <paramref name="AjusteTroca"/>: ajuste por unidade (zero ou negativo) decidido pelo atendente quando
 /// o cliente tira ingrediente e põe adicional; nulo = manter o atual.
 /// <paramref name="EntregarAgora"/>: só para bebidas; true = sai num cupom próprio, sem esperar o lanche.
+/// <paramref name="Consumo"/>: comer aqui/levar/retirada só deste item; igual ao da comanda = segue a comanda; nulo = mantém.
 /// </summary>
 public record RequestItemJson(int ProdutoId, int Quantidade, string? Observacao, List<int>? SemIngredienteIds, List<int>? AdicionalIds,
-    decimal? AjusteTroca = null, bool? EntregarAgora = null);
+    decimal? AjusteTroca = null, bool? EntregarAgora = null, FormaConsumo? Consumo = null);

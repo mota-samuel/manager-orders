@@ -32,7 +32,7 @@ public class FazerPedidoClienteUseCase(
         {
             var produto = await produtos.PorId(i.ProdutoId) ?? throw new NotFoundException(MensagensDeErro.PRODUTO_NAO_ENCONTRADO);
             // O cliente não mexe em preço: troca de ingrediente fica para o atendente ajustar.
-            var opcoes = new OpcoesDoItem(i.Quantidade, i.Observacao, i.SemIngredienteIds, i.AdicionalIds, null, i.EntregarAgora);
+            var opcoes = new OpcoesDoItem(i.Quantidade, i.Observacao, i.SemIngredienteIds, i.AdicionalIds, null, i.EntregarAgora, i.Consumo.ParaDominio());
             comanda.AdicionarItem(produto, opcoes, lancadoPor, relogio.Agora, peloCliente: true);
         }
         await unitOfWork.Commit();

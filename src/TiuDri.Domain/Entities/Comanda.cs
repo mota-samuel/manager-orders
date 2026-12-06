@@ -9,8 +9,11 @@ namespace TiuDri.Domain.Entities;
 
 public record AlteracaoDeItem(ItemComanda Antes, ItemComanda Depois, bool AvisarCozinha);
 public record RemocaoDeItem(ItemComanda Item, bool AvisarCozinha);
-/// <summary>A comanda saiu de um lugar e foi para outro ("MESA 4" → "MESA 7", "MESA 2" → "BALCÃO").</summary>
-public record MudancaDeLocal(string De, string Para);
+/// <summary>
+/// A comanda saiu de um lugar e foi para outro ("MESA 4" → "MESA 7", "MESA 2" → "BALCÃO") ou, no mesmo lugar,
+/// mudou a forma de consumo ("COMER AQUI" → "PARA LEVAR": <paramref name="MudouLugar"/> falso).
+/// </summary>
+public record MudancaDeLocal(string De, string Para, bool MudouLugar = true);
 
 /// <summary>
 /// Raiz do agregado de pedido: itens e pagamentos só mudam por aqui, garantindo as regras
@@ -26,6 +29,8 @@ public class Comanda : Entidade
     public int? Mesa { get; private set; }
     /// <summary>Nome do cliente ou identificação livre ("João", "moto azul"...).</summary>
     public string? Cliente { get; private set; }
+    /// <summary>Forma de consumo da comanda; cada item pode ter a sua (<see cref="ItemComanda.Consumo"/>).</summary>
+    public FormaConsumo Consumo { get; private set; }
     public StatusComanda Status { get; private set; } = StatusComanda.Aberta;
 
     public DateTime AbertaEm { get; private set; }
@@ -64,37 +69,49 @@ public class Comanda : Entidade
 
     private Comanda() { }
 
-    public static Comanda Abrir(TipoComanda tipo, int? mesa, string? cliente, string abertaPor, DateTime agora)
+    public static Comanda Abrir(TipoComanda tipo, int? mesa, string? cliente, string abertaPor, DateTime agora,
+        FormaConsumo consumo = FormaConsumo.Aqui)
     {
         var c = new Comanda { AbertaPor = abertaPor, AbertaEm = agora };
-        c.DefinirLocal(tipo, mesa, cliente);
+        c.DefinirLocal(tipo, mesa, cliente, consumo);
         return c;
     }
 
-    /// <summary>Muda mesa/tipo/cliente. Devolve a mudança de lugar (para avisar cozinha e balcão) ou nulo se só mudou o nome.</summary>
-    public MudancaDeLocal? AlterarLocal(TipoComanda tipo, int? mesa, string? cliente)
+    /// <summary>
+    /// Muda mesa/tipo/cliente/forma de consumo (nula = mantém). Devolve a mudança (para avisar cozinha e balcão)
+    /// ou nulo se só mudou o nome.
+    /// </summary>
+    public MudancaDeLocal? AlterarLocal(TipoComanda tipo, int? mesa, string? cliente, FormaConsumo? consumo = null)
     {
         GarantirAberta();
-        var antes = Local;
-        DefinirLocal(tipo, mesa, cliente);
-        return antes == Local ? null : new MudancaDeLocal(antes, Local);
+        var (lugarAntes, consumoAntes) = (Local, Consumo);
+        DefinirLocal(tipo, mesa, cliente, consumo ?? Consumo);
+        // Item que era exceção e ficou igual à comanda volta a segui-la; os demais seguem a nova forma.
+        foreach (var item in _itens.Where(i => i.Consumo == Consumo)) item.SeguirComanda();
+        if (lugarAntes != Local) return new MudancaDeLocal(lugarAntes, Local);
+        return consumoAntes == Consumo ? null : new MudancaDeLocal(Rotulos.De(consumoAntes), Rotulos.De(Consumo), MudouLugar: false);
     }
 
     /// <summary>"MESA 4" ou "BALCÃO", como sai nos cupons.</summary>
     public string Local => Tipo == TipoComanda.Mesa ? $"MESA {Mesa}" : "BALCÃO";
 
-    private void DefinirLocal(TipoComanda tipo, int? mesa, string? cliente)
+    /// <summary>A forma de consumo valendo para o item: a dele, se tiver, senão a da comanda.</summary>
+    public FormaConsumo ConsumoDe(ItemComanda item) => item.Consumo ?? Consumo;
+
+    private void DefinirLocal(TipoComanda tipo, int? mesa, string? cliente, FormaConsumo consumo)
     {
         if (!Enum.IsDefined(tipo)) throw new RegraDeNegocioException(MensagensDeErro.TIPO_COMANDA_INVALIDO);
+        if (!Enum.IsDefined(consumo)) throw new RegraDeNegocioException(MensagensDeErro.FORMA_CONSUMO_INVALIDA);
         Tipo = tipo;
         Mesa = tipo == TipoComanda.Mesa ? mesa : null;
         Cliente = Guarda.TextoOpcional(cliente, 40);
+        Consumo = consumo;
     }
 
     public ItemComanda AdicionarItem(Produto produto, OpcoesDoItem opcoes, string lancadoPor, DateTime agora, bool peloCliente = false)
     {
         GarantirAberta();
-        var item = new ItemComanda(produto, opcoes, lancadoPor, agora, peloCliente);
+        var item = new ItemComanda(produto, opcoes, lancadoPor, agora, peloCliente, Consumo);
         _itens.Add(item);
         return item;
     }
@@ -108,7 +125,7 @@ public class Comanda : Entidade
         if (item.Pago) throw new RegraDeNegocioException(MensagensDeErro.ITEM_JA_PAGO);
 
         var antes = item.Copiar();
-        item.AplicarOpcoes(produto, opcoes);
+        item.AplicarOpcoes(produto, opcoes, Consumo);
         return new AlteracaoDeItem(antes, item, item.Status == StatusItem.Enviado && item.DiferenteDe(antes));
     }
 

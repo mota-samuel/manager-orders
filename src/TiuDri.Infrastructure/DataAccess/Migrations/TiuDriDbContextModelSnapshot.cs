@@ -127,6 +127,9 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                     b.Property<string>("Cliente")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("Consumo")
+                        .HasColumnType("INTEGER");
+
                     b.Property<decimal>("Desconto")
                         .HasColumnType("TEXT");
 
@@ -399,6 +402,9 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<int>("ComandaId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("Consumo")
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("EntregarAgora")

@@ -429,3 +429,10 @@ details.adicionais[open] summary { border-bottom: 1px dashed var(--borda); margi
 .mesa.alerta { outline: 3px solid var(--amarelo); outline-offset: 2px; animation: piscar 1.4s ease-in-out infinite; }
 .etiqueta.celular { background: #fdeceb; color: var(--vermelho); margin-left: .3rem; }
 @media (prefers-reduced-motion: reduce) { .chamado, .mesa.alerta { animation: none; } }
+
+/* Comer aqui / levar / retirada */
+.segmentos.tres { grid-template-columns: repeat(3, 1fr); }
+.etiqueta.consumo { background: #e8f0fe; color: #1a4fa0; margin-left: .4rem; vertical-align: middle; }
+.etiqueta.consumo.retirada { background: #f1e8fd; color: #5b2a9a; }
+.titulo-comanda h1 .etiqueta.consumo { font-size: .9rem; padding: .15rem .55rem; }
+.det.consumo { font-weight: 800; color: #1a4fa0; }

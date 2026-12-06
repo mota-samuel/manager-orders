@@ -131,6 +131,44 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
     }
 
     [Fact]
+    public async Task Balcao_para_levar_com_um_item_para_comer_aqui()
+    {
+        var http = await ClienteIdentificado("Cris");
+        var categoria = await Json(await http.PostAsJsonAsync("/api/categorias", new { nome = "Para viagem", ordem = 7 }));
+        var produtoId = (await Json(await http.PostAsJsonAsync("/api/produtos", new
+        {
+            nome = "X-Egg", preco = 20, categoriaId = categoria.GetProperty("id").GetInt32(), ativo = true,
+        }))).GetProperty("id").GetInt32();
+
+        var c = await Json(await http.PostAsJsonAsync("/api/comandas", new { tipo = "Balcao", cliente = "Leo", consumo = "Levar" }));
+        var id = c.GetProperty("id").GetInt32();
+        Assert.Equal("Levar", c.GetProperty("consumo").GetString());
+
+        await Json(await http.PostAsJsonAsync($"/api/comandas/{id}/itens", new { produtoId, quantidade = 1 }));
+        c = await Json(await http.PostAsJsonAsync($"/api/comandas/{id}/itens", new { produtoId, quantidade = 1, consumo = "Aqui" }));
+        Assert.Equal(["Levar", "Aqui"], c.GetProperty("itens").EnumerateArray().Select(i => i.GetProperty("consumo").GetString()));
+
+        var painel = await Json(await http.GetAsync("/api/painel"));
+        Assert.Contains(painel.GetProperty("comandas").EnumerateArray(),
+            x => x.GetProperty("id").GetInt32() == id && x.GetProperty("consumo").GetString() == "Levar");
+
+        // Mudar só a forma, sem nada na cozinha: nada a imprimir. Sem informar a forma, ela se mantém.
+        var r = await Json(await http.PutAsJsonAsync($"/api/comandas/{id}", new { tipo = "Balcao", cliente = "Leo", consumo = "Retirada" }));
+        Assert.Equal(JsonValueKind.Null, r.GetProperty("impressao").ValueKind);
+        r = await Json(await http.PutAsJsonAsync($"/api/comandas/{id}", new { tipo = "Balcao", cliente = "Leonardo" }));
+        Assert.Equal("Retirada", r.GetProperty("comanda").GetProperty("consumo").GetString());
+
+        var envio = await Json(await http.PostAsync($"/api/comandas/{id}/enviar", null));
+        Assert.Equal("Impresso", envio.GetProperty("impressao").GetProperty("status").GetString());
+        var cupom = Directory.GetFiles(Path.Combine(factory.Pasta, "impressoes")).Select(File.ReadAllText).Last(t => t.Contains("Leonardo"));
+        Assert.Contains("R E T I R A D A", cupom);   // letra grande sai espaçada no arquivo
+        Assert.Contains(">> COMER AQUI", cupom);
+
+        var invalido = await http.PostAsJsonAsync($"/api/comandas/{id}/itens", new { produtoId, quantidade = 1, consumo = 7 });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, invalido.StatusCode);
+    }
+
+    [Fact]
     public async Task Duplo_tira_1_ou_os_2_hamburgueres_e_o_preco_acompanha()
     {
         var http = await ClienteIdentificado("Gil");

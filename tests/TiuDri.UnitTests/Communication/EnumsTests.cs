@@ -17,6 +17,7 @@ public class EnumsTests
         { typeof(Com.FormaPagamento), typeof(Dom.FormaPagamento) },
         { typeof(Com.TipoImpressora), typeof(Dom.TipoImpressora) },
         { typeof(Com.TipoDocumento), typeof(Dom.TipoDocumento) },
+        { typeof(Com.FormaConsumo), typeof(Dom.FormaConsumo) },
     };
 
     [Theory]

@@ -35,6 +35,11 @@ public class ItemComanda : Entidade
     public bool Bebida { get; private set; }
     /// <summary>Bebida que o cliente quer agora: sai num cupom próprio, sem esperar o lanche.</summary>
     public bool EntregarAgora { get; private set; }
+    /// <summary>
+    /// Exceção à forma de consumo da comanda (ex.: na mesa, um lanche para levar). Nulo = segue a comanda;
+    /// use <see cref="Comanda.ConsumoDe"/> para saber a forma valendo.
+    /// </summary>
+    public FormaConsumo? Consumo { get; private set; }
 
     public StatusItem Status { get; private set; } = StatusItem.Pendente;
     public DateTime LancadoEm { get; private set; }
@@ -63,7 +68,8 @@ public class ItemComanda : Entidade
 
     private ItemComanda() { }
 
-    internal ItemComanda(Produto produto, OpcoesDoItem opcoes, string lancadoPor, DateTime agora, bool peloCliente = false)
+    internal ItemComanda(Produto produto, OpcoesDoItem opcoes, string lancadoPor, DateTime agora, bool peloCliente = false,
+        FormaConsumo consumoDaComanda = FormaConsumo.Aqui)
     {
         PeloCliente = peloCliente;
         if (!produto.Ativo) throw new RegraDeNegocioException(MensagensDeErro.PRODUTO_INATIVO);
@@ -73,11 +79,13 @@ public class ItemComanda : Entidade
         Bebida = produto.Categoria?.Bebida ?? false;
         LancadoPor = lancadoPor;
         LancadoEm = agora;
-        AplicarOpcoes(produto, opcoes);
+        AplicarOpcoes(produto, opcoes, consumoDaComanda);
     }
 
-    internal void AplicarOpcoes(Produto produto, OpcoesDoItem opcoes)
+    internal void AplicarOpcoes(Produto produto, OpcoesDoItem opcoes, FormaConsumo consumoDaComanda = FormaConsumo.Aqui)
     {
+        if (opcoes.Consumo is { } forma && !Enum.IsDefined(forma))
+            throw new RegraDeNegocioException(MensagensDeErro.FORMA_CONSUMO_INVALIDA);
         if (opcoes.Quantidade is < 1 or > QuantidadeMaxima)
             throw new RegraDeNegocioException(MensagensDeErro.QUANTIDADE_INVALIDA);
         if (opcoes.SemIngredienteIds is { } sem && sem.Except(produto.Ingredientes.Select(i => i.IngredienteId)).Any())
@@ -118,6 +126,8 @@ public class ItemComanda : Entidade
 
         AplicarAjusteTroca(opcoes.AjusteTroca);
         EntregarAgora = Bebida && (opcoes.EntregarAgora ?? EntregarAgora);
+        // Só guarda quando é diferente da comanda: igual = volta a seguir a comanda.
+        if (opcoes.Consumo is { } consumo) Consumo = consumo == consumoDaComanda ? null : consumo;
     }
 
     private void AplicarAjusteTroca(decimal? informado)
@@ -140,6 +150,8 @@ public class ItemComanda : Entidade
         EnviadoEm = agora;
     }
 
+    internal void SeguirComanda() => Consumo = null;
+
     internal void MarcarPago(int parcial) => Parcial = parcial;
 
     internal void Cancelar(string por, DateTime agora)
@@ -157,12 +169,12 @@ public class ItemComanda : Entidade
         SemIngredientes = [.. SemIngredientes],
         Retirados = Retirados.Select(r => new IngredienteRetirado(r.Nome, r.Quantidade, r.DeTotal, r.Desconto)).ToList(),
         Adicionais = Adicionais.Select(a => new ItemAdicional(a.Nome, a.Preco, a.Quantidade)).ToList(),
-        AjusteTroca = AjusteTroca, Bebida = Bebida, EntregarAgora = EntregarAgora,
+        AjusteTroca = AjusteTroca, Bebida = Bebida, EntregarAgora = EntregarAgora, Consumo = Consumo,
         Status = Status, LancadoEm = LancadoEm, LancadoPor = LancadoPor, EnviadoEm = EnviadoEm, Parcial = Parcial, PeloCliente = PeloCliente,
     };
 
     internal bool DiferenteDe(ItemComanda outro) =>
-        Quantidade != outro.Quantidade || Observacao != outro.Observacao
+        Quantidade != outro.Quantidade || Observacao != outro.Observacao || Consumo != outro.Consumo
         || !SemIngredientes.SequenceEqual(outro.SemIngredientes)
         || !Adicionais.Select(a => a.Texto).SequenceEqual(outro.Adicionais.Select(a => a.Texto));
 }

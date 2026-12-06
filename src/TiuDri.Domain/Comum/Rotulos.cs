@@ -15,6 +15,15 @@ public static class Rotulos
         _ => t.ToString(),
     };
 
+    /// <summary>Como sai nos cupons.</summary>
+    public static string De(FormaConsumo f) => f switch
+    {
+        FormaConsumo.Aqui => "COMER AQUI",
+        FormaConsumo.Levar => "PARA LEVAR",
+        FormaConsumo.Retirada => "RETIRADA",
+        _ => f.ToString(),
+    };
+
     public static string De(FormaPagamento f) => f switch
     {
         FormaPagamento.Dinheiro => "Dinheiro",

@@ -1,5 +1,6 @@
 import { api, tentar } from '../api.js';
 import { h, moeda, lerValor, valorParaCampo, campo, toast, avisarImpressao, ocupado, encher, temTeclado } from '../ui.js';
+import { etiquetaConsumo } from '../consumo.js';
 
 const FORMAS = [
   { id: 'Dinheiro', rotulo: '💵 Dinheiro', tecla: 'D' },
@@ -65,13 +66,17 @@ export async function render(app, id) {
     itens: h('button', { class: 'segmento', onclick: () => trocarModo('itens') }, 'Por itens'),
   };
 
-  const base = () => modo === 'conta'
-    ? c.subtotalEmAberto
-    : emAberto.filter(i => selecionados.has(i.id)).reduce((s, i) => s + i.total, 0);
+  const itensDaBase = () => modo === 'conta' ? emAberto : emAberto.filter(i => selecionados.has(i.id));
+  const base = () => modo === 'conta' ? c.subtotalEmAberto : itensDaBase().reduce((s, i) => s + i.total, 0);
+  // Taxa de serviço só sobre o que é para comer aqui (levar/retirada não tem serviço de mesa).
+  const aqui = i => (i.consumo ?? 'Aqui') === 'Aqui';
+  const baseTaxa = () => itensDaBase().filter(aqui).reduce((s, i) => s + i.total, 0);
+  const temAqui = emAberto.some(aqui);
+  const temOutros = emAberto.some(i => !aqui(i));
 
   const calcular = () => {
     const subtotal = base();
-    const taxa = chkTaxa.checked ? Math.round(subtotal * pct) / 100 : 0;
+    const taxa = chkTaxa.checked ? Math.round(baseTaxa() * pct) / 100 : 0;
     const desc = lerValor(desconto.value);
     const total = subtotal + taxa - (Number.isNaN(desc) ? 0 : desc);
     const pago = pagamentos.reduce((s, p) => s + p.valor, 0);
@@ -91,6 +96,7 @@ export async function render(app, id) {
     const pago = i.parcial != null;
     const marcavel = modo === 'itens' && !pago && i.status !== 'Pendente';
     const texto = h('span', {}, `${i.quantidade}x ${i.nomeProduto}`,
+      i.consumo !== c.consumo ? etiquetaConsumo(i.consumo ?? 'Aqui') ?? h('span', { class: 'etiqueta consumo' }, '🍽 Comer aqui') : null,
       pago ? h('span', { class: 'etiqueta pago' }, `✓ pago (parcial ${i.parcial})`) : null,
       !pago && i.status === 'Pendente' ? h('span', { class: 'etiqueta pendente' }, 'não enviado') : null);
     if (!marcavel) return h('div', { class: 'linha' + (pago ? ' item-pago' : '') }, texto, h('span', {}, moeda(i.total)));
@@ -221,7 +227,9 @@ export async function render(app, id) {
         h('div', { class: 'segmentos' }, botoesModo.conta, botoesModo.itens),
         h('small', { class: 'sutil' }, 'Por itens: marque o que uma pessoa consumiu e receba só isso. A comanda continua aberta para o resto.'),
         blocoItens,
-        pct > 0 ? h('label', { class: 'check' }, chkTaxa, `Cobrar taxa de serviço (${pct}%)`) : null,
+        pct > 0 && temAqui ? h('label', { class: 'check' }, chkTaxa, `Cobrar taxa de serviço (${pct}%)`,
+          temOutros ? h('small', { class: 'sutil' }, '\u00a0· só nos itens para comer aqui') : null) : null,
+        pct > 0 && !temAqui ? h('small', { class: 'sutil' }, 'Sem taxa de serviço: pedido para levar/retirada.') : null,
         campo('Desconto (R$)', desconto),
         resumo,
         blocoDivisao),

@@ -103,6 +103,8 @@ function abrirProduto(p, linhaExistente = null, indice = -1) {
   // Adicionais: id → quantidade (2 ovos), só os que ainda existem no produto.
   const com = new Map([...contarIds(linhaExistente?.adicionalIds)].filter(([id]) => p.adicionais.some(a => a.id === id)));
   let agora = linhaExistente?.entregarAgora ?? true;
+  // Um lanche para levar para casa, embalado.
+  const levar = h('input', { type: 'checkbox', checked: linhaExistente?.consumo === 'Levar' });
   const obs = h('textarea', { rows: 2, maxlength: 200, placeholder: 'Ex.: bem passado, sem sal…' });
   obs.value = linhaExistente?.observacao ?? '';
   const qtdEl = h('span', { class: 'qtd' });
@@ -135,6 +137,7 @@ function abrirProduto(p, linhaExistente = null, indice = -1) {
         return h('div', { class: 'segmentos' }, b1, b2);
       })()) : null,
     h('label', { class: 'campo' }, h('span', {}, 'Observação'), obs),
+    p.bebida ? null : h('label', { class: 'check' }, levar, '🥡 Para levar (embalado)'),
     p.ingredientes.length && p.adicionais.length
       ? h('small', { class: 'sutil' }, 'Trocou um ingrediente por um adicional? O atendente confere o valor.') : null,
   ], [
@@ -149,6 +152,7 @@ function abrirProduto(p, linhaExistente = null, indice = -1) {
     const linha = {
       produtoId: p.id, quantidade: qtd, observacao: obs.value.trim() || null,
       semIngredienteIds: idsTirados(sem), adicionalIds: idsRepetidos(com), entregarAgora: p.bebida ? agora : null,
+      consumo: !p.bebida && levar.checked ? 'Levar' : null,
     };
     if (indice >= 0) carrinho[indice] = linha; else carrinho.push(linha);
     salvarCarrinho();
@@ -175,6 +179,7 @@ function descricaoLinha(l, p) {
     ...p.adicionais.filter(a => l.adicionalIds.includes(a.id))
       .map(a => 'com ' + textoAdicional(a.nome, contarIds(l.adicionalIds).get(a.id))),
     l.entregarAgora === true ? 'trazer agora' : l.entregarAgora === false ? 'junto com o lanche' : null,
+    l.consumo === 'Levar' ? 'para levar' : null,
     l.observacao,
   ].filter(Boolean).join(' · ');
 }

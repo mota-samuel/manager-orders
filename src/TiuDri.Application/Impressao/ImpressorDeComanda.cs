@@ -97,7 +97,8 @@ public class ImpressorDeComanda(
             resultados.Add(("Cozinha", await impressao.Imprimir(TipoDocumento.AlteracaoCancelamento,
                 Documentos.TrocaDeMesa(comanda, mudanca, emPreparo, true, Atendente, relogio.Agora, colunas))));
         }
-        if (emPreparo.Count == 0 || !mesmaImpressora)
+        // Só mudou comer aqui/levar/retirada: interessa à cozinha (embalar ou não), não ao balcão.
+        if (mudanca.MudouLugar && (emPreparo.Count == 0 || !mesmaImpressora))
         {
             var colunas = await impressao.ColunasPara(TipoDocumento.TrocaDeMesa);
             resultados.Add(("Balcão", await impressao.Imprimir(TipoDocumento.TrocaDeMesa,

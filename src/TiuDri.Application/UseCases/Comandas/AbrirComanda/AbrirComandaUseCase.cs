@@ -9,7 +9,8 @@ public class AbrirComandaUseCase(
         new AbrirComandaValidator().ValidarOuLancar(request);
         (await configuracoes.Obter()).ValidarLocal(request.Tipo.ParaDominio(), request.Mesa);
 
-        var comanda = Comanda.Abrir(request.Tipo.ParaDominio(), request.Mesa, request.Cliente, usuario.Obter().Nome, relogio.Agora);
+        var comanda = Comanda.Abrir(request.Tipo.ParaDominio(), request.Mesa, request.Cliente, usuario.Obter().Nome, relogio.Agora,
+            request.Consumo.ParaDominio() ?? FormaConsumo.Aqui);
         await comandas.Adicionar(comanda);
         await unitOfWork.Commit();
         notificador.Publicar(Eventos.Comandas);

@@ -1,6 +1,7 @@
 import { api, tentar } from '../api.js';
 import { chipsIngredientes, idsTirados, descontoTotal, textoRetirada, listaAdicionais, idsRepetidos, textoAdicional } from '../ingredientes.js';
 import { ehGerente } from '../app.js';
+import { seletorConsumo, etiquetaConsumo, ROTULO_CONSUMO } from '../consumo.js';
 import { h, moeda, hora, dataHora, janela, campo, confirmar, perguntar, toast, avisarImpressao, ocupado, encher, lerValor, valorParaCampo } from '../ui.js';
 
 /** Painel avisa a comanda recém-aberta de uma mesa para já abrir o cardápio (menos toques para o garçom). */
@@ -54,9 +55,9 @@ async function desenhar(c) {
   encher(raiz, 
     h('div', { class: 'cabecalho' },
       h('a', { href: '#/', class: 'voltar' }, '← Pedidos'),
-      aberta ? h('button', { class: 'btn', onclick: () => editarCabecalho(c) }, 'Mesa / cliente') : null),
+      aberta ? h('button', { class: 'btn', onclick: () => editarCabecalho(c) }, 'Mesa / cliente / levar') : null),
     h('div', { class: 'titulo-comanda' },
-      h('h1', {}, c.identificacao),
+      h('h1', {}, c.identificacao, etiquetaConsumo(c.consumo)),
       h('p', { class: 'sutil' }, `Comanda #${c.id} · aberta ${dataHora(c.abertaEm)} por ${c.abertaPor}`)),
 
     c.status === 'Fechada' ? h('div', { class: 'faixa ok' },
@@ -98,8 +99,10 @@ async function desenhar(c) {
       h('a', { class: 'btn', href: '#/' }, 'Voltar aos pedidos')));
 }
 
-function detalhesItem(i) {
+function detalhesItem(c, i) {
   return [
+    // Só quando é diferente da comanda (ex.: na mesa, um lanche para levar).
+    i.consumo && i.consumo !== c.consumo ? h('div', { class: 'det consumo' }, ROTULO_CONSUMO[i.consumo].toUpperCase()) : null,
     i.semIngredientes.length ? h('div', { class: 'det sem' }, 'SEM: ' + i.semIngredientes.join(', '),
       i.descontoRetirada > 0 ? h('span', { class: 'det-desconto' }, ` (−${moeda(i.descontoRetirada)}${i.quantidade > 1 ? ' cada' : ''})`) : null) : null,
     i.adicionais.length ? h('div', { class: 'det com' }, 'COM: ' + i.adicionais.map(a => `${textoAdicional(a.nome, a.quantidade)} (+${moeda(a.preco * (a.quantidade ?? 1))})`).join(', ')) : null,
@@ -117,7 +120,7 @@ function linhaItem(c, i, aberta) {
     h('div', { class: 'item-principal' },
       h('div', {},
         h('div', { class: 'item-nome' }, `${i.quantidade}x ${i.nomeProduto}`),
-        detalhesItem(i),
+        detalhesItem(c, i),
         h('div', { class: 'det sutil' },
           h('span', { class: `etiqueta ${i.status.toLowerCase()}` }, STATUS_ITEM[i.status]),
           pago ? h('span', { class: 'etiqueta pago' }, `✓ Pago (parcial ${i.parcial})`) : null,
@@ -216,6 +219,8 @@ function opcoesItem(c, produto, existente) {
   marcarEntrega();
 
   const obs = h('textarea', { rows: 2, maxlength: 200, placeholder: 'Ex.: bem passado, sem sal…' }, existente?.observacao || '');
+  // Comer aqui/levar/retirada: começa igual à comanda; trocar vale só para este item.
+  const consumo = seletorConsumo(existente?.consumo ?? c.consumo ?? 'Aqui');
   const qtdEl = h('span', { class: 'qtd' }, qtd);
   const botao = h('button', { class: 'btn primario', onclick: () => salvar() });
 
@@ -266,6 +271,7 @@ function opcoesItem(c, produto, existente) {
       resumoAdicionais,
       listaAdicionais(adicionais, colocados, atualizar, precoAdicional)) : null,
     campo('Observação', obs),
+    h('fieldset', {}, h('legend', {}, 'Este item é para'), consumo.el),
     existente?.status === 'Enviado' ? h('p', { class: 'aviso' }, 'Este item já está na cozinha: ao salvar, será impresso um aviso de ALTERAÇÃO.') : null);
 
   const salvar = () => ocupado(botao, async () => {
@@ -287,6 +293,7 @@ function opcoesItem(c, produto, existente) {
       adicionalIds: produto ? idsRepetidos(colocados) : null,
       ajusteTroca,
       entregarAgora: podeEscolherEntrega ? entregarAgora : null,
+      consumo: consumo.valor(),
     };
     const r = existente
       ? await tentar(() => api.put(`/comandas/${c.id}/itens/${existente.id}`, corpo))
@@ -433,6 +440,8 @@ async function editarCabecalho(c) {
     h('option', { value: k + 1, selected: c.mesa === k + 1 },
       `Mesa ${k + 1}` + (painel.comandas.some(x => x.tipo === 'Mesa' && x.mesa === k + 1 && x.id !== c.id) ? ' (ocupada)' : ''))));
   const cliente = h('input', { type: 'text', maxlength: 40, value: c.cliente || '' });
+  const consumo = seletorConsumo(c.consumo ?? 'Aqui', () => sync());
+  const naCozinha = c.itens.some(i => i.status === 'Enviado');
   const campoMesa = campo('Mesa', mesa);
   const aviso = h('p', { class: 'aviso' });
   // Outras comandas abertas em cada mesa (a mesa de destino pode estar ocupada: ficam comandas separadas).
@@ -441,24 +450,28 @@ async function editarCabecalho(c) {
     campoMesa.hidden = tipo.value !== 'Mesa';
     const mudou = tipo.value !== c.tipo || (tipo.value === 'Mesa' && Number(mesa.value) !== c.mesa);
     const ocupada = tipo.value === 'Mesa' ? outras(Number(mesa.value)) : [];
+    const mudouConsumo = consumo.valor() !== c.consumo;
     encher(aviso,
       ocupada.length ? `A mesa ${mesa.value} já tem ${ocupada.length} comanda(s) aberta(s) (${ocupada.map(x => x.cliente || `#${x.id}`).join(', ')}). `
         + 'Esta conta continua separada: a mesa fica com mais de uma comanda. ' : '',
-      mudou ? 'Ao salvar, sai um aviso de MUDOU DE MESA no balcão e, se houver itens em preparo, na cozinha.' : '');
-    aviso.hidden = !mudou;
+      mudou ? 'Ao salvar, sai um aviso de MUDOU DE MESA no balcão e, se houver itens em preparo, na cozinha. '
+        : mudouConsumo && naCozinha ? 'Ao salvar, sai um aviso de ALTERAÇÃO na cozinha (itens em preparo). ' : '',
+      mudouConsumo ? 'Itens marcados de outro jeito continuam como estão.' : '');
+    aviso.hidden = !mudou && !mudouConsumo;
   };
   tipo.addEventListener('change', sync);
   mesa.addEventListener('change', sync);
   sync();
   const botao = h('button', { class: 'btn primario', onclick: () => ocupado(botao, async () => {
     const r = await tentar(() => api.put(`/comandas/${c.id}`, {
-      tipo: tipo.value, mesa: tipo.value === 'Mesa' ? Number(mesa.value) : null, cliente: cliente.value,
+      tipo: tipo.value, mesa: tipo.value === 'Mesa' ? Number(mesa.value) : null, cliente: cliente.value, consumo: consumo.valor(),
     }));
     if (!r) return;
     j.fechar();
     if (r.impressao) avisarImpressao(r.impressao);
     desenhar(r.comanda);
   }) }, 'Salvar');
-  const j = janela('Mesa / cliente', h('div', {}, campo('Tipo', tipo), campoMesa, campo('Nome do cliente', cliente), aviso),
+  const j = janela('Mesa / cliente', h('div', {}, campo('Tipo', tipo), campoMesa,
+    h('fieldset', {}, h('legend', {}, 'Onde vai comer?'), consumo.el), campo('Nome do cliente', cliente), aviso),
     [h('button', { class: 'btn', onclick: () => j.fechar() }, 'Cancelar'), botao]);
 }

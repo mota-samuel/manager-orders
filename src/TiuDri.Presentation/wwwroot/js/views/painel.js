@@ -1,6 +1,7 @@
 import { api, tentar } from '../api.js';
 import { h, moeda, hora, janela, campo, ocupado, encher } from '../ui.js';
 import { CHAVE_ABRIR_CARDAPIO } from './comanda.js';
+import { seletorConsumo, etiquetaConsumo } from '../consumo.js';
 
 let raiz;
 let relogio;   // redesenha a cada minuto para atualizar o "há X min"
@@ -100,7 +101,7 @@ async function desenhar() {
 function cardComanda(c) {
   return h('a', { class: 'card-comanda', href: `#/comanda/${c.id}` },
     h('div', { class: 'linha' },
-      h('strong', {}, c.cliente || `Comanda #${c.id}`),
+      h('strong', {}, c.cliente || `Comanda #${c.id}`, etiquetaConsumo(c.consumo)),
       h('strong', {}, moeda(c.total))),
     h('div', { class: 'linha sutil' },
       h('span', {}, `#${c.id} · ${hora(c.abertaEm)} · ${c.abertaPor}`, c.ultimoEnvioEm ? ` · 🕒 ${ha(c.ultimoEnvioEm)}` : ''),
@@ -123,14 +124,18 @@ export function abrirComanda(tipo, mesa) {
   // Mesa: abre na hora e já mostra o cardápio. O nome do cliente, se quiser, vai depois em "Mesa / cliente".
   if (tipo === 'Mesa') return abrirMesa(mesa);
   const cliente = h('input', { type: 'text', maxlength: 40, placeholder: tipo === 'Mesa' ? 'Ex.: João' : 'Ex.: João, moto azul…' });
+  const consumo = seletorConsumo('Aqui');
   const criar = async () => {
-    const c = await ocupado(botao, () => tentar(() => api.post('/comandas', { tipo, mesa, cliente: cliente.value })));
+    const c = await ocupado(botao, () => tentar(() => api.post('/comandas', { tipo, mesa, cliente: cliente.value, consumo: consumo.valor() })));
     if (c) { j.fechar(); location.hash = `#/comanda/${c.id}`; }
   };
   cliente.addEventListener('keydown', e => { if (e.key === 'Enter') criar(); });
   const botao = h('button', { class: 'btn primario', onclick: criar }, 'Abrir comanda');
   const j = janela(tipo === 'Mesa' ? `Nova comanda · Mesa ${mesa}` : 'Novo pedido no balcão',
-    campo('Nome do cliente (opcional)', cliente),
+    h('div', {},
+      h('fieldset', {}, h('legend', {}, 'Onde vai comer?'), consumo.el,
+        h('small', { class: 'sutil' }, 'Levar: espera e leva embalado. Retirada: pediu antes e vem buscar depois.')),
+      campo('Nome do cliente (opcional)', cliente)),
     [h('button', { class: 'btn', onclick: () => j.fechar() }, 'Cancelar'), botao]);
 }
 

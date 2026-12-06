@@ -24,6 +24,7 @@ public static class Documentos
     private static void Cabecalho(Cupom c, Comanda comanda, DateTime agora, string atendente)
     {
         c.Centro(comanda.Local, Tamanho.Grande, true);
+        if (comanda.Consumo != FormaConsumo.Aqui) Aviso(c, Rotulos.De(comanda.Consumo));
         if (!string.IsNullOrWhiteSpace(comanda.Cliente))
             c.Centro(comanda.Cliente!, Tamanho.Alto, true);
         c.Colunado($"Comanda #{comanda.Id}", Hora(agora));
@@ -31,10 +32,15 @@ public static class Documentos
         c.Separador();
     }
 
-    /// <summary>Descrição do item para a cozinha: quantidade, retiradas, adicionais e observação.</summary>
-    private static void ItemCozinha(Cupom c, ItemComanda i)
+    /// <summary>
+    /// Descrição do item para a cozinha: quantidade, forma de consumo (quando é diferente da comanda),
+    /// retiradas, adicionais e observação.
+    /// </summary>
+    private static void ItemCozinha(Cupom c, Comanda comanda, ItemComanda i)
     {
         c.Texto($"{i.Quantidade}x {i.NomeProduto.ToUpperInvariant()}", tam: Tamanho.Alto, negrito: true);
+        if (comanda.ConsumoDe(i) is var forma && forma != comanda.Consumo)
+            c.Texto(">> " + Rotulos.De(forma), tam: Tamanho.Alto, negrito: true, recuo: 3);
         if (i.SemIngredientes.Count > 0)
             c.Texto("SEM: " + string.Join(", ", i.SemIngredientes), negrito: true, recuo: 3);
         if (i.Adicionais.Count > 0)
@@ -52,7 +58,7 @@ public static class Documentos
         var lista = itens.ToList();
         foreach (var i in lista.Where(i => !i.Bebida))
         {
-            ItemCozinha(c, i);
+            ItemCozinha(c, comanda, i);
             c.Separador();
         }
         // Bebidas que vão junto com o lanche: no fim, separadas, para montar a bandeja.
@@ -63,7 +69,7 @@ public static class Documentos
             c.Separador();
             foreach (var i in bebidas)
             {
-                ItemCozinha(c, i);
+                ItemCozinha(c, comanda, i);
                 c.Separador();
             }
         }
@@ -81,7 +87,7 @@ public static class Documentos
         Cabecalho(c, comanda, agora, atendente);
         foreach (var i in itens)
         {
-            ItemCozinha(c, i);
+            ItemCozinha(c, comanda, i);
             c.Separador();
         }
         return c;
@@ -94,10 +100,10 @@ public static class Documentos
         Aviso(c, "ALTERAÇÃO");
         Cabecalho(c, comanda, agora, atendente);
         c.Texto("ERA:", negrito: true);
-        ItemCozinha(c, antes);
+        ItemCozinha(c, comanda, antes);
         c.Separador('=');
         c.Texto("AGORA:", negrito: true);
-        ItemCozinha(c, depois);
+        ItemCozinha(c, comanda, depois);
         c.Separador();
         return c;
     }
@@ -110,9 +116,21 @@ public static class Documentos
         string atendente, DateTime agora, int colunas)
     {
         var c = new Cupom(colunas);
-        Aviso(c, "MUDOU DE MESA");
-        c.Centro($"DE: {mudanca.De}", Tamanho.Alto, true);
-        c.Centro($"PARA: {mudanca.Para}", Tamanho.Grande, true);
+        // Mesmo lugar, só mudou comer aqui/levar/retirada.
+        var soConsumo = !mudanca.MudouLugar;
+        Aviso(c, soConsumo ? "ALTERAÇÃO" : "MUDOU DE MESA");
+        if (soConsumo)
+        {
+            c.Centro(comanda.Local, Tamanho.Grande, true);
+            c.Centro($"ERA: {mudanca.De}", Tamanho.Alto, true);
+            c.Centro($"AGORA: {mudanca.Para}", Tamanho.Alto, true);
+        }
+        else
+        {
+            c.Centro($"DE: {mudanca.De}", Tamanho.Alto, true);
+            c.Centro($"PARA: {mudanca.Para}", Tamanho.Grande, true);
+            if (comanda.Consumo != FormaConsumo.Aqui) Aviso(c, Rotulos.De(comanda.Consumo));
+        }
         if (!string.IsNullOrWhiteSpace(comanda.Cliente)) c.Centro(comanda.Cliente!, Tamanho.Alto, true);
         c.Colunado($"Comanda #{comanda.Id}", Hora(agora));
         c.Texto($"Atendente: {atendente}");
@@ -120,15 +138,15 @@ public static class Documentos
         var lista = itens.ToList();
         if (lista.Count > 0)
         {
-            c.Texto(paraCozinha ? "EM PREPARO - ENTREGAR NA NOVA MESA:" : "ITENS DA COMANDA:", negrito: true);
+            c.Texto(!paraCozinha ? "ITENS DA COMANDA:" : soConsumo ? "EM PREPARO:" : "EM PREPARO - ENTREGAR NA NOVA MESA:", negrito: true);
             foreach (var i in lista)
             {
-                if (paraCozinha) { ItemCozinha(c, i); c.Separador(); }
+                if (paraCozinha) { ItemCozinha(c, comanda, i); c.Separador(); }
                 else c.Texto($"{i.Quantidade}x {i.NomeProduto}" + (i.Pago ? " (pago)" : ""));
             }
             if (!paraCozinha) c.Separador();
         }
-        c.Centro($"ENTREGAR EM: {mudanca.Para}", Tamanho.Alto, true);
+        if (!soConsumo) c.Centro($"ENTREGAR EM: {mudanca.Para}", Tamanho.Alto, true);
         return c;
     }
 
@@ -141,7 +159,7 @@ public static class Documentos
         c.Texto("NÃO PREPARAR:", negrito: true);
         foreach (var i in itens)
         {
-            ItemCozinha(c, i);
+            ItemCozinha(c, comanda, i);
             c.Separador();
         }
         if (!string.IsNullOrWhiteSpace(motivo))
@@ -178,6 +196,7 @@ public static class Documentos
         Slogan(c, cfg.Slogan);
         c.Vazia();
         c.Texto(comanda.Identificacao, negrito: true);
+        if (comanda.Consumo != FormaConsumo.Aqui) c.Texto(Rotulos.De(comanda.Consumo), negrito: true);
         c.Colunado($"Comanda #{comanda.Id}", Hora(agora));
         c.Texto($"Atendente: {atendente}");
         c.Separador();
