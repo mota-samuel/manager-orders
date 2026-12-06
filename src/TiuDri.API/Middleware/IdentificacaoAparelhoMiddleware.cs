@@ -1,5 +1,5 @@
 using TiuDri.API.Seguranca;
-using TiuDri.Application.Responses;
+using TiuDri.Communication.Responses;
 using TiuDri.Domain.Repositories;
 using TiuDri.Domain.Services.UsuarioLogado;
 using TiuDri.Exception;

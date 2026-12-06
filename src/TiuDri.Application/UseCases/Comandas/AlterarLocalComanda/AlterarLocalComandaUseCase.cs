@@ -11,9 +11,9 @@ public class AlterarLocalComandaUseCase(
     {
         new AbrirComandaValidator().ValidarOuLancar(request);
         var comanda = await comandas.PorId(id) ?? throw new NotFoundException(MensagensDeErro.COMANDA_NAO_ENCONTRADA);
-        (await configuracoes.Obter()).ValidarLocal(request.Tipo, request.Mesa);
+        (await configuracoes.Obter()).ValidarLocal(request.Tipo.ParaDominio(), request.Mesa);
 
-        comanda.AlterarLocal(request.Tipo, request.Mesa, request.Cliente);
+        comanda.AlterarLocal(request.Tipo.ParaDominio(), request.Mesa, request.Cliente);
         await unitOfWork.Commit();
         notificador.Publicar(Eventos.Comandas);
         return comanda.ParaResposta();

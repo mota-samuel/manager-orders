@@ -118,30 +118,33 @@ Todos os dados ficam em `C:\TiuDriLanches\dados\`. Para fazer backup, pare o ser
 O projeto segue **Clean Architecture** com **DDD** e os princípios **SOLID**, separado em bibliotecas de classes:
 
 ```
-                    ┌──────────────────────┐
-                    │  TiuDri.Presentation │  telas (HTML/CSS/JS) servidas pela API
-                    └──────────▲───────────┘
-                               │
-┌──────────────────┐   ┌───────┴──────┐   ┌─────────────────────────┐
-│ TiuDri.Exception │◄──│  TiuDri.API  │──►│  TiuDri.Infrastructure  │
-└────────▲─────────┘   └───────┬──────┘   └────────────┬────────────┘
-         │                     ▼                       │
-         │           ┌────────────────────┐            │
-         ├───────────│ TiuDri.Application │            │
-         │           └─────────┬──────────┘            │
-         │                     ▼                       │
-         │           ┌────────────────────┐            │
-         └───────────│   TiuDri.Domain    │◄───────────┘
-                     └────────────────────┘
+                         ┌──────────────────────┐
+                         │  TiuDri.Presentation │  telas (HTML/CSS/JS) servidas pela API
+                         └──────────▲───────────┘
+                                    │
+┌──────────────────┐        ┌───────┴──────┐        ┌─────────────────────────┐
+│ TiuDri.Exception │◄───────│  TiuDri.API  │───────►│  TiuDri.Infrastructure  │
+└────────▲─────────┘        └───┬───────┬──┘        └────────────┬────────────┘
+         │                      │       ▼                        │
+         │                      │  ┌────────────────────┐        │
+         ├──────────────────────┼──│ TiuDri.Application │        │
+         │                      ▼  └──┬──────────────┬──┘        │
+         │      ┌──────────────────────┐             │           │
+         │      │ TiuDri.Communication │◄────────────┘           │
+         │      └──────────────────────┘             ▼           │
+         │                                ┌────────────────────┐ │
+         └────────────────────────────────│   TiuDri.Domain    │◄┘
+                                          └────────────────────┘
 ```
 As setas mostram quem depende de quem. O **Domain não depende de ninguém** (só das mensagens de erro):
-banco, impressora e web ficam nas bordas.
+banco, impressora e web ficam nas bordas. O **Communication** também não depende de ninguém: é só o "contrato" do JSON.
 
 | Camada | Responsabilidade | O que tem |
 |---|---|---|
 | **Domain** | Regras do negócio | Entidades ricas (`Comanda` é a raiz do agregado: itens e pagamentos só mudam por ela), objetos de valor (`ItemAdicional`, `OpcoesDoItem`, `PagamentoInformado`), serviço de domínio `CalculadoraFechamento` (troco/pagamento misto), modelo do cupom, **interfaces** dos repositórios e dos serviços externos (`IDriverImpressora`, `IRelogio`, `INotificador`, `IUsuarioLogado`, `IUnitOfWork`) |
-| **Application** | Casos de uso | Um caso de uso por classe, cada um com sua interface (`IFecharComandaUseCase`…), validação com **FluentValidation**, requests/responses (JSON), layouts dos cupons e o serviço que escolhe a impressora de cada documento |
+| **Application** | Casos de uso | Um caso de uso por classe, cada um com sua interface (`IFecharComandaUseCase`…), validação com **FluentValidation**, conversão entidade ⇄ JSON (`Mapeamento`), layouts dos cupons e o serviço que escolhe a impressora de cada documento |
 | **Infrastructure** | Detalhes técnicos | EF Core + SQLite (`DbContext`, mapeamentos, migrações, repositórios, Unit of Work), drivers de impressão (ESC/POS via USB do Windows, rede, arquivo) |
+| **Communication** | Contrato com as telas | Requests e responses (JSON), um arquivo por classe, e os enums próprios da comunicação (`TipoComanda`, `FormaPagamento`…), separados dos do domínio. Um teste garante que os dois continuam iguais |
 | **Exception** | Erros do sistema | `TiuDriException` (base) → `ErrorOnValidationException` (400), `NotFoundException` (404), `RegraDeNegocioException` (422), `NaoAutorizadoException` (401) e `MensagensDeErro` |
 | **API** | Entrada HTTP | Controllers finos (só chamam o caso de uso), `ExceptionFilter` (converte exceções em respostas), middleware de identificação do aparelho, avisos em tempo real (SSE), `Program.cs` |
 | **Presentation** | Telas | HTML, CSS e JavaScript (biblioteca de arquivos estáticos servida pela API na raiz do site) |
@@ -175,8 +178,9 @@ dotnet ef migrations add NomeDaMudanca --project src/TiuDri.Infrastructure --sta
 ```
 src/
   TiuDri.Domain/          Entities, Enums, ValueObjects, Repositories (interfaces), Services (interfaces e domínio), Impressao (cupom)
-  TiuDri.Application/     UseCases/<Área>/<CasoDeUso>/ (interface + implementação + validador), Requests, Responses, Impressao
+  TiuDri.Application/     UseCases/<Área>/<CasoDeUso>/ (interface + implementação + validador), Mapeamento, Impressao
   TiuDri.Infrastructure/  DataAccess (DbContext, Configurations, Repositories, Migrations), Impressao (drivers), Services
+  TiuDri.Communication/   Requests, Responses, Enums
   TiuDri.Exception/       ExceptionBase, MensagensDeErro
   TiuDri.API/             Controllers, Filters, Middleware, Seguranca, Notificacao, Program.cs
   TiuDri.Presentation/    wwwroot (index.html, css, js)

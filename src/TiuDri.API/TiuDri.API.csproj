@@ -21,6 +21,7 @@
     <ProjectReference Include="..\TiuDri.Infrastructure\TiuDri.Infrastructure.csproj" />
     <ProjectReference Include="..\TiuDri.Exception\TiuDri.Exception.csproj" />
     <ProjectReference Include="..\TiuDri.Presentation\TiuDri.Presentation.csproj" />
+    <ProjectReference Include="..\TiuDri.Communication\TiuDri.Communication.csproj" />
   </ItemGroup>
 
   <ItemGroup>

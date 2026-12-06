@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using TiuDri.Application.Requests;
+using TiuDri.Communication.Requests;
 using TiuDri.Application.UseCases.Comandas.AbrirComanda;
 using TiuDri.Application.UseCases.Comandas.AdicionarItem;
 using TiuDri.Application.UseCases.Comandas.AlterarLocalComanda;

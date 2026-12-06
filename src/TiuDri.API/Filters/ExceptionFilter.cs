@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
-using TiuDri.Application.Responses;
+using TiuDri.Communication.Responses;
 using TiuDri.Exception;
 using TiuDri.Exception.ExceptionBase;
 

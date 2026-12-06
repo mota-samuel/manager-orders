@@ -9,7 +9,7 @@ public class ListarDestinosUseCase(IDestinoImpressaoRepository destinos) : IList
         return Enum.GetValues<TipoDocumento>().Select(t =>
         {
             var d = salvos.FirstOrDefault(x => x.Tipo == t);
-            return new ResponseDestinoImpressaoJson(t, Rotulos.De(t), d?.ImpressoraId, d?.Copias ?? 1);
+            return new ResponseDestinoImpressaoJson(t.ParaComunicacao(), Rotulos.De(t), d?.ImpressoraId, d?.Copias ?? 1);
         }).ToList();
     }
 }

@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\TiuDri.Domain\TiuDri.Domain.csproj" />
     <ProjectReference Include="..\TiuDri.Exception\TiuDri.Exception.csproj" />
+    <ProjectReference Include="..\TiuDri.Communication\TiuDri.Communication.csproj" />
   </ItemGroup>
 
   <ItemGroup>

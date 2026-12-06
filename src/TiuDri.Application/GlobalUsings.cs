@@ -1,8 +1,8 @@
 global using FluentValidation;
 global using TiuDri.Application.Impressao;
 global using TiuDri.Application.Mapeamento;
-global using TiuDri.Application.Requests;
-global using TiuDri.Application.Responses;
+global using TiuDri.Communication.Requests;
+global using TiuDri.Communication.Responses;
 global using TiuDri.Application.Validacao;
 global using TiuDri.Domain.Comum;
 global using TiuDri.Domain.Entities;

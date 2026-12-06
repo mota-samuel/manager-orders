@@ -9,5 +9,5 @@ public class ListarImpressorasUseCase(IImpressoraRepository impressoras) : IList
 internal static class ImpressoraMapper
 {
     public static ResponseImpressoraJson ParaResposta(this Impressora i) =>
-        new(i.Id, i.Nome, i.Tipo, i.Destino, i.Colunas, i.RemoverAcentos, i.CortarPapel);
+        new(i.Id, i.Nome, i.Tipo.ParaComunicacao(), i.Destino, i.Colunas, i.RemoverAcentos, i.CortarPapel);
 }

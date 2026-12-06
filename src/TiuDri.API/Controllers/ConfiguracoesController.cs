@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using TiuDri.Application.Requests;
+using TiuDri.Communication.Requests;
 using TiuDri.Application.UseCases.Configuracoes.AtualizarConfiguracao;
 using TiuDri.Application.UseCases.Configuracoes.ObterConfiguracao;
 

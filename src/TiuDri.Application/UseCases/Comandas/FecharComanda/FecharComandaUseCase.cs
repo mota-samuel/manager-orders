@@ -10,7 +10,7 @@ public class FecharComandaUseCase(
         new FecharComandaValidator().ValidarOuLancar(request);
         var comanda = await comandas.PorId(comandaId) ?? throw new NotFoundException(MensagensDeErro.COMANDA_NAO_ENCONTRADA);
 
-        var pagamentos = (request.Pagamentos ?? []).Select(p => new PagamentoInformado(p.Forma, p.Valor));
+        var pagamentos = (request.Pagamentos ?? []).Select(p => new PagamentoInformado(p.Forma.ParaDominio(), p.Valor));
         comanda.Fechar(request.Desconto, request.TaxaServico, pagamentos, usuario.Obter().Nome, relogio.Agora);
         await unitOfWork.Commit();
         notificador.Publicar(Eventos.Comandas);

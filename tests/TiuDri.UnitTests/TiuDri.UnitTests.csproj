@@ -26,6 +26,7 @@
     <ProjectReference Include="..\..\src\TiuDri.Domain\TiuDri.Domain.csproj" />
     <ProjectReference Include="..\..\src\TiuDri.Application\TiuDri.Application.csproj" />
     <ProjectReference Include="..\..\src\TiuDri.Infrastructure\TiuDri.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\TiuDri.Communication\TiuDri.Communication.csproj" />
   </ItemGroup>
 
 </Project>

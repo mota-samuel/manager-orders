@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
-using TiuDri.Application.Responses;
+using StatusImpressao = TiuDri.Communication.Enums.StatusImpressao;
+using TiuDri.Communication.Responses;
 using TiuDri.Domain.Comum;
 using TiuDri.Domain.Entities;
 using TiuDri.Domain.Enums;

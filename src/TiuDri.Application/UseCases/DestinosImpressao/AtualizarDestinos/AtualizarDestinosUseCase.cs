@@ -14,8 +14,8 @@ public class AtualizarDestinosUseCase(
 
         foreach (var r in request)
         {
-            var destino = await destinos.PorTipo(r.Tipo);
-            if (destino is null) await destinos.Adicionar(new DestinoImpressao(r.Tipo, r.ImpressoraId, r.Copias));
+            var destino = await destinos.PorTipo(r.Tipo.ParaDominio());
+            if (destino is null) await destinos.Adicionar(new DestinoImpressao(r.Tipo.ParaDominio(), r.ImpressoraId, r.Copias));
             else destino.Definir(r.ImpressoraId, r.Copias);
         }
         await unitOfWork.Commit();

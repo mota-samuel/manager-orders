@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using TiuDri.Application.Requests;
+using TiuDri.Communication.Requests;
 using TiuDri.Application.UseCases.DestinosImpressao.AtualizarDestinos;
 using TiuDri.Application.UseCases.DestinosImpressao.ListarDestinos;
 using TiuDri.Application.UseCases.Impressoras.AtualizarImpressora;

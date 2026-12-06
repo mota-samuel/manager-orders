@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using TiuDri.API.Seguranca;
-using TiuDri.Application.Requests;
-using TiuDri.Application.Responses;
+using TiuDri.Communication.Requests;
+using TiuDri.Communication.Responses;
 using TiuDri.Application.UseCases.Dispositivos.AtualizarDispositivo;
 using TiuDri.Application.UseCases.Dispositivos.ListarDispositivos;
 using TiuDri.Application.UseCases.Dispositivos.ObterDispositivoAtual;

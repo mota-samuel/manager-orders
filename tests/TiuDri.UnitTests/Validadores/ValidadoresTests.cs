@@ -1,7 +1,7 @@
-using TiuDri.Application.Requests;
+using TiuDri.Communication.Requests;
 using TiuDri.Application.UseCases.Comandas.FecharComanda;
 using TiuDri.Application.UseCases.Produtos.CriarProduto;
-using TiuDri.Domain.Enums;
+using TiuDri.Communication.Enums;
 using TiuDri.Exception;
 
 namespace TiuDri.UnitTests.Validadores;

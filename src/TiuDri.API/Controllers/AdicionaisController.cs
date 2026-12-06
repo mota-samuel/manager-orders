@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using TiuDri.Application.Requests;
+using TiuDri.Communication.Requests;
 using TiuDri.Application.UseCases.Adicionais.AtualizarAdicional;
 using TiuDri.Application.UseCases.Adicionais.CriarAdicional;
 using TiuDri.Application.UseCases.Adicionais.ExcluirAdicional;

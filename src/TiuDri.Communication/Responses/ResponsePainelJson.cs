@@ -1,0 +1,3 @@
+namespace TiuDri.Communication.Responses;
+
+public record ResponsePainelJson(int QuantidadeMesas, decimal TaxaServicoPercentual, IEnumerable<ResponseComandaResumoJson> Comandas);

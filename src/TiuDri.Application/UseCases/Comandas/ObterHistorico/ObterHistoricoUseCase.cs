@@ -16,7 +16,7 @@ public class ObterHistoricoUseCase(IComandaRepository comandas, IRelogio relogio
             fechadas.Count,
             lista.Count(c => c.Status == StatusComanda.Cancelada),
             fechadas.SelectMany(c => c.Pagamentos).GroupBy(p => p.Forma)
-                .Select(g => new ResponseTotalPorFormaJson(g.Key, g.Sum(p => p.Valor))).ToList(),
+                .Select(g => new ResponseTotalPorFormaJson(g.Key.ParaComunicacao(), g.Sum(p => p.Valor))).ToList(),
             lista.OrderByDescending(c => c.FechadaEm ?? c.CanceladaEm).Select(c => c.ParaResumo()).ToList());
     }
 }

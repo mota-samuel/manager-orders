@@ -1,4 +1,4 @@
-using TiuDri.Application.Responses;
+using TiuDri.Communication.Responses;
 using TiuDri.Domain.Entities;
 using TiuDri.Domain.Enums;
 using TiuDri.Domain.Repositories;

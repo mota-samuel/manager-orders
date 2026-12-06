@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using TiuDri.Application.Requests;
+using TiuDri.Communication.Requests;
 using TiuDri.Application.UseCases.Produtos.AtualizarProduto;
 using TiuDri.Application.UseCases.Produtos.CriarProduto;
 using TiuDri.Application.UseCases.Produtos.ExcluirProduto;

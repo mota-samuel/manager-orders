@@ -7,9 +7,9 @@ public class AbrirComandaUseCase(
     public async Task<ResponseComandaJson> Execute(RequestAbrirComandaJson request)
     {
         new AbrirComandaValidator().ValidarOuLancar(request);
-        (await configuracoes.Obter()).ValidarLocal(request.Tipo, request.Mesa);
+        (await configuracoes.Obter()).ValidarLocal(request.Tipo.ParaDominio(), request.Mesa);
 
-        var comanda = Comanda.Abrir(request.Tipo, request.Mesa, request.Cliente, usuario.Obter().Nome, relogio.Agora);
+        var comanda = Comanda.Abrir(request.Tipo.ParaDominio(), request.Mesa, request.Cliente, usuario.Obter().Nome, relogio.Agora);
         await comandas.Adicionar(comanda);
         await unitOfWork.Commit();
         notificador.Publicar(Eventos.Comandas);
