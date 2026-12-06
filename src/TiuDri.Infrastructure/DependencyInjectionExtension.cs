@@ -4,9 +4,11 @@ using TiuDri.Domain.Repositories;
 using TiuDri.Domain.Services.Impressao;
 using TiuDri.Domain.Services.Mesas;
 using TiuDri.Domain.Services.Relogio;
+using TiuDri.Domain.Services.Rede;
 using TiuDri.Infrastructure.DataAccess;
 using TiuDri.Infrastructure.DataAccess.Repositories;
 using TiuDri.Infrastructure.Impressao;
+using TiuDri.Infrastructure.Rede;
 using TiuDri.Infrastructure.Services;
 
 namespace TiuDri.Infrastructure;
@@ -23,6 +25,9 @@ public static class DependencyInjectionExtension
         services.AddSingleton<IRelogio, Relogio>();
         services.AddSingleton<IGeradorQrCode, GeradorQrCode>();
         services.AddSingleton<IEnderecosDaRede, EnderecosDaRede>();
+        services.AddSingleton<NomeNaRede>();
+        services.AddSingleton<INomeNaRede>(sp => sp.GetRequiredService<NomeNaRede>());
+        services.AddHostedService<RespondedorMdns>();
     }
 
     private static void AddDbContext(IServiceCollection services, string connectionString) =>

@@ -15,8 +15,8 @@ na impressora de cupom (Epson TM-T20X), editar ou cancelar pedidos e fechar a co
                                   + banco SQLite (dados/)
 ```
 
-O sistema roda num computador da lanchonete. Os aparelhos acessam pelo navegador, no endereço
-do computador (ex.: `http://192.168.0.10:5000`). Não precisa de internet.
+O sistema roda num computador da lanchonete. Os aparelhos acessam pelo navegador, digitando
+**`http://tiudri.local`** (ou o IP do computador, ex.: `http://192.168.0.10`). Não precisa de internet.
 
 ## Funcionalidades
 
@@ -33,7 +33,7 @@ do computador (ex.: `http://192.168.0.10:5000`). Não precisa de internet.
 | **Agilidade no balcão (PC)** | Ao fechar a conta o cursor já está no valor: **D** = Dinheiro, **P** = Pix, **C** = Cartão, **Enter** confirma. Botões de dinheiro em 1 clique (**valor exato**, R$ 20, 50, 100…) mostram o troco na hora. O painel mostra **🕒 há quanto tempo** foi o último envio para a cozinha de cada mesa. |
 | **Histórico** | Contas fechadas/canceladas por dia, total vendido e total por forma de pagamento. 2ª via do comprovante. |
 | **Cardápio** | Categorias, produtos, preços, ingredientes (retiráveis) e adicionais (pagos). |
-| **Config.** | Nome no cupom, quantidade de mesas, taxa de serviço, impressoras, **qual impressora imprime cada documento** e aparelhos/pessoas. |
+| **Config.** | Nome no cupom, quantidade de mesas, taxa de serviço, **endereço do sistema na rede** (tiudri.local e IP), impressoras, **qual impressora imprime cada documento** e aparelhos/pessoas. |
 
 ### Regras importantes
 - **Várias comandas por mesa:** ex.: "Mesa 5 - João" e "Mesa 5 - Maria".
@@ -96,12 +96,27 @@ Isso cria a pasta `publicado`, que já inclui tudo. O PC da lanchonete **não pr
 1. Copie a pasta `publicado` para `C:\TiuDriLanches` no PC do caixa.
 2. Clique com o botão direito em `scripts\instalar-servico.ps1` → **Executar com o PowerShell**.
    - Ele instala o sistema como serviço do Windows (liga sozinho junto com o computador),
-     libera a porta 5000 no firewall e mostra o endereço para os celulares.
+     libera no firewall as portas 80 e 5000 (telas) e 5353 (nome na rede) e mostra o endereço para os celulares.
 3. Para só testar sem instalar: dê dois cliques em `C:\TiuDriLanches\TiuDriLanches.exe`
-   e acesse `http://localhost:5000`.
+   e acesse `http://localhost`.
 
-> **Dica:** configure no roteador um **IP fixo** para o PC do caixa, assim o endereço dos celulares
-> nunca muda. A rede do Windows precisa estar como **Privada**.
+> **Dica:** a rede do Windows precisa estar como **Privada**. Vale também reservar no roteador um
+> **IP fixo** para o PC do caixa: o nome `tiudri.local` acompanha sozinho, mas o IP de reserva e os
+> QR Codes das mesas (que usam o IP) só não mudam com IP fixo.
+
+### Endereço na rede: `http://tiudri.local`
+- O próprio sistema responde pelo nome `tiudri.local` na rede da loja (mDNS, o mesmo jeito que
+  impressoras e iPhones se acham). Não precisa configurar roteador nem ter internet.
+- Usa a **porta 80**, então não precisa digitar número. A **5000 continua aberta**: favoritos e
+  cartões de QR antigos seguem funcionando. Se outro programa já usar a porta 80, fica só a 5000
+  (`http://tiudri.local:5000`) e o instalador avisa.
+- **Digite com o `http://`** na frente: sem ele, o Chrome faz uma busca no Google. Depois use
+  "Adicionar à tela inicial" no menu do navegador.
+- Funciona em iPhone, Windows, Mac e na maioria dos Android recentes. Alguns Android não
+  entendem `.local`: nesses, use o IP (mostrado em **Config. → Endereço do sistema na rede**).
+- Os **QR Codes das mesas usam sempre o IP**, porque são lidos pelo celular de qualquer cliente.
+- Para trocar o nome ou a porta, edite `appsettings.json` (`"Rede": { "Nome": "tiudri", "Porta": 80 }`)
+  e reinicie o serviço. `"Nome": ""` desliga o nome.
 
 ### 3. Configurar a Epson TM-T20X (USB)
 1. Instale o driver da Epson (*TM-T20X Advanced Printer Driver*, no site da Epson) e ligue a impressora no USB.
@@ -220,7 +235,7 @@ banco, impressora e web ficam nas bordas. O **Communication** também não depen
 ## Desenvolvimento
 
 ```bash
-dotnet run --project src/TiuDri.API        # http://localhost:5000
+dotnet run --project src/TiuDri.API        # http://localhost (porta 80 se livre) e http://localhost:5000
 dotnet test                                # testes de unidade e de integração
 ```
 

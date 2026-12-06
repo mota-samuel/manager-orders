@@ -20,13 +20,14 @@ const modeloDe = imp => !imp ? 'epson'
 export async function render(app) { raiz = app; await desenhar(); }
 
 async function desenhar() {
-  const [cfg, impressoras, destinos, aparelhos, celular] = await Promise.all(
-    ['/config', '/impressoras', '/destinos', '/dispositivos', '/config/pedido-celular'].map(u => tentar(() => api.get(u))));
+  const [cfg, impressoras, destinos, aparelhos, celular, rede] = await Promise.all(
+    ['/config', '/impressoras', '/destinos', '/dispositivos', '/config/pedido-celular', '/config/rede'].map(u => tentar(() => api.get(u))));
   if (!cfg || !raiz.isConnected) return;
 
   encher(raiz, 
     h('h1', {}, 'Configurações'),
     blocoGeral(cfg),
+    rede ? blocoRede(rede) : null,
     celular ? blocoCelular(celular) : null,
     blocoImpressoras(impressoras),
     blocoDestinos(destinos, impressoras),
@@ -58,6 +59,21 @@ function blocoGeral(cfg) {
 }
 
 /** Pedido pelo celular: QR Code em cada mesa, cliente pede e o atendente confere. */
+/** Endereço para a equipe abrir o sistema: http://tiudri.local, com o IP de reserva. */
+function blocoRede(r) {
+  const copiar = texto => navigator.clipboard?.writeText(texto).then(() => toast('Endereço copiado.'), () => {});
+  const endereco = texto => h('button', { class: 'endereco-rede', title: 'Copiar', onclick: () => copiar(texto) }, texto);
+  return h('section', { class: 'painel-bloco' },
+    h('h2', {}, '🌐 Endereço do sistema na rede'),
+    r.enderecoPeloNome && r.nomeRespondendo
+      ? [h('p', {}, 'Nos celulares da equipe (mesmo Wi-Fi), abra o navegador e digite:'), endereco(r.enderecoPeloNome)]
+      : h('p', { class: 'aviso' }, r.problema ?? 'O nome na rede está desligado.'),
+    r.enderecosPeloIp.length
+      ? h('p', { class: 'sutil' }, 'Se o nome não abrir (acontece em alguns Android), use o IP: ', r.enderecosPeloIp.map((e, i) => [i ? ' ou ' : '', endereco(e)]))
+      : h('p', { class: 'aviso' }, 'Este computador não está conectado a uma rede.'),
+    h('small', { class: 'sutil' }, 'Digite com o "http://" na frente (sem ele o Chrome faz uma busca no Google). Depois, no menu do navegador, use "Adicionar à tela inicial" para virar um ícone.'));
+}
+
 function blocoCelular(c) {
   const ativo = h('input', { type: 'checkbox', checked: c.ativo });
   const codigo = h('input', { type: 'text', inputmode: 'numeric', value: c.codigoEquipe ?? '', maxlength: 8, placeholder: 'Ex.: 2580' });

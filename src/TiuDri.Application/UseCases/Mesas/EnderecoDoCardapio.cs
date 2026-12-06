@@ -13,15 +13,19 @@ public static class EnderecoDoCardapio
         if (!string.IsNullOrWhiteSpace(cfg.EnderecoCardapio)) return cfg.EnderecoCardapio!;
         if (!Uri.TryCreate(enderecoDaRequisicao, UriKind.Absolute, out var uri)) return enderecoDaRequisicao.TrimEnd('/');
         var b = new UriBuilder(uri) { Path = "", Query = "", Fragment = "" };
-        if (uri.IsLoopback && rede.Ipv4Locais().FirstOrDefault() is { } ip) b.Host = ip;
+        // "localhost" não sai do PC e "tiudri.local" falha em muitos Android: o QR do cliente vai sempre com o IP.
+        if ((uri.IsLoopback || uri.HostNameType != UriHostNameType.IPv4) && rede.Ipv4Locais().FirstOrDefault() is { } ip) b.Host = ip;
         return b.Uri.GetLeftPart(UriPartial.Authority);
     }
 
     public static IReadOnlyList<string> Sugeridos(IEnderecosDaRede rede, string enderecoDaRequisicao)
     {
         var porta = Uri.TryCreate(enderecoDaRequisicao, UriKind.Absolute, out var uri) ? uri.Port : 5000;
-        return rede.Ipv4Locais().Select(ip => $"http://{ip}:{porta}").ToList();
+        return rede.Ipv4Locais().Select(ip => ComPorta($"http://{ip}", porta)).ToList();
     }
+
+    /// <summary>http://x + 80 → http://x; http://x + 5000 → http://x:5000.</summary>
+    public static string ComPorta(string endereco, int porta) => porta == 80 ? endereco : $"{endereco}:{porta}";
 
     /// <summary>Link curto que vai no QR da mesa.</summary>
     public static string LinkDaMesa(string endereco, Configuracao cfg, int mesa) =>

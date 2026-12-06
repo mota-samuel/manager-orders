@@ -289,6 +289,8 @@ details.adicionais[open] summary { border-bottom: 1px dashed var(--borda); margi
 .mesa-tempo { font-size: .75rem; color: var(--sutil); text-align: center; }
 .atalhos { font-size: .8rem; color: var(--sutil); margin-top: .4rem; }
 .atalhos kbd { border: 1px solid var(--borda); border-bottom-width: 2px; border-radius: 4px; padding: 0 .3rem; font: inherit; font-weight: 700; }
+.endereco-rede { font: inherit; font-weight: 800; font-size: 1.25rem; color: var(--vermelho); background: #fff6dd; border: 1px dashed #f1d58a; border-radius: 8px; padding: .35rem .7rem; cursor: copy; margin: .1rem 0 .5rem; }
+.sutil .endereco-rede { font-size: .9rem; padding: .1rem .4rem; margin: 0; }
 .notas-rapidas { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; }
 
 /* ---------- Celular */

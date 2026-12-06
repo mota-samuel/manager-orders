@@ -5,6 +5,6 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 }
 Stop-Service TiuDriLanches -ErrorAction SilentlyContinue
 sc.exe delete TiuDriLanches
-Remove-NetFirewallRule -DisplayName "Tiu Dri Lanches" -ErrorAction SilentlyContinue
+Get-NetFirewallRule -DisplayName "Tiu Dri Lanches*" -ErrorAction SilentlyContinue | Remove-NetFirewallRule
 Write-Host "Servico removido."
 Read-Host "Enter para sair"

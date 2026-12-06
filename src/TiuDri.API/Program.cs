@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using TiuDri.API.Filters;
 using TiuDri.API.Middleware;
 using TiuDri.API.Notificacao;
+using TiuDri.API.Rede;
 using TiuDri.API.Seguranca;
 using TiuDri.Application;
 using TiuDri.Domain.Services.Notificacao;
@@ -20,6 +21,18 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 });
 
 builder.Host.UseWindowsService(o => o.ServiceName = "TiuDriLanches");
+
+// Sem endereço fixo (--urls / ASPNETCORE_URLS): porta 80 se estiver livre, mais a 5000 de sempre.
+if (string.IsNullOrWhiteSpace(builder.Configuration["Urls"]))
+{
+    var portas = PortasHttp.Escolher(builder.Configuration.GetValue("Rede:Porta", 80));
+    builder.WebHost.UseUrls([.. portas.Select(p => $"http://0.0.0.0:{p}")]);
+    builder.Configuration["Rede:PortaPrincipal"] = portas[0].ToString();
+}
+else if (System.Text.RegularExpressions.Regex.Match(builder.Configuration["Urls"]!, @":(\d+)") is { Success: true } porta)
+{
+    builder.Configuration["Rede:PortaPrincipal"] = porta.Groups[1].Value;
+}
 // Telas da camada Presentation (biblioteca de arquivos estáticos) durante o desenvolvimento.
 builder.WebHost.UseStaticWebAssets();
 

@@ -65,6 +65,7 @@ public static class DependencyInjectionExtension
         services.AddScoped<TiuDri.Application.UseCases.Comandas.ReimprimirComprovante.IReimprimirComprovanteUseCase, TiuDri.Application.UseCases.Comandas.ReimprimirComprovante.ReimprimirComprovanteUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Comandas.CancelarComanda.ICancelarComandaUseCase, TiuDri.Application.UseCases.Comandas.CancelarComanda.CancelarComandaUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Configuracoes.ObterConfiguracao.IObterConfiguracaoUseCase, TiuDri.Application.UseCases.Configuracoes.ObterConfiguracao.ObterConfiguracaoUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Configuracoes.ObterAcessoRede.IObterAcessoRedeUseCase, TiuDri.Application.UseCases.Configuracoes.ObterAcessoRede.ObterAcessoRedeUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Configuracoes.AtualizarConfiguracao.IAtualizarConfiguracaoUseCase, TiuDri.Application.UseCases.Configuracoes.AtualizarConfiguracao.AtualizarConfiguracaoUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Impressoras.ListarImpressoras.IListarImpressorasUseCase, TiuDri.Application.UseCases.Impressoras.ListarImpressoras.ListarImpressorasUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Impressoras.ListarImpressorasDoSistema.IListarImpressorasDoSistemaUseCase, TiuDri.Application.UseCases.Impressoras.ListarImpressorasDoSistema.ListarImpressorasDoSistemaUseCase>();

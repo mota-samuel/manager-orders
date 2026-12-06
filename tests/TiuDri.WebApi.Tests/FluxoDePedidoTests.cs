@@ -131,6 +131,15 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
     }
 
     [Fact]
+    public async Task Informa_os_enderecos_da_rede()
+    {
+        var http = await ClienteIdentificado("Edu");
+        var r = await Json(await http.GetAsync("/api/config/rede"));
+        Assert.StartsWith("http://tiudri.local", r.GetProperty("enderecoPeloNome").GetString());
+        Assert.Equal(JsonValueKind.Array, r.GetProperty("enderecosPeloIp").ValueKind);
+    }
+
+    [Fact]
     public async Task Comanda_aberta_por_engano_e_descartada_so_se_vazia()
     {
         var http = await ClienteIdentificado("Caio");
