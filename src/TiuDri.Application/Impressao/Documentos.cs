@@ -119,19 +119,14 @@ public static class Documentos
         return c;
     }
 
-    private static void Conta(Cupom c, Comanda comanda, Configuracao cfg, DateTime agora, string atendente)
+    private static void Conta(Cupom c, Comanda comanda, Configuracao cfg, DateTime agora, string atendente,
+        IEnumerable<ItemComanda>? itens = null, bool marcarPagos = false)
     {
-        c.Centro(cfg.NomeLoja, Tamanho.Alto, true);
-        Slogan(c, cfg.Slogan);
-        c.Vazia();
-        c.Texto(comanda.Identificacao, negrito: true);
-        c.Colunado($"Comanda #{comanda.Id}", Hora(agora));
-        c.Texto($"Atendente: {atendente}");
-        c.Separador();
+        CabecalhoConta(c, comanda, cfg, agora, atendente);
         c.Colunado("QTD ITEM", "VALOR", negrito: true);
-        foreach (var grupo in comanda.ItensAtivos
+        foreach (var grupo in (itens ?? comanda.ItensAtivos)
                      .GroupBy(i => (i.NomeProduto, i.PrecoUnitarioFinal, i.AjusteTroca,
-                         Adic: string.Join(", ", i.Adicionais.Select(a => a.Nome)))))
+                         Adic: string.Join(", ", i.Adicionais.Select(a => a.Nome)), Pago: marcarPagos && i.Pago)))
         {
             var qtd = grupo.Sum(i => i.Quantidade);
             c.Colunado($"{qtd}x {grupo.Key.NomeProduto}", Moeda.N(grupo.Sum(i => i.Total)));
@@ -141,19 +136,74 @@ public static class Documentos
                 c.Texto($"Troca de ingrediente: {Moeda.N(grupo.Key.AjusteTroca)}" + (qtd > 1 ? " cada" : ""), recuo: 3);
             if (qtd > 1)
                 c.Texto($"{Moeda.N(grupo.Key.PrecoUnitarioFinal)} cada", recuo: 3);
+            if (grupo.Key.Pago)
+                c.Texto("(JÁ PAGO)", recuo: 3);
         }
         c.Separador();
-        c.Colunado("Subtotal", Moeda.N(comanda.Subtotal));
-        if (comanda.TaxaServico > 0) c.Colunado("Taxa de serviço", Moeda.N(comanda.TaxaServico));
-        if (comanda.Desconto > 0) c.Colunado("Desconto", "-" + Moeda.N(comanda.Desconto));
-        c.Colunado("TOTAL", Moeda.F(comanda.Total), negrito: true, tam: Tamanho.Alto);
     }
 
-    public static Cupom PreConta(Comanda comanda, Configuracao cfg, string atendente, DateTime agora, int colunas)
+    private static void CabecalhoConta(Cupom c, Comanda comanda, Configuracao cfg, DateTime agora, string atendente)
+    {
+        c.Centro(cfg.NomeLoja, Tamanho.Alto, true);
+        Slogan(c, cfg.Slogan);
+        c.Vazia();
+        c.Texto(comanda.Identificacao, negrito: true);
+        c.Colunado($"Comanda #{comanda.Id}", Hora(agora));
+        c.Texto($"Atendente: {atendente}");
+        c.Separador();
+    }
+
+    private static void Totais(Cupom c, decimal subtotal, decimal taxa, decimal desconto, decimal total)
+    {
+        c.Colunado("Subtotal", Moeda.N(subtotal));
+        if (taxa > 0) c.Colunado("Taxa de serviço", Moeda.N(taxa));
+        if (desconto > 0) c.Colunado("Desconto", "-" + Moeda.N(desconto));
+        c.Colunado("TOTAL", Moeda.F(total), negrito: true, tam: Tamanho.Alto);
+    }
+
+    /// <summary>Quanto já foi pago em recebimentos parciais e o que sobra.</summary>
+    private static void JaPago(Cupom c, Comanda comanda, string rotuloRestante)
+    {
+        if (comanda.Parciais.Count == 0) return;
+        c.Separador();
+        foreach (var p in comanda.Parciais.OrderBy(p => p.Numero))
+            c.Colunado($"Pago parcial {p.Numero} ({p.RecebidoEm:HH:mm})", "-" + Moeda.N(p.Total));
+        c.Colunado(rotuloRestante, Moeda.F(comanda.Restante), negrito: true, tam: Tamanho.Alto);
+    }
+
+    private static void Pagamentos(Cupom c, IEnumerable<Pagamento> pagamentos, decimal troco)
+    {
+        var lista = pagamentos.ToList();
+        if (lista.Count == 0) return;
+        c.Separador();
+        c.Texto("PAGAMENTO", negrito: true);
+        foreach (var p in lista) c.Colunado(Rotulos.De(p.Forma), Moeda.N(p.ValorRecebido));
+        if (troco > 0) c.Colunado("TROCO", Moeda.F(troco), negrito: true, tam: Tamanho.Alto);
+    }
+
+    /// <summary>"DIVIDIDO EM 3: 2 x R$ 33,33 / 1 x R$ 33,34".</summary>
+    private static void Divisao(Cupom c, decimal valor, int? pessoas)
+    {
+        if (pessoas is not > 1) return;
+        var partes = TiuDri.Domain.Comum.Divisao.Dividir(valor, pessoas.Value);
+        if (partes.Count == 0) return;
+        c.Separador();
+        c.Centro($"DIVIDIDO POR {pessoas} PESSOAS", negrito: true);
+        if (partes.Count == 1)
+            c.Colunado("CADA UM", Moeda.F(partes[0].Valor), negrito: true, tam: Tamanho.Alto);
+        else
+            foreach (var p in partes)
+                c.Colunado($"{p.Pessoas} {(p.Pessoas == 1 ? "pessoa paga" : "pessoas pagam")}", Moeda.F(p.Valor), negrito: true);
+    }
+
+    public static Cupom PreConta(Comanda comanda, Configuracao cfg, string atendente, DateTime agora, int colunas, int? pessoas = null)
     {
         var c = new Cupom(colunas);
         c.Centro("CONFERÊNCIA DE CONTA", negrito: true);
-        Conta(c, comanda, cfg, agora, atendente);
+        Conta(c, comanda, cfg, agora, atendente, marcarPagos: true);
+        Totais(c, comanda.Subtotal, comanda.TaxaServico, comanda.Desconto, comanda.Total);
+        JaPago(c, comanda, "FALTA PAGAR");
+        Divisao(c, comanda.Restante, pessoas);
         c.Separador();
         c.Centro("NÃO É DOCUMENTO FISCAL");
         return c;
@@ -163,18 +213,34 @@ public static class Documentos
     {
         var c = new Cupom(colunas);
         if (reimpressao) c.Centro("*** 2ª VIA ***", negrito: true);
-        Conta(c, comanda, cfg, comanda.FechadaEm ?? agora, comanda.FechadaPor ?? "");
+        Conta(c, comanda, cfg, comanda.FechadaEm ?? agora, comanda.FechadaPor ?? "", marcarPagos: true);
+        Totais(c, comanda.Subtotal, comanda.TaxaServico, comanda.Desconto, comanda.Total);
+        JaPago(c, comanda, "PAGO NO FECHAMENTO");
+        Pagamentos(c, comanda.Pagamentos.Where(p => p.Parcial == null), comanda.Troco);
+        Rodape(c, cfg);
+        return c;
+    }
+
+    /// <summary>Comprovante de quem pagou só os seus itens. Mostra o que ainda falta na comanda.</summary>
+    public static Cupom ComprovanteParcial(Comanda comanda, RecebimentoParcial parcial, Configuracao cfg, int colunas)
+    {
+        var c = new Cupom(colunas);
+        c.Centro($"PAGAMENTO PARCIAL #{parcial.Numero}", negrito: true);
+        Conta(c, comanda, cfg, parcial.RecebidoEm, parcial.RecebidoPor, comanda.ItensAtivos.Where(i => i.Parcial == parcial.Numero));
+        Totais(c, parcial.Subtotal, parcial.TaxaServico, parcial.Desconto, parcial.Total);
+        Pagamentos(c, comanda.Pagamentos.Where(p => p.Parcial == parcial.Numero), parcial.Troco);
         c.Separador();
-        c.Texto("PAGAMENTO", negrito: true);
-        foreach (var p in comanda.Pagamentos)
-        {
-            c.Colunado(Rotulos.De(p.Forma), Moeda.N(p.ValorRecebido));
-        }
-        if (comanda.Troco > 0) c.Colunado("TROCO", Moeda.F(comanda.Troco), negrito: true, tam: Tamanho.Alto);
+        if (comanda.Status == StatusComanda.Fechada) c.Centro("CONTA QUITADA", negrito: true);
+        else c.Colunado("Ainda em aberto na comanda", Moeda.N(comanda.SubtotalEmAberto));
+        Rodape(c, cfg);
+        return c;
+    }
+
+    private static void Rodape(Cupom c, Configuracao cfg)
+    {
         c.Separador();
         if (!string.IsNullOrWhiteSpace(cfg.MensagemRodape)) c.Centro(cfg.MensagemRodape!);
         c.Centro("NÃO É DOCUMENTO FISCAL");
-        return c;
     }
 
     /// <summary>Slogan da casa logo abaixo do nome, como no logo: "· IRMÃO BEM TI VI ·".</summary>

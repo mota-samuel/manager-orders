@@ -301,3 +301,20 @@ button.tabela-linha:hover { background: var(--fundo); }
 .segmento.ativo { border-color: var(--vermelho); background: #fff7f6; color: var(--vermelho); }
 .det.entrega { color: var(--sutil); font-weight: 700; }
 .det.entrega.agora { color: var(--vermelho); }
+
+/* Fechamento: por itens e divisão por pessoas */
+.etiqueta.pago { background: #e3f3e7; color: var(--verde); margin-left: .4rem; }
+.resumo-itens .etiqueta { margin-left: .4rem; }
+.item-pago { color: var(--sutil, #8a7a6a); }
+.item.pago { opacity: .75; }
+.check.selecionavel { justify-content: flex-start; border-bottom: 1px dashed var(--borda); }
+.check.selecionavel > span:nth-child(2) { flex: 1; }
+.check.selecionavel .valor { font-weight: 700; }
+.divisao { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); padding: .6rem .9rem; margin-top: .75rem; display: grid; gap: .5rem; }
+.divisao .linha { align-items: center; }
+.divisao .stepper { margin: 0; gap: .6rem; }
+.divisao .stepper .btn { width: 44px; height: 44px; font-size: 1.3rem; }
+.divisao .qtd { font-size: 1.5rem; }
+.partes { display: flex; flex-wrap: wrap; gap: .5rem; }
+.btn.parte { flex: 1 1 auto; border-color: var(--amarelo); background: #fff8dc; }
+.btn.parte strong { color: var(--vermelho); font-size: 1.15rem; }

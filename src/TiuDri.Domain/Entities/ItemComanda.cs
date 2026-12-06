@@ -39,6 +39,9 @@ public class ItemComanda : Entidade
     public DateTime? EnviadoEm { get; private set; }
     public DateTime? CanceladoEm { get; private set; }
     public string? CanceladoPor { get; private set; }
+    /// <summary>Número do recebimento parcial que pagou este item; nulo = ainda em aberto.</summary>
+    public int? Parcial { get; private set; }
+    public bool Pago => Parcial != null;
 
     public decimal ValorAdicionais => Adicionais.Sum(a => a.Preco);
     /// <summary>Preço de uma unidade: produto + adicionais + ajuste da troca.</summary>
@@ -110,6 +113,8 @@ public class ItemComanda : Entidade
         EnviadoEm = agora;
     }
 
+    internal void MarcarPago(int parcial) => Parcial = parcial;
+
     internal void Cancelar(string por, DateTime agora)
     {
         Status = StatusItem.Cancelado;
@@ -125,7 +130,7 @@ public class ItemComanda : Entidade
         SemIngredientes = [.. SemIngredientes],
         Adicionais = Adicionais.Select(a => new ItemAdicional(a.Nome, a.Preco)).ToList(),
         AjusteTroca = AjusteTroca, Bebida = Bebida, EntregarAgora = EntregarAgora,
-        Status = Status, LancadoEm = LancadoEm, LancadoPor = LancadoPor, EnviadoEm = EnviadoEm,
+        Status = Status, LancadoEm = LancadoEm, LancadoPor = LancadoPor, EnviadoEm = EnviadoEm, Parcial = Parcial,
     };
 
     internal bool DiferenteDe(ItemComanda outro) =>

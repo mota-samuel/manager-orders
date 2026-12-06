@@ -52,7 +52,9 @@ async function desenhar(c) {
     h('div', { class: 'totais' },
       c.taxaServico > 0 ? h('div', { class: 'linha' }, h('span', {}, 'Taxa de serviço'), h('span', {}, moeda(c.taxaServico))) : null,
       c.desconto > 0 ? h('div', { class: 'linha' }, h('span', {}, 'Desconto'), h('span', {}, '-' + moeda(c.desconto))) : null,
-      h('div', { class: 'linha total' }, h('span', {}, 'Total'), h('span', {}, moeda(c.total)))),
+      h('div', { class: 'linha total' }, h('span', {}, 'Total'), h('span', {}, moeda(c.total))),
+      c.jaRecebido > 0 ? h('div', { class: 'linha' }, h('span', {}, `Já pago (${c.parciais.length} parcial${c.parciais.length > 1 ? 'is' : ''})`), h('span', {}, '-' + moeda(c.jaRecebido))) : null,
+      c.jaRecebido > 0 && aberta ? h('div', { class: 'linha falta' }, h('span', {}, 'Falta pagar'), h('span', {}, moeda(c.restante))) : null),
 
     aberta ? h('div', { class: 'barra-acoes' },
       h('button', { class: 'btn primario grande', onclick: () => escolherProduto(c) }, '+ Adicionar item'),
@@ -63,8 +65,8 @@ async function desenhar(c) {
       h('div', { class: 'acoes-secundarias' },
         h('button', { class: 'btn', onclick: e => imprimir(e.currentTarget, 'preconta') }, 'Pré-conta'),
         h('button', { class: 'btn', onclick: e => imprimir(e.currentTarget, 'reimprimir') }, 'Reimprimir pedido'),
-        h('button', { class: 'btn sucesso', onclick: () => irFechar(pendentes) }, '💰 Fechar conta'),
-        h('button', { class: 'btn perigo-leve', onclick: () => cancelarComanda(c) }, 'Cancelar comanda')))
+        h('button', { class: 'btn sucesso', onclick: () => irFechar(pendentes, c) }, '💰 Fechar conta'),
+        c.parciais.length ? null : h('button', { class: 'btn perigo-leve', onclick: () => cancelarComanda(c) }, 'Cancelar comanda')))
     : h('div', { class: 'barra-acoes' },
       c.status === 'Fechada'
         ? h('button', { class: 'btn', onclick: e => imprimir(e.currentTarget, 'comprovante') }, '🖨 Reimprimir comprovante')
@@ -85,17 +87,19 @@ function detalhesItem(i) {
 
 function linhaItem(c, i, aberta) {
   const cancelado = i.status === 'Cancelado';
-  return h('div', { class: `item ${i.status.toLowerCase()}` },
+  const pago = i.parcial != null;
+  return h('div', { class: `item ${i.status.toLowerCase()}${pago ? ' pago' : ''}` },
     h('div', { class: 'item-principal' },
       h('div', {},
         h('div', { class: 'item-nome' }, `${i.quantidade}x ${i.nomeProduto}`),
         detalhesItem(i),
         h('div', { class: 'det sutil' },
           h('span', { class: `etiqueta ${i.status.toLowerCase()}` }, STATUS_ITEM[i.status]),
+          pago ? h('span', { class: 'etiqueta pago' }, `✓ Pago (parcial ${i.parcial})`) : null,
           ` ${hora(i.lancadoEm)} · ${i.lancadoPor}`,
           cancelado && i.canceladoPor ? ` · cancelado por ${i.canceladoPor}` : '')),
       h('div', { class: 'item-valor' }, moeda(i.total))),
-    aberta && !cancelado ? h('div', { class: 'item-acoes' },
+    aberta && !cancelado && !pago ? h('div', { class: 'item-acoes' },
       h('button', { class: 'btn pequeno', onclick: () => editarItem(c, i) }, 'Editar'),
       h('button', { class: 'btn pequeno perigo-leve', onclick: () => removerItem(i) },
         i.status === 'Pendente' ? 'Remover' : 'Cancelar')) : null);
@@ -334,8 +338,9 @@ async function imprimir(botao, acao) {
   if (r) avisarImpressao(r.impressao);
 }
 
-function irFechar(pendentes) {
-  if (pendentes) {
+function irFechar(pendentes, c) {
+  // Com itens não enviados ainda dá para receber "por itens" os que já estão na cozinha.
+  if (pendentes && !c.itens.some(i => i.status === 'Enviado' && i.parcial == null)) {
     toast('Envie para a cozinha (ou remova) os itens não enviados antes de fechar.', 'aviso', 5000);
     return;
   }

@@ -53,6 +53,7 @@ public static class DependencyInjectionExtension
         services.AddScoped<TiuDri.Application.UseCases.Comandas.ReimprimirPedido.IReimprimirPedidoUseCase, TiuDri.Application.UseCases.Comandas.ReimprimirPedido.ReimprimirPedidoUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Comandas.ImprimirPreConta.IImprimirPreContaUseCase, TiuDri.Application.UseCases.Comandas.ImprimirPreConta.ImprimirPreContaUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Comandas.FecharComanda.IFecharComandaUseCase, TiuDri.Application.UseCases.Comandas.FecharComanda.FecharComandaUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Comandas.ReceberItens.IReceberItensUseCase, TiuDri.Application.UseCases.Comandas.ReceberItens.ReceberItensUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Comandas.ReimprimirComprovante.IReimprimirComprovanteUseCase, TiuDri.Application.UseCases.Comandas.ReimprimirComprovante.ReimprimirComprovanteUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Comandas.CancelarComanda.ICancelarComandaUseCase, TiuDri.Application.UseCases.Comandas.CancelarComanda.CancelarComandaUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Configuracoes.ObterConfiguracao.IObterConfiguracaoUseCase, TiuDri.Application.UseCases.Configuracoes.ObterConfiguracao.ObterConfiguracaoUseCase>();

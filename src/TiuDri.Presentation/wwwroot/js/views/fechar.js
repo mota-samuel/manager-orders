@@ -8,53 +8,134 @@ const FORMAS = [
 ];
 const rotuloForma = id => FORMAS.find(f => f.id === id)?.rotulo ?? id;
 const centavos = v => Math.round(v * 100);
+const MAX_PESSOAS = 50;
+
+/** 100,00 / 3 → [{pessoas: 2, valor: 33.33}, {pessoas: 1, valor: 33.34}] (mesma regra do cupom). */
+export function dividir(total, pessoas) {
+  const c = centavos(total);
+  if (pessoas < 1 || c <= 0) return [];
+  const base = Math.floor(c / pessoas);
+  const sobra = c - base * pessoas;
+  return [
+    pessoas - sobra > 0 ? { pessoas: pessoas - sobra, valor: base / 100 } : null,
+    sobra > 0 ? { pessoas: sobra, valor: (base + 1) / 100 } : null,
+  ].filter(Boolean);
+}
 
 export async function render(app, id) {
   const [c, painel] = await Promise.all([tentar(() => api.get(`/comandas/${id}`)), tentar(() => api.get('/painel'))]);
   if (!c || !painel) return;
   if (c.status !== 'Aberta') { location.hash = `#/comanda/${id}`; return; }
 
+  const ativos = c.itens.filter(i => i.status !== 'Cancelado');
+  const emAberto = ativos.filter(i => i.parcial == null);
+  const pendentes = emAberto.filter(i => i.status === 'Pendente').length;
+
+  // 'conta' = fecha tudo o que falta; 'itens' = recebe só os itens marcados (cada um paga o seu).
+  let modo = pendentes ? 'itens' : 'conta';
+  let pessoas = 1;
+  const selecionados = new Set();
   const pagamentos = [];
   const pct = painel.taxaServicoPercentual;
+
   const chkTaxa = h('input', { type: 'checkbox' });
   const desconto = h('input', { type: 'text', inputmode: 'decimal', placeholder: '0,00' });
   const valor = h('input', { type: 'text', inputmode: 'decimal', class: 'valor-grande' });
+  const blocoItens = h('div', { class: 'resumo-itens' });
   const resumo = h('div', { class: 'totais' });
+  const blocoDivisao = h('div', { class: 'divisao' });
   const lista = h('div', { class: 'lista-pagamentos' });
-  const confirmar = h('button', { class: 'btn sucesso grande', onclick: () => fechar() }, 'Confirmar fechamento');
+  const confirmar = h('button', { class: 'btn sucesso grande', onclick: () => concluir() });
+  const botoesModo = {
+    conta: h('button', { class: 'segmento', onclick: () => trocarModo('conta') }, 'Conta inteira'),
+    itens: h('button', { class: 'segmento', onclick: () => trocarModo('itens') }, 'Por itens'),
+  };
+
+  const base = () => modo === 'conta'
+    ? c.subtotalEmAberto
+    : emAberto.filter(i => selecionados.has(i.id)).reduce((s, i) => s + i.total, 0);
 
   const calcular = () => {
-    const taxa = chkTaxa.checked ? Math.round(c.subtotal * pct) / 100 : 0;
+    const subtotal = base();
+    const taxa = chkTaxa.checked ? Math.round(subtotal * pct) / 100 : 0;
     const desc = lerValor(desconto.value);
-    const total = c.subtotal + taxa - (Number.isNaN(desc) ? 0 : desc);
+    const total = subtotal + taxa - (Number.isNaN(desc) ? 0 : desc);
     const pago = pagamentos.reduce((s, p) => s + p.valor, 0);
     const semTroco = pagamentos.filter(p => p.forma !== 'Dinheiro').reduce((s, p) => s + p.valor, 0);
     const falta = Math.max(0, total - pago);
     const troco = Math.max(0, pago - total);
     let erro = null;
-    if (Number.isNaN(desc) || desc < 0) erro = 'Desconto inválido.';
+    if (modo === 'conta' && pendentes) erro = `Há ${pendentes} item(ns) não enviado(s) para a cozinha. Envie ou remova antes de fechar a conta inteira.`;
+    else if (modo === 'itens' && selecionados.size === 0) erro = 'Marque os itens que esta pessoa vai pagar.';
+    else if (Number.isNaN(desc) || desc < 0) erro = 'Desconto inválido.';
     else if (total < 0) erro = 'O desconto é maior que a conta.';
     else if (centavos(semTroco) > centavos(total)) erro = 'Pix/cartão passam do total. Só dinheiro pode gerar troco.';
-    return { taxa, desc: Number.isNaN(desc) ? 0 : desc, total, pago, falta, troco, erro };
+    return { subtotal, taxa, desc: Number.isNaN(desc) ? 0 : desc, total, pago, falta, troco, erro };
+  };
+
+  const desenharItens = () => encher(blocoItens, ativos.map(i => {
+    const pago = i.parcial != null;
+    const marcavel = modo === 'itens' && !pago && i.status !== 'Pendente';
+    const texto = h('span', {}, `${i.quantidade}x ${i.nomeProduto}`,
+      pago ? h('span', { class: 'etiqueta pago' }, `✓ pago (parcial ${i.parcial})`) : null,
+      !pago && i.status === 'Pendente' ? h('span', { class: 'etiqueta pendente' }, 'não enviado') : null);
+    if (!marcavel) return h('div', { class: 'linha' + (pago ? ' item-pago' : '') }, texto, h('span', {}, moeda(i.total)));
+    const chk = h('input', { type: 'checkbox', checked: selecionados.has(i.id) });
+    chk.addEventListener('change', () => { chk.checked ? selecionados.add(i.id) : selecionados.delete(i.id); atualizar(); });
+    return h('label', { class: 'check linha selecionavel' }, chk, texto, h('span', { class: 'valor' }, moeda(i.total)));
+  }));
+
+  const desenharDivisao = total => {
+    const partes = dividir(total, pessoas);
+    const usar = v => { valor.value = valorParaCampo(v); valor.focus(); };
+    encher(blocoDivisao,
+      h('div', { class: 'linha' },
+        h('strong', {}, 'Dividir por pessoas'),
+        h('div', { class: 'stepper' },
+          h('button', { class: 'btn', 'aria-label': 'Menos pessoas', onclick: () => { if (pessoas > 1) { pessoas--; atualizar(false); } } }, '−'),
+          h('span', { class: 'qtd' }, String(pessoas)),
+          h('button', { class: 'btn', 'aria-label': 'Mais pessoas', onclick: () => { if (pessoas < MAX_PESSOAS) { pessoas++; atualizar(false); } } }, '+'))),
+      pessoas > 1 && partes.length
+        ? h('div', { class: 'partes' }, partes.map(p => h('button', {
+            class: 'btn parte', title: 'Usar este valor no pagamento', onclick: () => usar(p.valor),
+          }, partes.length === 1 ? 'Cada um paga ' : `${p.pessoas} ${p.pessoas === 1 ? 'paga' : 'pagam'} `, h('strong', {}, moeda(p.valor)))))
+        : h('small', { class: 'sutil' }, 'Toque em + para ver quanto cada um paga.'),
+      pessoas > 1 && partes.length
+        ? h('button', { class: 'btn', onclick: e => imprimirDivisao(e.currentTarget) }, `🖨 Conferência dividida por ${pessoas}`)
+        : null);
   };
 
   const atualizar = (preencherValor = true) => {
     const k = calcular();
-    encher(resumo, 
-      h('div', { class: 'linha' }, h('span', {}, 'Subtotal'), h('span', {}, moeda(c.subtotal))),
+    Object.entries(botoesModo).forEach(([m, b]) => b.classList.toggle('ativo', m === modo));
+    desenharItens();
+    encher(resumo,
+      c.jaRecebido > 0 ? h('div', { class: 'linha sutil' }, h('span', {}, `Já pago (${c.parciais.length} parcial${c.parciais.length > 1 ? 'is' : ''})`), h('span', {}, moeda(c.jaRecebido))) : null,
+      h('div', { class: 'linha' }, h('span', {}, modo === 'itens' ? 'Itens marcados' : (c.jaRecebido > 0 ? 'Em aberto' : 'Subtotal')), h('span', {}, moeda(k.subtotal))),
       k.taxa ? h('div', { class: 'linha' }, h('span', {}, `Taxa de serviço (${pct}%)`), h('span', {}, moeda(k.taxa))) : null,
       k.desc ? h('div', { class: 'linha' }, h('span', {}, 'Desconto'), h('span', {}, '-' + moeda(k.desc))) : null,
-      h('div', { class: 'linha total' }, h('span', {}, 'Total'), h('span', {}, moeda(k.total))),
+      h('div', { class: 'linha total' }, h('span', {}, modo === 'itens' ? 'A receber' : 'Total'), h('span', {}, moeda(k.total))),
       pagamentos.length ? h('div', { class: 'linha' }, h('span', {}, 'Recebido'), h('span', {}, moeda(k.pago))) : null,
-      k.falta > 0 ? h('div', { class: 'linha falta' }, h('span', {}, 'Falta'), h('span', {}, moeda(k.falta))) : null,
+      k.falta > 0 && pagamentos.length ? h('div', { class: 'linha falta' }, h('span', {}, 'Falta'), h('span', {}, moeda(k.falta))) : null,
       k.troco > 0 ? h('div', { class: 'linha troco' }, h('span', {}, 'TROCO'), h('span', {}, moeda(k.troco))) : null,
       k.erro ? h('p', { class: 'aviso' }, k.erro) : null);
+    desenharDivisao(k.total);
     encher(lista, ...pagamentos.map((p, idx) => h('div', { class: 'pagamento' },
       h('span', {}, rotuloForma(p.forma)),
       h('strong', {}, moeda(p.valor)),
       h('button', { class: 'btn-icone', 'aria-label': 'Remover', onclick: () => { pagamentos.splice(idx, 1); atualizar(); } }, '✕'))));
     if (preencherValor) valor.value = k.falta > 0 ? valorParaCampo(k.falta) : '';
+    confirmar.textContent = modo === 'itens'
+      ? (selecionados.size === emAberto.length ? 'Receber e fechar a conta' : 'Receber itens marcados')
+      : 'Confirmar fechamento';
     confirmar.disabled = !!k.erro || centavos(k.falta) > 0;
+  };
+
+  const trocarModo = m => {
+    if (modo === m) return;
+    modo = m;
+    pagamentos.length = 0;
+    atualizar();
   };
 
   const adicionar = forma => {
@@ -64,31 +145,51 @@ export async function render(app, id) {
     atualizar();
   };
 
-  const fechar = () => ocupado(confirmar, async () => {
+  const imprimirDivisao = botao => ocupado(botao, async () => {
+    const r = await tentar(() => api.post(`/comandas/${c.id}/preconta?pessoas=${pessoas}`));
+    if (r) avisarImpressao(r.impressao);
+  });
+
+  const concluir = () => ocupado(confirmar, async () => {
     const k = calcular();
-    const r = await tentar(() => api.post(`/comandas/${c.id}/fechar`, {
-      desconto: k.desc, taxaServico: k.taxa, pagamentos,
-    }));
+    const corpo = { desconto: k.desc, taxaServico: k.taxa, pagamentos };
+    if (modo === 'conta') {
+      const r = await tentar(() => api.post(`/comandas/${c.id}/fechar`, corpo));
+      if (!r) return;
+      avisarImpressao(r.impressao);
+      toast(r.comanda.troco > 0 ? `Conta fechada. TROCO: ${moeda(r.comanda.troco)}` : 'Conta fechada.', 'ok', 8000);
+      location.hash = '#/';
+      return;
+    }
+    const r = await tentar(() => api.post(`/comandas/${c.id}/receber-itens`, { ...corpo, itemIds: [...selecionados] }));
     if (!r) return;
     avisarImpressao(r.impressao);
-    toast(r.comanda.troco > 0 ? `Conta fechada. TROCO: ${moeda(r.comanda.troco)}` : 'Conta fechada.', 'ok', 8000);
-    location.hash = '#/';
+    const troco = r.recebimento.troco > 0 ? ` TROCO: ${moeda(r.recebimento.troco)}` : '';
+    if (r.comanda.status === 'Fechada') {
+      toast(`Último pagamento recebido: conta fechada.${troco}`, 'ok', 8000);
+      location.hash = '#/';
+    } else {
+      toast(`Pagamento parcial recebido. Falta ${moeda(r.comanda.restante)}.${troco}`, 'ok', 8000);
+      render(app, id);
+    }
   });
 
   chkTaxa.addEventListener('change', () => atualizar());
   desconto.addEventListener('input', () => atualizar());
 
-  encher(app, 
+  encher(app,
     h('div', { class: 'cabecalho' }, h('a', { href: `#/comanda/${c.id}`, class: 'voltar' }, '← Voltar à comanda')),
     h('h1', {}, `Fechar conta · ${c.identificacao}`),
     h('div', { class: 'fechamento' },
       h('section', { class: 'painel-bloco' },
         h('h2', {}, 'Conta'),
-        h('div', { class: 'resumo-itens' }, c.itens.filter(i => i.status !== 'Cancelado').map(i =>
-          h('div', { class: 'linha' }, h('span', {}, `${i.quantidade}x ${i.nomeProduto}`), h('span', {}, moeda(i.total))))),
+        h('div', { class: 'segmentos' }, botoesModo.conta, botoesModo.itens),
+        h('small', { class: 'sutil' }, 'Por itens: marque o que uma pessoa consumiu e receba só isso. A comanda continua aberta para o resto.'),
+        blocoItens,
         pct > 0 ? h('label', { class: 'check' }, chkTaxa, `Cobrar taxa de serviço (${pct}%)`) : null,
         campo('Desconto (R$)', desconto),
-        resumo),
+        resumo,
+        blocoDivisao),
       h('section', { class: 'painel-bloco' },
         h('h2', {}, 'Pagamento'),
         campo('Valor recebido', valor, 'Digite o valor e toque na forma de pagamento. Pode combinar várias.'),

@@ -25,6 +25,8 @@ do computador (ex.: `http://192.168.0.10:5000`). Não precisa de internet.
 | **Pedidos** | Mesas (livre/ocupada com o total) e pedidos de balcão abertos. Atualiza sozinha quando outro aparelho lança algo. |
 | **Comanda** | Adicionar itens (tirar ingredientes, incluir adicionais pagos, observação), **enviar para a cozinha** (imprime só os itens novos), editar, cancelar, pré-conta, reimprimir. |
 | **Fechar conta** | Desconto, taxa de serviço opcional, **pagamento misto** (dinheiro + Pix + cartão) e **cálculo de troco**. Imprime o comprovante. |
+| **Cada um paga o seu** | Na tela de fechar, modo **Por itens**: marque o que uma pessoa consumiu e receba só isso (com taxa/desconto próprios). Sai um **comprovante parcial**, os itens ficam "✓ Pago" e a comanda continua aberta com o que **falta pagar**. Quando o último item é pago, a conta fecha sozinha. |
+| **Dividir por pessoas** | Botões − / + mostram quanto cada um paga, sem perder centavo (R$ 100,00 / 3 = 2 × 33,33 + 1 × 33,34). Tocar no valor joga ele no campo de pagamento; dá para imprimir a **conferência dividida**. |
 | **Histórico** | Contas fechadas/canceladas por dia, total vendido e total por forma de pagamento. 2ª via do comprovante. |
 | **Cardápio** | Categorias, produtos, preços, ingredientes (retiráveis) e adicionais (pagos). |
 | **Config.** | Nome no cupom, quantidade de mesas, taxa de serviço, impressoras, **qual impressora imprime cada documento** e aparelhos/pessoas. |
@@ -34,7 +36,8 @@ do computador (ex.: `http://192.168.0.10:5000`). Não precisa de internet.
 - **Pedido aos poucos:** cada "Enviar para cozinha" imprime só o que ainda não foi enviado.
 - **Item já na cozinha:** editar imprime um aviso de **ALTERAÇÃO** (antes/agora), e cancelar imprime **CANCELADO**.
 - **Item não enviado:** pode ser editado/removido sem imprimir nada.
-- Não dá para fechar a conta com itens não enviados para a cozinha.
+- Não dá para fechar a conta com itens não enviados para a cozinha (mas dá para receber, por itens, os que já foram).
+- Item já pago não pode ser editado nem cancelado, e comanda com pagamento parcial não pode ser cancelada.
 - **Bebidas agora ou junto com o lanche:** ao lançar uma bebida (categoria marcada como "de bebidas"),
   o atendente escolhe **Agora** ou **Junto com o lanche**. No envio, as de "agora" saem num cupom próprio
   ("BEBIDAS - ENTREGAR AGORA", com mesa e cliente); as outras saem no fim do cupom da cozinha, na seção

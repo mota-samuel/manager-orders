@@ -59,12 +59,12 @@ public class ImpressorDeComanda(
             Documentos.Cancelamento(comanda, itens, Atendente, relogio.Agora, colunas, motivo));
     }
 
-    public async Task<ResponseImpressaoJson> PreConta(Comanda comanda)
+    public async Task<ResponseImpressaoJson> PreConta(Comanda comanda, int? pessoas = null)
     {
         var colunas = await impressao.ColunasPara(TipoDocumento.PreConta);
         var cfg = await configuracoes.Obter();
         return await impressao.Imprimir(TipoDocumento.PreConta,
-            Documentos.PreConta(comanda, cfg, Atendente, relogio.Agora, colunas));
+            Documentos.PreConta(comanda, cfg, Atendente, relogio.Agora, colunas, pessoas));
     }
 
     public async Task<ResponseImpressaoJson> Comprovante(Comanda comanda, bool reimpressao = false)
@@ -73,5 +73,13 @@ public class ImpressorDeComanda(
         var cfg = await configuracoes.Obter();
         return await impressao.Imprimir(TipoDocumento.ComprovanteFechamento,
             Documentos.Comprovante(comanda, cfg, relogio.Agora, colunas, reimpressao));
+    }
+
+    public async Task<ResponseImpressaoJson> ComprovanteParcial(Comanda comanda, RecebimentoParcial parcial)
+    {
+        var colunas = await impressao.ColunasPara(TipoDocumento.ComprovanteFechamento);
+        var cfg = await configuracoes.Obter();
+        return await impressao.Imprimir(TipoDocumento.ComprovanteFechamento,
+            Documentos.ComprovanteParcial(comanda, parcial, cfg, colunas));
     }
 }

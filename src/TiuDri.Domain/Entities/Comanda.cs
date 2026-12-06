@@ -18,6 +18,7 @@ public class Comanda : Entidade
 {
     private readonly List<ItemComanda> _itens = [];
     private readonly List<Pagamento> _pagamentos = [];
+    private readonly List<RecebimentoParcial> _parciais = [];
 
     public TipoComanda Tipo { get; private set; }
     public int? Mesa { get; private set; }
@@ -39,12 +40,20 @@ public class Comanda : Entidade
 
     public IReadOnlyCollection<ItemComanda> Itens => _itens;
     public IReadOnlyCollection<Pagamento> Pagamentos => _pagamentos;
+    public IReadOnlyCollection<RecebimentoParcial> Parciais => _parciais;
 
     public IEnumerable<ItemComanda> ItensAtivos => _itens.Where(i => i.Status != StatusItem.Cancelado);
     public IEnumerable<ItemComanda> ItensPendentes => _itens.Where(i => i.Status == StatusItem.Pendente).OrderBy(i => i.Id);
     public IEnumerable<ItemComanda> ItensEnviados => _itens.Where(i => i.Status == StatusItem.Enviado).OrderBy(i => i.Id);
     public decimal Subtotal => ItensAtivos.Sum(i => i.Total);
+    /// <summary>Taxa e desconto acumulam: os dos recebimentos parciais mais os do fechamento.</summary>
     public decimal Total => Subtotal + TaxaServico - Desconto;
+    /// <summary>Itens ainda não pagos (inclui os pendentes de envio).</summary>
+    public IEnumerable<ItemComanda> ItensEmAberto => ItensAtivos.Where(i => !i.Pago);
+    public decimal SubtotalEmAberto => ItensEmAberto.Sum(i => i.Total);
+    public decimal JaRecebido => _parciais.Sum(p => p.Total);
+    /// <summary>O que falta pagar (antes da taxa/desconto do fechamento).</summary>
+    public decimal Restante => Total - JaRecebido;
     public string Identificacao =>
         (Tipo == TipoComanda.Mesa ? $"Mesa {Mesa}" : "Balcão")
         + (string.IsNullOrWhiteSpace(Cliente) ? "" : $" - {Cliente}");
@@ -86,6 +95,7 @@ public class Comanda : Entidade
         GarantirAberta();
         var item = BuscarItem(itemId);
         if (item.Status == StatusItem.Cancelado) throw new RegraDeNegocioException(MensagensDeErro.ITEM_CANCELADO);
+        if (item.Pago) throw new RegraDeNegocioException(MensagensDeErro.ITEM_JA_PAGO);
 
         var antes = item.Copiar();
         item.AplicarOpcoes(produto, opcoes);
@@ -97,6 +107,7 @@ public class Comanda : Entidade
     {
         GarantirAberta();
         var item = BuscarItem(itemId);
+        if (item.Pago) throw new RegraDeNegocioException(MensagensDeErro.ITEM_JA_PAGO);
         switch (item.Status)
         {
             case StatusItem.Pendente:
@@ -120,23 +131,68 @@ public class Comanda : Entidade
         return pendentes;
     }
 
+    /// <summary>
+    /// Fecha a conta cobrando o que ainda está em aberto. Taxa e desconto informados valem para esse restante
+    /// (os dos recebimentos parciais já foram cobrados).
+    /// </summary>
     public void Fechar(decimal desconto, decimal taxaServico, IEnumerable<PagamentoInformado> pagamentos, string por, DateTime agora)
     {
         GarantirAberta();
         if (ItensPendentes.Any()) throw new RegraDeNegocioException(MensagensDeErro.ITENS_NAO_ENVIADOS);
-        if (desconto < 0 || taxaServico < 0) throw new RegraDeNegocioException(MensagensDeErro.DESCONTO_OU_TAXA_NEGATIVOS);
+        var (desc, taxa) = ValidarAjustes(desconto, taxaServico);
 
-        Desconto = Math.Round(desconto, 2);
-        TaxaServico = Math.Round(taxaServico, 2);
-        var resultado = CalculadoraFechamento.Calcular(Total, pagamentos);
-        if (!resultado.Ok)
-        {
-            Desconto = TaxaServico = 0;
-            throw new RegraDeNegocioException(resultado.Erro!);
-        }
+        var resultado = CalculadoraFechamento.Calcular(SubtotalEmAberto + taxa - desc, pagamentos);
+        if (!resultado.Ok) throw new RegraDeNegocioException(resultado.Erro!);
 
+        Desconto += desc;
+        TaxaServico += taxa;
         _pagamentos.AddRange(resultado.Pagamentos);
-        Troco = resultado.Troco;
+        Concluir(resultado.Troco, por, agora);
+    }
+
+    /// <summary>
+    /// Recebe só os itens escolhidos (ex.: cada um paga o seu). A comanda segue aberta para o resto;
+    /// se não sobrar nada em aberto, ela fecha sozinha.
+    /// </summary>
+    public RecebimentoParcial ReceberItens(IEnumerable<int> itemIds, decimal desconto, decimal taxaServico,
+        IEnumerable<PagamentoInformado> pagamentos, string por, DateTime agora)
+    {
+        GarantirAberta();
+        var itens = itemIds.Distinct().Select(BuscarItem).ToList();
+        if (itens.Count == 0) throw new RegraDeNegocioException(MensagensDeErro.NENHUM_ITEM_SELECIONADO);
+        foreach (var i in itens)
+        {
+            if (i.Status == StatusItem.Cancelado) throw new RegraDeNegocioException(MensagensDeErro.ITEM_CANCELADO);
+            if (i.Pago) throw new RegraDeNegocioException(MensagensDeErro.ITEM_JA_PAGO);
+            if (i.Status == StatusItem.Pendente) throw new RegraDeNegocioException(MensagensDeErro.ITEM_SELECIONADO_NAO_ENVIADO);
+        }
+        var (desc, taxa) = ValidarAjustes(desconto, taxaServico);
+        var subtotal = itens.Sum(i => i.Total);
+
+        var resultado = CalculadoraFechamento.Calcular(subtotal + taxa - desc, pagamentos);
+        if (!resultado.Ok) throw new RegraDeNegocioException(resultado.Erro!);
+
+        var parcial = new RecebimentoParcial(_parciais.Count + 1, subtotal, taxa, desc, resultado.Troco, por, agora);
+        _parciais.Add(parcial);
+        itens.ForEach(i => i.MarcarPago(parcial.Numero));
+        foreach (var p in resultado.Pagamentos) p.MarcarParcial(parcial.Numero);
+        _pagamentos.AddRange(resultado.Pagamentos);
+        Desconto += desc;
+        TaxaServico += taxa;
+
+        if (!ItensEmAberto.Any()) Concluir(resultado.Troco, por, agora);
+        return parcial;
+    }
+
+    private static (decimal Desconto, decimal Taxa) ValidarAjustes(decimal desconto, decimal taxaServico)
+    {
+        if (desconto < 0 || taxaServico < 0) throw new RegraDeNegocioException(MensagensDeErro.DESCONTO_OU_TAXA_NEGATIVOS);
+        return (Math.Round(desconto, 2), Math.Round(taxaServico, 2));
+    }
+
+    private void Concluir(decimal troco, string por, DateTime agora)
+    {
+        Troco = troco;
         Status = StatusComanda.Fechada;
         FechadaEm = agora;
         FechadaPor = por;
@@ -146,6 +202,7 @@ public class Comanda : Entidade
     public IReadOnlyList<ItemComanda> Cancelar(string? motivo, string por, DateTime agora)
     {
         GarantirAberta();
+        if (_parciais.Count > 0) throw new RegraDeNegocioException(MensagensDeErro.COMANDA_COM_RECEBIMENTO_PARCIAL);
         var naCozinha = ItensEnviados.ToList();
         foreach (var i in ItensAtivos.ToList()) i.Cancelar(por, agora);
         Status = StatusComanda.Cancelada;

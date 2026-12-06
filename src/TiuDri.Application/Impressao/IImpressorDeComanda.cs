@@ -9,6 +9,7 @@ public interface IImpressorDeComanda
     Task<ResponseImpressaoJson> Pedido(Comanda comanda, IEnumerable<ItemComanda> itens, bool reimpressao = false);
     Task<ResponseImpressaoJson> Alteracao(Comanda comanda, ItemComanda antes, ItemComanda depois);
     Task<ResponseImpressaoJson> Cancelamento(Comanda comanda, IEnumerable<ItemComanda> itens, string? motivo = null);
-    Task<ResponseImpressaoJson> PreConta(Comanda comanda);
+    Task<ResponseImpressaoJson> PreConta(Comanda comanda, int? pessoas = null);
+    Task<ResponseImpressaoJson> ComprovanteParcial(Comanda comanda, RecebimentoParcial parcial);
     Task<ResponseImpressaoJson> Comprovante(Comanda comanda, bool reimpressao = false);
 }

@@ -50,6 +50,11 @@ public static class MensagensDeErro
     public const string FORMA_PAGAMENTO_INVALIDA = "Forma de pagamento inválida.";
     public const string SEM_TROCO_EXCEDE_TOTAL = "Pix/cartão somam {0}, mais que o total de {1}. Só dinheiro pode gerar troco.";
     public const string FALTA_RECEBER = "Falta receber {0}.";
+    public const string NENHUM_ITEM_SELECIONADO = "Selecione os itens que serão pagos.";
+    public const string ITEM_JA_PAGO = "Este item já foi pago.";
+    public const string ITEM_SELECIONADO_NAO_ENVIADO = "Só dá para receber itens que já foram enviados para a cozinha.";
+    public const string COMANDA_COM_RECEBIMENTO_PARCIAL = "Esta comanda já tem pagamento parcial e não pode ser cancelada. Remova os itens em aberto e feche a conta.";
+    public const string PESSOAS_INVALIDAS = "Divida entre 1 e 50 pessoas.";
 
     // Configurações
     public const string QUANTIDADE_MESAS_INVALIDA = "Quantidade de mesas deve ser entre 0 e 200.";

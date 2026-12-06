@@ -7,7 +7,7 @@ namespace TiuDri.Infrastructure.DataAccess.Repositories;
 
 public class ComandaRepository(TiuDriDbContext db) : IComandaRepository
 {
-    private IQueryable<Comanda> Completas => db.Comandas.Include(c => c.Itens).Include(c => c.Pagamentos).AsSplitQuery();
+    private IQueryable<Comanda> Completas => db.Comandas.Include(c => c.Itens).Include(c => c.Pagamentos).Include(c => c.Parciais).AsSplitQuery();
 
     public Task<Comanda?> PorId(int id) => Completas.FirstOrDefaultAsync(c => c.Id == id);
 

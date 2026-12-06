@@ -129,4 +129,42 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
         Assert.Equal("Cancelada", r.GetProperty("comanda").GetProperty("status").GetString());
         Assert.Equal("Impresso", r.GetProperty("impressao").GetProperty("status").GetString());
     }
+
+    [Fact]
+    public async Task Cada_um_paga_o_seu_e_o_resto_fecha_a_conta()
+    {
+        var http = await ClienteIdentificado("Caio");
+        var categoria = await Json(await http.PostAsJsonAsync("/api/categorias", new { nome = "Porções", ordem = 3 }));
+        var produto = await Json(await http.PostAsJsonAsync("/api/produtos", new
+        {
+            nome = "Batata", preco = 20, categoriaId = categoria.GetProperty("id").GetInt32(), ativo = true,
+        }));
+        var produtoId = produto.GetProperty("id").GetInt32();
+        var id = (await Json(await http.PostAsJsonAsync("/api/comandas", new { tipo = "Mesa", mesa = 7 }))).GetProperty("id").GetInt32();
+        await Json(await http.PostAsJsonAsync($"/api/comandas/{id}/itens", new { produtoId, quantidade = 1 }));
+        var comanda = await Json(await http.PostAsJsonAsync($"/api/comandas/{id}/itens", new { produtoId, quantidade = 2 }));
+        await Json(await http.PostAsync($"/api/comandas/{id}/enviar", null));
+        var primeiro = comanda.GetProperty("itens")[0].GetProperty("id").GetInt32();
+
+        var pre = await Json(await http.PostAsync($"/api/comandas/{id}/preconta?pessoas=3", null));
+        Assert.Equal("Impresso", pre.GetProperty("impressao").GetProperty("status").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.PostAsync($"/api/comandas/{id}/preconta?pessoas=0", null)).StatusCode);
+
+        var r = await Json(await http.PostAsJsonAsync($"/api/comandas/{id}/receber-itens", new
+        {
+            itemIds = new[] { primeiro }, desconto = 0, taxaServico = 0,
+            pagamentos = new[] { new { forma = "Dinheiro", valor = 50 } },
+        }));
+        Assert.Equal(30m, r.GetProperty("recebimento").GetProperty("troco").GetDecimal());
+        Assert.Equal("Aberta", r.GetProperty("comanda").GetProperty("status").GetString());
+        Assert.Equal(40m, r.GetProperty("comanda").GetProperty("restante").GetDecimal());
+        Assert.Equal("Impresso", r.GetProperty("impressao").GetProperty("status").GetString());
+
+        var fim = await Json(await http.PostAsJsonAsync($"/api/comandas/{id}/fechar", new
+        {
+            desconto = 0, taxaServico = 0, pagamentos = new[] { new { forma = "Pix", valor = 40 } },
+        }));
+        Assert.Equal("Fechada", fim.GetProperty("comanda").GetProperty("status").GetString());
+        Assert.Equal(60m, fim.GetProperty("comanda").GetProperty("total").GetDecimal());
+    }
 }

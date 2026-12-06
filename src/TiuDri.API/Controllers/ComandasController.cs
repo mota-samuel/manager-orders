@@ -7,6 +7,7 @@ using TiuDri.Application.UseCases.Comandas.CancelarComanda;
 using TiuDri.Application.UseCases.Comandas.EditarItem;
 using TiuDri.Application.UseCases.Comandas.EnviarParaCozinha;
 using TiuDri.Application.UseCases.Comandas.FecharComanda;
+using TiuDri.Application.UseCases.Comandas.ReceberItens;
 using TiuDri.Application.UseCases.Comandas.ImprimirPreConta;
 using TiuDri.Application.UseCases.Comandas.ObterComanda;
 using TiuDri.Application.UseCases.Comandas.ObterHistorico;
@@ -61,12 +62,17 @@ public class ComandasController : ControllerBase
         Ok(await useCase.Execute(id));
 
     [HttpPost("comandas/{id:int}/preconta")]
-    public async Task<IActionResult> PreConta([FromServices] IImprimirPreContaUseCase useCase, int id) =>
-        Ok(await useCase.Execute(id));
+    public async Task<IActionResult> PreConta([FromServices] IImprimirPreContaUseCase useCase, int id, [FromQuery] int? pessoas) =>
+        Ok(await useCase.Execute(id, pessoas));
 
     [HttpPost("comandas/{id:int}/fechar")]
     public async Task<IActionResult> Fechar([FromServices] IFecharComandaUseCase useCase, int id,
         [FromBody] RequestFecharComandaJson request) => Ok(await useCase.Execute(id, request));
+
+    /// <summary>Paga só os itens escolhidos; a comanda continua aberta para o resto.</summary>
+    [HttpPost("comandas/{id:int}/receber-itens")]
+    public async Task<IActionResult> ReceberItens([FromServices] IReceberItensUseCase useCase, int id,
+        [FromBody] RequestReceberItensJson request) => Ok(await useCase.Execute(id, request));
 
     [HttpPost("comandas/{id:int}/comprovante")]
     public async Task<IActionResult> Comprovante([FromServices] IReimprimirComprovanteUseCase useCase, int id) =>

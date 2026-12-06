@@ -10,6 +10,8 @@ public class Pagamento : Entidade
     public decimal Valor { get; private set; }
     /// <summary>Valor entregue pelo cliente (só difere de Valor no dinheiro com troco).</summary>
     public decimal ValorRecebido { get; private set; }
+    /// <summary>Número do recebimento parcial que pagou isto; nulo = pago no fechamento.</summary>
+    public int? Parcial { get; private set; }
 
     private Pagamento() { }
 
@@ -19,4 +21,6 @@ public class Pagamento : Entidade
         Valor = valor;
         ValorRecebido = valorRecebido;
     }
+
+    internal void MarcarParcial(int numero) => Parcial = numero;
 }

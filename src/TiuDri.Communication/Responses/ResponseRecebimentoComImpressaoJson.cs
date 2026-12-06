@@ -1,0 +1,3 @@
+namespace TiuDri.Communication.Responses;
+
+public record ResponseRecebimentoComImpressaoJson(ResponseComandaJson Comanda, ResponseRecebimentoParcialJson Recebimento, ResponseImpressaoJson Impressao);

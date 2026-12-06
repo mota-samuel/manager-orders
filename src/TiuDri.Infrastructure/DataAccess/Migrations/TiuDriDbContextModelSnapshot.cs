@@ -377,6 +377,9 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                     b.Property<string>("Observacao")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("Parcial")
+                        .HasColumnType("INTEGER");
+
                     b.Property<decimal>("PrecoUnitario")
                         .HasColumnType("TEXT");
 
@@ -410,6 +413,9 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("Forma")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("Parcial")
                         .HasColumnType("INTEGER");
 
                     b.Property<decimal>("Valor")
@@ -452,6 +458,45 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                     b.HasIndex("CategoriaId");
 
                     b.ToTable("Produtos");
+                });
+
+            modelBuilder.Entity("TiuDri.Domain.Entities.RecebimentoParcial", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ComandaId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Desconto")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Numero")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("RecebidoEm")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RecebidoPor")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("TaxaServico")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Troco")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ComandaId", "Numero")
+                        .IsUnique();
+
+                    b.ToTable("RecebimentosParciais", (string)null);
                 });
 
             modelBuilder.Entity("AdicionalProduto", b =>
@@ -551,6 +596,15 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                     b.Navigation("Categoria");
                 });
 
+            modelBuilder.Entity("TiuDri.Domain.Entities.RecebimentoParcial", b =>
+                {
+                    b.HasOne("TiuDri.Domain.Entities.Comanda", null)
+                        .WithMany("Parciais")
+                        .HasForeignKey("ComandaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("TiuDri.Domain.Entities.Categoria", b =>
                 {
                     b.Navigation("Produtos");
@@ -561,6 +615,8 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                     b.Navigation("Itens");
 
                     b.Navigation("Pagamentos");
+
+                    b.Navigation("Parciais");
                 });
 #pragma warning restore 612, 618
         }
