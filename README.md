@@ -67,8 +67,8 @@ Todos os cupons trazem "NÃO É DOCUMENTO FISCAL".
 Em qualquer computador com o [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) instalado:
 
 ```bat
-git clone <url-deste-repositorio>
-cd TiuDriLanches
+git clone https://github.com/mota-samuel/manager-orders
+cd manager-orders
 scripts\publicar.bat
 ```
 
