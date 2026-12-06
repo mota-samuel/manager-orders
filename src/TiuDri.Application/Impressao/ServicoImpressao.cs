@@ -25,6 +25,8 @@ public class ServicoImpressao(
 
     public async Task<int> ColunasPara(TipoDocumento tipo) => (await destinos.PorTipo(tipo))?.Impressora?.Colunas ?? 48;
 
+    public async Task<int?> ImpressoraPara(TipoDocumento tipo) => (await destinos.PorTipo(tipo))?.Impressora?.Id;
+
     public async Task<ResponseImpressaoJson> Imprimir(TipoDocumento tipo, Cupom cupom)
     {
         var destino = await destinos.PorTipo(tipo);

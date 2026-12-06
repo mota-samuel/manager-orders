@@ -280,6 +280,12 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                             Tipo = 4,
                             Copias = 1,
                             ImpressoraId = 1
+                        },
+                        new
+                        {
+                            Tipo = 5,
+                            Copias = 1,
+                            ImpressoraId = 1
                         });
                 });
 

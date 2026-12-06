@@ -82,4 +82,27 @@ public class ImpressorDeComanda(
         return await impressao.Imprimir(TipoDocumento.ComprovanteFechamento,
             Documentos.ComprovanteParcial(comanda, parcial, cfg, colunas));
     }
+
+    public async Task<ResponseImpressaoJson> TrocaDeMesa(Comanda comanda, MudancaDeLocal mudanca)
+    {
+        var emPreparo = comanda.ItensEnviados.ToList();
+        var resultados = new List<(string Doc, ResponseImpressaoJson R)>();
+        // Mesma impressora para cozinha e balcão: um cupom só (o da cozinha, se houver o que avisar).
+        var mesmaImpressora = await impressao.ImpressoraPara(TipoDocumento.AlteracaoCancelamento)
+            == await impressao.ImpressoraPara(TipoDocumento.TrocaDeMesa);
+
+        if (emPreparo.Count > 0)
+        {
+            var colunas = await impressao.ColunasPara(TipoDocumento.AlteracaoCancelamento);
+            resultados.Add(("Cozinha", await impressao.Imprimir(TipoDocumento.AlteracaoCancelamento,
+                Documentos.TrocaDeMesa(comanda, mudanca, emPreparo, true, Atendente, relogio.Agora, colunas))));
+        }
+        if (emPreparo.Count == 0 || !mesmaImpressora)
+        {
+            var colunas = await impressao.ColunasPara(TipoDocumento.TrocaDeMesa);
+            resultados.Add(("Balcão", await impressao.Imprimir(TipoDocumento.TrocaDeMesa,
+                Documentos.TrocaDeMesa(comanda, mudanca, comanda.ItensAtivos, false, Atendente, relogio.Agora, colunas))));
+        }
+        return Juntar(resultados);
+    }
 }

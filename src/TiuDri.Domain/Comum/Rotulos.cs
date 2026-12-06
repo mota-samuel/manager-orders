@@ -7,10 +7,11 @@ public static class Rotulos
     public static string De(TipoDocumento t) => t switch
     {
         TipoDocumento.PedidoCozinha => "Pedido para cozinha",
-        TipoDocumento.AlteracaoCancelamento => "Alteração / cancelamento",
+        TipoDocumento.AlteracaoCancelamento => "Alteração / cancelamento / troca de mesa (cozinha)",
         TipoDocumento.PreConta => "Pré-conta (conferência)",
         TipoDocumento.ComprovanteFechamento => "Comprovante de fechamento",
         TipoDocumento.PedidoBebidas => "Bebidas para entregar agora",
+        TipoDocumento.TrocaDeMesa => "Troca de mesa (aviso no balcão)",
         _ => t.ToString(),
     };
 

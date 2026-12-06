@@ -23,7 +23,7 @@ public static class Documentos
 
     private static void Cabecalho(Cupom c, Comanda comanda, DateTime agora, string atendente)
     {
-        c.Centro(comanda.Tipo == TipoComanda.Mesa ? $"MESA {comanda.Mesa}" : "BALCÃO", Tamanho.Grande, true);
+        c.Centro(comanda.Local, Tamanho.Grande, true);
         if (!string.IsNullOrWhiteSpace(comanda.Cliente))
             c.Centro(comanda.Cliente!, Tamanho.Alto, true);
         c.Colunado($"Comanda #{comanda.Id}", Hora(agora));
@@ -99,6 +99,36 @@ public static class Documentos
         c.Texto("AGORA:", negrito: true);
         ItemCozinha(c, depois);
         c.Separador();
+        return c;
+    }
+
+    /// <summary>
+    /// Aviso de troca de mesa. Na cozinha lista o que está em preparo (para entregar no lugar certo);
+    /// no balcão lista tudo o que a comanda tem.
+    /// </summary>
+    public static Cupom TrocaDeMesa(Comanda comanda, MudancaDeLocal mudanca, IEnumerable<ItemComanda> itens, bool paraCozinha,
+        string atendente, DateTime agora, int colunas)
+    {
+        var c = new Cupom(colunas);
+        Aviso(c, "MUDOU DE MESA");
+        c.Centro($"DE: {mudanca.De}", Tamanho.Alto, true);
+        c.Centro($"PARA: {mudanca.Para}", Tamanho.Grande, true);
+        if (!string.IsNullOrWhiteSpace(comanda.Cliente)) c.Centro(comanda.Cliente!, Tamanho.Alto, true);
+        c.Colunado($"Comanda #{comanda.Id}", Hora(agora));
+        c.Texto($"Atendente: {atendente}");
+        c.Separador();
+        var lista = itens.ToList();
+        if (lista.Count > 0)
+        {
+            c.Texto(paraCozinha ? "EM PREPARO - ENTREGAR NA NOVA MESA:" : "ITENS DA COMANDA:", negrito: true);
+            foreach (var i in lista)
+            {
+                if (paraCozinha) { ItemCozinha(c, i); c.Separador(); }
+                else c.Texto($"{i.Quantidade}x {i.NomeProduto}" + (i.Pago ? " (pago)" : ""));
+            }
+            if (!paraCozinha) c.Separador();
+        }
+        c.Centro($"ENTREGAR EM: {mudanca.Para}", Tamanho.Alto, true);
         return c;
     }
 

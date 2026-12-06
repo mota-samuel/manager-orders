@@ -364,18 +364,35 @@ async function editarCabecalho(c) {
     h('option', { value: 'Mesa', selected: c.tipo === 'Mesa' }, 'Mesa'),
     h('option', { value: 'Balcao', selected: c.tipo === 'Balcao' }, 'Balcão'));
   const mesa = h('select', {}, Array.from({ length: painel.quantidadeMesas }, (_, k) =>
-    h('option', { value: k + 1, selected: c.mesa === k + 1 }, `Mesa ${k + 1}`)));
+    h('option', { value: k + 1, selected: c.mesa === k + 1 },
+      `Mesa ${k + 1}` + (painel.comandas.some(x => x.tipo === 'Mesa' && x.mesa === k + 1 && x.id !== c.id) ? ' (ocupada)' : ''))));
   const cliente = h('input', { type: 'text', maxlength: 40, value: c.cliente || '' });
   const campoMesa = campo('Mesa', mesa);
-  const sync = () => { campoMesa.hidden = tipo.value !== 'Mesa'; };
+  const aviso = h('p', { class: 'aviso' });
+  // Outras comandas abertas em cada mesa (a mesa de destino pode estar ocupada: ficam comandas separadas).
+  const outras = n => painel.comandas.filter(x => x.tipo === 'Mesa' && x.mesa === n && x.id !== c.id);
+  const sync = () => {
+    campoMesa.hidden = tipo.value !== 'Mesa';
+    const mudou = tipo.value !== c.tipo || (tipo.value === 'Mesa' && Number(mesa.value) !== c.mesa);
+    const ocupada = tipo.value === 'Mesa' ? outras(Number(mesa.value)) : [];
+    encher(aviso,
+      ocupada.length ? `A mesa ${mesa.value} já tem ${ocupada.length} comanda(s) aberta(s) (${ocupada.map(x => x.cliente || `#${x.id}`).join(', ')}). `
+        + 'Esta conta continua separada: a mesa fica com mais de uma comanda. ' : '',
+      mudou ? 'Ao salvar, sai um aviso de MUDOU DE MESA no balcão e, se houver itens em preparo, na cozinha.' : '');
+    aviso.hidden = !mudou;
+  };
   tipo.addEventListener('change', sync);
+  mesa.addEventListener('change', sync);
   sync();
   const botao = h('button', { class: 'btn primario', onclick: () => ocupado(botao, async () => {
     const r = await tentar(() => api.put(`/comandas/${c.id}`, {
       tipo: tipo.value, mesa: tipo.value === 'Mesa' ? Number(mesa.value) : null, cliente: cliente.value,
     }));
-    if (r) { j.fechar(); desenhar(r); }
+    if (!r) return;
+    j.fechar();
+    if (r.impressao) avisarImpressao(r.impressao);
+    desenhar(r.comanda);
   }) }, 'Salvar');
-  const j = janela('Mesa / cliente', h('div', {}, campo('Tipo', tipo), campoMesa, campo('Nome do cliente', cliente)),
+  const j = janela('Mesa / cliente', h('div', {}, campo('Tipo', tipo), campoMesa, campo('Nome do cliente', cliente), aviso),
     [h('button', { class: 'btn', onclick: () => j.fechar() }, 'Cancelar'), botao]);
 }

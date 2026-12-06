@@ -9,6 +9,8 @@ namespace TiuDri.Domain.Entities;
 
 public record AlteracaoDeItem(ItemComanda Antes, ItemComanda Depois, bool AvisarCozinha);
 public record RemocaoDeItem(ItemComanda Item, bool AvisarCozinha);
+/// <summary>A comanda saiu de um lugar e foi para outro ("MESA 4" → "MESA 7", "MESA 2" → "BALCÃO").</summary>
+public record MudancaDeLocal(string De, string Para);
 
 /// <summary>
 /// Raiz do agregado de pedido: itens e pagamentos só mudam por aqui, garantindo as regras
@@ -69,11 +71,17 @@ public class Comanda : Entidade
         return c;
     }
 
-    public void AlterarLocal(TipoComanda tipo, int? mesa, string? cliente)
+    /// <summary>Muda mesa/tipo/cliente. Devolve a mudança de lugar (para avisar cozinha e balcão) ou nulo se só mudou o nome.</summary>
+    public MudancaDeLocal? AlterarLocal(TipoComanda tipo, int? mesa, string? cliente)
     {
         GarantirAberta();
+        var antes = Local;
         DefinirLocal(tipo, mesa, cliente);
+        return antes == Local ? null : new MudancaDeLocal(antes, Local);
     }
+
+    /// <summary>"MESA 4" ou "BALCÃO", como sai nos cupons.</summary>
+    public string Local => Tipo == TipoComanda.Mesa ? $"MESA {Mesa}" : "BALCÃO";
 
     private void DefinirLocal(TipoComanda tipo, int? mesa, string? cliente)
     {

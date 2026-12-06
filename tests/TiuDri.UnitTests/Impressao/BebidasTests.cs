@@ -92,19 +92,4 @@ public class BebidasTests
     }
 
     private static string Texto(Cupom c) => string.Join("\n", c.Linhas.Select(l => l.Texto));
-
-    private class ServicoFalso : IServicoImpressao
-    {
-        public List<(TipoDocumento Tipo, Cupom Cupom)> Impressos { get; } = [];
-        public Task<int> ColunasPara(TipoDocumento tipo) => Task.FromResult(48);
-        public Task<ResponseImpressaoJson> Imprimir(TipoDocumento tipo, Cupom cupom)
-        {
-            Impressos.Add((tipo, cupom));
-            return Task.FromResult(new ResponseImpressaoJson(StatusImpressao.Impresso, "Impresso em Teste."));
-        }
-        public Task<ResponseImpressaoJson> ImprimirEm(Impressora impressora, Cupom cupom, string nomeDocumento) => throw new NotImplementedException();
-    }
-
-    private class UsuarioFalso : IUsuarioLogado { public Dispositivo Obter() => Dispositivo.Registrar("Ana", "token", null, null, BebidasTests.Agora); }
-    private class RelogioFalso : IRelogio { public DateTime Agora => BebidasTests.Agora; }
 }

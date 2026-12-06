@@ -25,6 +25,7 @@ do computador (ex.: `http://192.168.0.10:5000`). Não precisa de internet.
 | **Pedidos** | Mesas (livre/ocupada com o total) e pedidos de balcão abertos. Atualiza sozinha quando outro aparelho lança algo. |
 | **Comanda** | Adicionar itens (tirar ingredientes, incluir adicionais pagos, observação), **enviar para a cozinha** (imprime só os itens novos), editar, cancelar, pré-conta, reimprimir. |
 | **Fechar conta** | Desconto, taxa de serviço opcional, **pagamento misto** (dinheiro + Pix + cartão) e **cálculo de troco**. Imprime o comprovante. |
+| **Trocar de mesa** | Botão "Mesa / cliente" na comanda. Leva a conta inteira (itens e pagamentos parciais). Se a mesa nova já estiver ocupada, as contas continuam separadas (a mesa fica com mais de uma comanda). Sai aviso de **MUDOU DE MESA** no balcão e, se houver itens em preparo, na cozinha. |
 | **Cada um paga o seu** | Na tela de fechar, modo **Por itens**: marque o que uma pessoa consumiu e receba só isso (com taxa/desconto próprios). Sai um **comprovante parcial**, os itens ficam "✓ Pago" e a comanda continua aberta com o que **falta pagar**. Quando o último item é pago, a conta fecha sozinha. |
 | **Dividir por pessoas** | Botões − / + mostram quanto cada um paga, sem perder centavo (R$ 100,00 / 3 = 2 × 33,33 + 1 × 33,34). Tocar no valor joga ele no campo de pagamento; dá para imprimir a **conferência dividida**. |
 | **Pedido pelo celular (QR Code)** | Cada mesa tem um cartão com 2 QR Codes: **① conecta no Wi-Fi** e **② abre o cardápio da mesa**. O cliente monta o pedido (tira ingrediente, põe adicional, bebida agora ou junto), vê a conta da mesa e pode **chamar o garçom** ou **pedir a conta**. Tudo aparece no painel com **aviso sonoro**; o atendente confere e envia para a cozinha. |
@@ -66,10 +67,11 @@ Cada tipo de documento pode sair numa impressora diferente (e com N cópias):
 | Documento | Quando sai |
 |---|---|
 | Pedido para cozinha | Ao tocar em "Enviar para cozinha" e em "Reimprimir pedido" |
-| Alteração / cancelamento | Ao editar ou cancelar item já enviado, ou cancelar a comanda |
+| Alteração / cancelamento / troca de mesa (cozinha) | Ao editar ou cancelar item já enviado, cancelar a comanda, ou trocar de mesa com itens em preparo ("MUDOU DE MESA", com os itens e onde entregar) |
 | Pré-conta (conferência) | Botão "Pré-conta", para o cliente conferir antes de pagar |
 | Comprovante de fechamento | Ao fechar a conta (com pagamentos e troco) |
 | Bebidas para entregar agora | No envio, se houver bebida marcada como "Agora" (pode sair numa impressora do bar/balcão) |
+| Troca de mesa (aviso no balcão) | Ao trocar a comanda de mesa (ou mesa ⇄ balcão): "MUDOU DE MESA", de onde para onde e os itens. Começa na impressora da pré-conta. Se for a mesma impressora da cozinha, sai um cupom só |
 
 Todos os cupons trazem "NÃO É DOCUMENTO FISCAL".
 
