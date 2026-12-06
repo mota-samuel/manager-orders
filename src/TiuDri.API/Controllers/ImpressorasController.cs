@@ -1,3 +1,4 @@
+using TiuDri.API.Seguranca;
 using Microsoft.AspNetCore.Mvc;
 using TiuDri.Communication.Requests;
 using TiuDri.Application.UseCases.DestinosImpressao.AtualizarDestinos;
@@ -12,6 +13,7 @@ using TiuDri.Application.UseCases.Impressoras.TestarImpressora;
 namespace TiuDri.API.Controllers;
 
 [ApiController]
+[SoGerente]
 [Route("api")]
 public class ImpressorasController : ControllerBase
 {

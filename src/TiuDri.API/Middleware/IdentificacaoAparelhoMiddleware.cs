@@ -29,7 +29,7 @@ public class IdentificacaoAparelhoMiddleware(RequestDelegate next)
         if (ctx.Request.Cookies.TryGetValue(CookieAparelho.Nome, out var token) && !string.IsNullOrEmpty(token)
             && await dispositivos.PorToken(token) is { Ativo: true } dispositivo)
         {
-            ((UsuarioLogado)usuario).Definir(dispositivo);
+            ((UsuarioLogado)usuario).Definir(dispositivo, AcessoLocal.Eh(ctx));
             await next(ctx);
             return;
         }

@@ -5,6 +5,6 @@ public class ObterDispositivoAtualUseCase(IUsuarioLogado usuario) : IObterDispos
     public ResponseDispositivoJson Execute()
     {
         var d = usuario.Obter();
-        return new(d.Id, d.Nome);
+        return new(d.Id, d.Nome, usuario.Gerente, usuario.Local);
     }
 }

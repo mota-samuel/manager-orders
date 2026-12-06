@@ -178,6 +178,52 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
         Assert.Equal(30m, item.GetProperty("total").GetDecimal());   // 32 − 8 + 2×3
     }
 
+    private async Task<(HttpClient Http, int Id)> Celular(string nome)
+    {
+        var http = factory.CreateClient();
+        http.DefaultRequestHeaders.Add(TiuDriApiFactory.Remoto, "1");
+        var r = await http.PostAsJsonAsync("/api/registrar", new { nome, codigoEquipe = "2580" });
+        r.EnsureSuccessStatusCode();
+        return (http, (await Json(r)).GetProperty("id").GetInt32());
+    }
+
+    [Fact]
+    public async Task Garcom_so_usa_pedidos_e_o_caixa_libera_gerente()
+    {
+        var caixa = await ClienteIdentificado("Caixa");
+        Assert.True((await Json(await caixa.GetAsync("/api/eu"))).GetProperty("gerente").GetBoolean());
+        // Garante o código da equipe (celulares da rede precisam dele para se registrar).
+        (await caixa.PutAsJsonAsync("/api/config/pedido-celular", new { ativo = false, codigoEquipe = "2580" })).EnsureSuccessStatusCode();
+
+        var (garcom, garcomId) = await Celular("Garçom Léo");
+        var eu = await Json(await garcom.GetAsync("/api/eu"));
+        Assert.False(eu.GetProperty("gerente").GetBoolean());
+
+        // Tela de pedidos: liberada.
+        Assert.Equal(HttpStatusCode.OK, (await garcom.GetAsync("/api/painel")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await garcom.GetAsync("/api/cardapio")).StatusCode);
+        var id = (await Json(await garcom.PostAsJsonAsync("/api/comandas", new { tipo = "Balcao", cliente = "Bia" }))).GetProperty("id").GetInt32();
+
+        // Gerência: bloqueada no servidor, não só escondida na tela.
+        foreach (var rota in new[] { "/api/historico", "/api/config", "/api/produtos", "/api/impressoras", "/api/dispositivos", "/api/mesas/qrcodes" })
+            Assert.Equal(HttpStatusCode.Forbidden, (await garcom.GetAsync(rota)).StatusCode);
+        var fechar = await garcom.PostAsJsonAsync($"/api/comandas/{id}/fechar", new { desconto = 0, taxaServico = 0, pagamentos = Array.Empty<object>() });
+        Assert.Equal(HttpStatusCode.Forbidden, fechar.StatusCode);
+        Assert.Contains("gerente", await fechar.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.Forbidden, (await garcom.PutAsJsonAsync($"/api/dispositivos/{garcomId}", new { nome = "Léo", ativo = true, gerente = true })).StatusCode);
+
+        // O caixa promove: agora o celular acessa tudo.
+        Assert.Equal(HttpStatusCode.NoContent, (await caixa.PutAsJsonAsync($"/api/dispositivos/{garcomId}", new { nome = "Léo", ativo = true, gerente = true })).StatusCode);
+        Assert.True((await Json(await garcom.GetAsync("/api/eu"))).GetProperty("gerente").GetBoolean());
+        Assert.Equal(HttpStatusCode.OK, (await garcom.GetAsync("/api/historico")).StatusCode);
+
+        // Mas um celular gerente não promove outros: isso é só no caixa.
+        var (_, outroId) = await Celular("Garçonete Ivi");
+        var promover = await garcom.PutAsJsonAsync($"/api/dispositivos/{outroId}", new { nome = "Ivi", ativo = true, gerente = true });
+        Assert.Equal(HttpStatusCode.Forbidden, promover.StatusCode);
+        await caixa.DeleteAsync($"/api/comandas/{id}");
+    }
+
     [Fact]
     public async Task Informa_os_enderecos_da_rede()
     {

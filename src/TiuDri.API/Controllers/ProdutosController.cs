@@ -1,3 +1,4 @@
+using TiuDri.API.Seguranca;
 using Microsoft.AspNetCore.Mvc;
 using TiuDri.Communication.Requests;
 using TiuDri.Application.UseCases.Produtos.AtualizarProduto;
@@ -8,6 +9,7 @@ using TiuDri.Application.UseCases.Produtos.ListarProdutos;
 namespace TiuDri.API.Controllers;
 
 [ApiController]
+[SoGerente]
 [Route("api/produtos")]
 public class ProdutosController : ControllerBase
 {

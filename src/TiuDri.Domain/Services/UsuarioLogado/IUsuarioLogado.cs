@@ -6,4 +6,10 @@ namespace TiuDri.Domain.Services.UsuarioLogado;
 public interface IUsuarioLogado
 {
     Dispositivo Obter();
+
+    /// <summary>A requisição veio do próprio computador do sistema (o caixa).</summary>
+    bool Local { get; }
+
+    /// <summary>Pode usar as telas de gerência: é o caixa ou um aparelho marcado como gerente.</summary>
+    bool Gerente { get; }
 }

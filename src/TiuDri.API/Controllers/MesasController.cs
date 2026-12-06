@@ -16,19 +16,23 @@ namespace TiuDri.API.Controllers;
 [Route("api")]
 public class MesasController : ControllerBase
 {
+    [SoGerente]
     [HttpGet("config/pedido-celular")]
     public async Task<IActionResult> Obter([FromServices] IObterPedidoCelularUseCase useCase) =>
         Ok(await useCase.Execute(AcessoLocal.Endereco(Request)));
 
+    [SoGerente]
     [HttpPut("config/pedido-celular")]
     public async Task<IActionResult> Atualizar([FromServices] IAtualizarPedidoCelularUseCase useCase,
         [FromBody] RequestPedidoCelularJson request) => Ok(await useCase.Execute(request, AcessoLocal.Endereco(Request)));
 
+    [SoGerente]
     [HttpGet("mesas/qrcodes")]
     public async Task<IActionResult> QrCodes([FromServices] IObterQrCodesUseCase useCase) =>
         Ok(await useCase.Execute(AcessoLocal.Endereco(Request)));
 
     /// <summary>Troca os códigos de todas as mesas: os cartões impressos antes param de funcionar.</summary>
+    [SoGerente]
     [HttpPost("mesas/qrcodes/novos")]
     public async Task<IActionResult> NovosQrCodes([FromServices] IObterQrCodesUseCase useCase) =>
         Ok(await useCase.Execute(AcessoLocal.Endereco(Request), novos: true));

@@ -34,9 +34,11 @@ public class DispositivosController : ControllerBase
         return Ok(resultado.Dispositivo);
     }
 
+    [SoGerente]
     [HttpGet("dispositivos")]
     public async Task<IActionResult> Listar([FromServices] IListarDispositivosUseCase useCase) => Ok(await useCase.Execute());
 
+    [SoGerente]
     [HttpPut("dispositivos/{id:int}")]
     public async Task<IActionResult> Atualizar([FromServices] IAtualizarDispositivoUseCase useCase, int id,
         [FromBody] RequestAtualizarDispositivoJson request)
@@ -45,6 +47,7 @@ public class DispositivosController : ControllerBase
         return NoContent();
     }
 
+    [SoGerente]
     [HttpDelete("dispositivos/{id:int}")]
     public async Task<IActionResult> Remover([FromServices] IRemoverDispositivoUseCase useCase, int id)
     {

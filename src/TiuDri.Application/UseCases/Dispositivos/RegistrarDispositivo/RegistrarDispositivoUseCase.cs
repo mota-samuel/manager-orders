@@ -21,7 +21,7 @@ public class RegistrarDispositivoUseCase(IDispositivoRepository repositorio, ICo
         await repositorio.Adicionar(dispositivo);
         await unitOfWork.Commit();
 
-        return new(new ResponseDispositivoJson(dispositivo.Id, dispositivo.Nome), token);
+        return new(new ResponseDispositivoJson(dispositivo.Id, dispositivo.Nome, acessoLocal, acessoLocal), token);
     }
 
     public async Task<ResponseInfoRegistroJson> Info(bool acessoLocal) =>

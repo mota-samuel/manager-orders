@@ -1,3 +1,4 @@
+using TiuDri.API.Seguranca;
 using Microsoft.AspNetCore.Mvc;
 using TiuDri.Communication.Requests;
 using TiuDri.Application.UseCases.Comandas.AbrirComanda;
@@ -26,6 +27,7 @@ public class ComandasController : ControllerBase
     [HttpGet("painel")]
     public async Task<IActionResult> Painel([FromServices] IObterPainelUseCase useCase) => Ok(await useCase.Execute());
 
+    [SoGerente]
     [HttpGet("historico")]
     public async Task<IActionResult> Historico([FromServices] IObterHistoricoUseCase useCase, [FromQuery] DateOnly? data) =>
         Ok(await useCase.Execute(data));
@@ -74,15 +76,18 @@ public class ComandasController : ControllerBase
     public async Task<IActionResult> PreConta([FromServices] IImprimirPreContaUseCase useCase, int id, [FromQuery] int? pessoas) =>
         Ok(await useCase.Execute(id, pessoas));
 
+    [SoGerente]
     [HttpPost("comandas/{id:int}/fechar")]
     public async Task<IActionResult> Fechar([FromServices] IFecharComandaUseCase useCase, int id,
         [FromBody] RequestFecharComandaJson request) => Ok(await useCase.Execute(id, request));
 
     /// <summary>Paga só os itens escolhidos; a comanda continua aberta para o resto.</summary>
+    [SoGerente]
     [HttpPost("comandas/{id:int}/receber-itens")]
     public async Task<IActionResult> ReceberItens([FromServices] IReceberItensUseCase useCase, int id,
         [FromBody] RequestReceberItensJson request) => Ok(await useCase.Execute(id, request));
 
+    [SoGerente]
     [HttpPost("comandas/{id:int}/comprovante")]
     public async Task<IActionResult> Comprovante([FromServices] IReimprimirComprovanteUseCase useCase, int id) =>
         Ok(await useCase.Execute(id));

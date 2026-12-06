@@ -14,6 +14,11 @@ public class Dispositivo : Entidade
     public string? UserAgent { get; private set; }
     public DateTime CriadoEm { get; private set; }
     public bool Ativo { get; private set; } = true;
+    /// <summary>
+    /// Gerente acessa tudo (histórico, cardápio, configurações, fechar conta). Os demais só a tela de pedidos.
+    /// O computador do caixa é sempre gerente, mesmo sem esta marcação.
+    /// </summary>
+    public bool Gerente { get; private set; }
 
     private Dispositivo() { }
 
@@ -26,9 +31,10 @@ public class Dispositivo : Entidade
         CriadoEm = agora,
     };
 
-    public void Atualizar(string nome, bool ativo)
+    public void Atualizar(string nome, bool ativo, bool? gerente = null)
     {
         Nome = Guarda.Texto(nome, TamanhoMaximoNome, MensagensDeErro.NOME_OBRIGATORIO);
         Ativo = ativo;
+        Gerente = gerente ?? Gerente;
     }
 }

@@ -222,10 +222,11 @@ function blocoAparelhos(aparelhos) {
   const eu = usuarioAtual()?.id;
   return h('section', { class: 'painel-bloco' },
     h('h2', {}, 'Aparelhos e pessoas'),
-    h('p', { class: 'sutil' }, 'Cada aparelho fica ligado ao nome informado no primeiro acesso. Bloqueie aparelhos que não devem mais acessar.'),
+    h('p', { class: 'sutil' }, 'Cada aparelho fica ligado ao nome informado no primeiro acesso (não ao IP: pode mudar à vontade). ',
+      'Garçons usam só a tela de Pedidos; marque como ', h('strong', {}, 'Gerente'), ' quem pode acessar o resto. O computador do caixa acessa tudo sempre.'),
     h('div', { class: 'tabela' }, aparelhos.map(a => h('div', { class: 'tabela-linha' + (a.ativo ? '' : ' inativo') },
       h('div', {},
-        h('strong', {}, a.nome, a.id === eu ? ' (este aparelho)' : ''),
+        h('strong', {}, a.nome, a.id === eu ? ' (este aparelho)' : '', a.gerente ? h('span', { class: 'etiqueta gerente' }, 'Gerente') : null),
         h('div', { class: 'sutil' }, `IP ${a.ipPrimeiroAcesso ?? '?'} · desde ${dataHora(a.criadoEm)}${a.ativo ? '' : ' · BLOQUEADO'}`)),
       h('div', { class: 'acoes-linha' },
         h('button', { class: 'btn pequeno', onclick: () => editarAparelho(a, a.id === eu) }, 'Editar'))))));
@@ -234,8 +235,11 @@ function blocoAparelhos(aparelhos) {
 function editarAparelho(a, ehEu) {
   const nome = h('input', { type: 'text', value: a.nome, maxlength: 40 });
   const ativo = h('input', { type: 'checkbox', checked: a.ativo, disabled: ehEu });
+  // Só o computador do caixa dá ou tira o acesso de gerente.
+  const noCaixa = !!usuarioAtual()?.local;
+  const gerente = h('input', { type: 'checkbox', checked: a.gerente, disabled: !noCaixa });
   const salvar = h('button', { class: 'btn primario', onclick: () => ocupado(salvar, async () => {
-    if (await tentar(() => api.put(`/dispositivos/${a.id}`, { nome: nome.value, ativo: ativo.checked })) !== undefined) {
+    if (await tentar(() => api.put(`/dispositivos/${a.id}`, { nome: nome.value, ativo: ativo.checked, gerente: gerente.checked })) !== undefined) {
       j.fechar(); desenhar();
       if (ehEu) document.getElementById('usuario').textContent = '👤 ' + nome.value.trim();
     }
@@ -247,5 +251,9 @@ function editarAparelho(a, ehEu) {
   } }, 'Remover'));
   const j = janela('Aparelho', h('div', {},
     campo('Nome', nome),
-    h('label', { class: 'check' }, ativo, ehEu ? 'Ativo (não dá para bloquear o próprio aparelho)' : 'Ativo (desmarque para bloquear)')), acoes);
+    h('label', { class: 'check' }, ativo, ehEu ? 'Ativo (não dá para bloquear o próprio aparelho)' : 'Ativo (desmarque para bloquear)'),
+    h('label', { class: 'check' }, gerente, 'Gerente: acessa tudo (histórico, cardápio, configurações e fechar conta)'),
+    h('small', { class: 'sutil' }, noCaixa
+      ? 'Sem esta marcação, o aparelho só usa a tela de Pedidos.'
+      : 'Só o computador do caixa pode dar ou tirar o acesso de gerente.')), acoes);
 }

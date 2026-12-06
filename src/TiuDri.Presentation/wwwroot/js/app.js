@@ -13,11 +13,12 @@ import { tocarAviso, toast } from './ui.js';
 const rotas = [
   { padrao: /^\/$/, nome: 'painel', view: painel },
   { padrao: /^\/comanda\/(\d+)$/, nome: 'painel', view: comanda },
-  { padrao: /^\/comanda\/(\d+)\/fechar$/, nome: 'painel', view: fechar },
-  { padrao: /^\/historico$/, nome: 'historico', view: historico },
-  { padrao: /^\/cardapio$/, nome: 'cardapio', view: cardapio },
-  { padrao: /^\/config$/, nome: 'config', view: config },
-  { padrao: /^\/qrcodes$/, nome: 'config', view: qrcodes },
+  // gerente: só o computador do caixa ou aparelho que o caixa liberou (o servidor também bloqueia).
+  { padrao: /^\/comanda\/(\d+)\/fechar$/, nome: 'painel', view: fechar, gerente: true },
+  { padrao: /^\/historico$/, nome: 'historico', view: historico, gerente: true },
+  { padrao: /^\/cardapio$/, nome: 'cardapio', view: cardapio, gerente: true },
+  { padrao: /^\/config$/, nome: 'config', view: config, gerente: true },
+  { padrao: /^\/qrcodes$/, nome: 'config', view: qrcodes, gerente: true },
 ];
 
 const app = document.getElementById('app');
@@ -25,12 +26,18 @@ let atual = null;     // { view, params }
 let usuario = null;
 
 export const usuarioAtual = () => usuario;
+export const ehGerente = () => !!usuario?.gerente;
 
 async function navegar() {
   if (!usuario) return;
   const caminho = location.hash.replace(/^#/, '') || '/';
-  const rota = rotas.find(r => r.padrao.test(caminho)) || rotas[0];
-  const params = (caminho.match(rota.padrao) || []).slice(1);
+  let rota = rotas.find(r => r.padrao.test(caminho)) || rotas[0];
+  if (rota.gerente && !ehGerente()) {
+    toast('Esta tela é só para o gerente. Peça para liberar este aparelho no computador do caixa.', 'aviso', 6000);
+    history.replaceState(null, '', '#/');
+    rota = rotas[0];
+  }
+  const params = rota === rotas[0] ? [] : (caminho.match(rota.padrao) || []).slice(1);
   document.querySelectorAll('.menu a').forEach(a => a.classList.toggle('ativo', a.dataset.rota === rota.nome));
   // Ao sair de uma tela, ela pode limpar o que ficou pela metade (ex.: comanda aberta sem nenhum item).
   if (atual && (atual.view !== rota.view || atual.params.join() !== params.join())) atual.view.aoSair?.(...atual.params);
@@ -70,6 +77,8 @@ function mostrarRegistro() {
 async function iniciar(u) {
   usuario = u;
   document.getElementById('usuario').textContent = '👤 ' + u.nome;
+  // Garçom vê só "Pedidos"; o menu inteiro é do gerente.
+  document.querySelectorAll('.menu a[data-gerente]').forEach(a => { a.hidden = !u.gerente; });
   document.getElementById('topo').hidden = false;
   document.body.classList.remove('tela-registro');
   ouvirEventos();

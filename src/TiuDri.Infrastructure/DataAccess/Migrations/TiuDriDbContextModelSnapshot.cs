@@ -286,6 +286,9 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                     b.Property<DateTime>("CriadoEm")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("Gerente")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("IpPrimeiroAcesso")
                         .HasColumnType("TEXT");
 

@@ -286,6 +286,8 @@ button.tabela-linha:hover { background: var(--fundo); }
 .check-ing { display: flex; align-items: center; gap: .4rem; }
 .check-ing .check { flex: 1; }
 .qtd-ing { width: auto; padding: .25rem .4rem; font: inherit; font-weight: 700; }
+.aviso-caixa { display: flex; align-items: center; justify-content: center; padding: .6rem; border: 1px dashed var(--borda); border-radius: var(--raio); color: var(--sutil); font-weight: 600; }
+.etiqueta.gerente { background: #fff3dc; color: #8a4b00; margin-left: .4rem; }
 .det-desconto { color: var(--verde); font-weight: 700; }
 .chip-desconto { text-decoration: none; display: inline-block; margin-left: .25rem; font-weight: 700; color: var(--verde); }
 details.adicionais { border: 1px solid var(--borda); border-radius: 10px; padding: 0 .75rem; margin: .5rem 0; }

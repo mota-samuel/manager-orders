@@ -4,6 +4,6 @@ public class ListarDispositivosUseCase(IDispositivoRepository repositorio) : ILi
 {
     public async Task<List<ResponseDispositivoDetalheJson>> Execute() =>
         (await repositorio.Listar()).OrderBy(d => d.Nome)
-            .Select(d => new ResponseDispositivoDetalheJson(d.Id, d.Nome, d.IpPrimeiroAcesso, d.UserAgent, d.CriadoEm, d.Ativo))
+            .Select(d => new ResponseDispositivoDetalheJson(d.Id, d.Nome, d.IpPrimeiroAcesso, d.UserAgent, d.CriadoEm, d.Ativo, d.Gerente))
             .ToList();
 }

@@ -63,7 +63,21 @@ No primeiro acesso, a pessoa informa o nome. O aparelho recebe um código guarda
 para consulta. Em **Config. → Aparelhos e pessoas** dá para renomear, bloquear ou remover aparelhos.
 
 > Por que não usar só o IP? O roteador muda o IP dos aparelhos de tempos em tempos; o sistema
-> "esqueceria" quem é a pessoa. O código no navegador não muda.
+> "esqueceria" quem é a pessoa. O código no navegador não muda. E o endereço MAC não serve:
+> o navegador não o envia ao servidor, os celulares usam um MAC aleatório por rede e ele pode
+> ser copiado facilmente.
+
+### Níveis de acesso
+| Quem | O que acessa |
+|------|--------------|
+| **Equipe** (todo aparelho novo) | Só a tela de **Pedidos**: abrir comanda, lançar/alterar itens, enviar para a cozinha, reimprimir pedido, pré-conta, cancelar, atender chamado |
+| **Gerente** | Tudo: fechar conta e receber, histórico, cardápio, configurações, impressoras, QR Codes, aparelhos |
+| **Computador do caixa** (`localhost`) | Sempre gerente |
+
+Para liberar um celular como gerente: no **computador do caixa**, abra **Config. → Aparelhos e
+pessoas → Editar** e marque **Gerente**. Só o computador do caixa pode dar ou tirar essa
+permissão (um celular gerente não consegue promover outro). As regras valem também na API
+(resposta 403), não apenas escondendo botões.
 
 ### Documentos impressos e para onde vão
 Cada tipo de documento pode sair numa impressora diferente (e com N cópias):

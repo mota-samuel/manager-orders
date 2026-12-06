@@ -1,3 +1,4 @@
+using TiuDri.API.Seguranca;
 using TiuDri.Application.UseCases.Configuracoes.ObterAcessoRede;
 using Microsoft.AspNetCore.Mvc;
 using TiuDri.Communication.Requests;
@@ -7,6 +8,7 @@ using TiuDri.Application.UseCases.Configuracoes.ObterConfiguracao;
 namespace TiuDri.API.Controllers;
 
 [ApiController]
+[SoGerente]
 [Route("api/config")]
 public class ConfiguracoesController : ControllerBase
 {

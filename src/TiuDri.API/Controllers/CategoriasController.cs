@@ -1,3 +1,4 @@
+using TiuDri.API.Seguranca;
 using Microsoft.AspNetCore.Mvc;
 using TiuDri.Communication.Requests;
 using TiuDri.Application.UseCases.Categorias.AtualizarCategoria;
@@ -8,6 +9,7 @@ using TiuDri.Application.UseCases.Categorias.ListarCategorias;
 namespace TiuDri.API.Controllers;
 
 [ApiController]
+[SoGerente]
 [Route("api/categorias")]
 public class CategoriasController : ControllerBase
 {

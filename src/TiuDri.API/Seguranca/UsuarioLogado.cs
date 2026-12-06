@@ -10,7 +10,14 @@ public class UsuarioLogado : IUsuarioLogado
 {
     private Dispositivo? _dispositivo;
 
-    public void Definir(Dispositivo dispositivo) => _dispositivo = dispositivo;
+    public void Definir(Dispositivo dispositivo, bool local)
+    {
+        _dispositivo = dispositivo;
+        Local = local;
+    }
+
+    public bool Local { get; private set; }
+    public bool Gerente => Local || _dispositivo?.Gerente == true;
 
     public Dispositivo Obter() => _dispositivo ?? throw new NaoAutorizadoException(MensagensDeErro.APARELHO_NAO_IDENTIFICADO);
 }
