@@ -1,0 +1,36 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{6F071DEC-F9C8-4633-89B0-F916CA2B1E2B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TiuDri.Web", "src\TiuDri.Web\TiuDri.Web.csproj", "{9C10E11F-B99C-4DDB-9ADF-D64141839C05}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{542C1098-3628-4719-9A0D-D796810161E9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TiuDri.Tests", "tests\TiuDri.Tests\TiuDri.Tests.csproj", "{672B482F-4F15-4055-8AA2-D51B432850F6}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{9C10E11F-B99C-4DDB-9ADF-D64141839C05}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9C10E11F-B99C-4DDB-9ADF-D64141839C05}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9C10E11F-B99C-4DDB-9ADF-D64141839C05}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9C10E11F-B99C-4DDB-9ADF-D64141839C05}.Release|Any CPU.Build.0 = Release|Any CPU
+		{672B482F-4F15-4055-8AA2-D51B432850F6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{672B482F-4F15-4055-8AA2-D51B432850F6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{672B482F-4F15-4055-8AA2-D51B432850F6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{672B482F-4F15-4055-8AA2-D51B432850F6}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{9C10E11F-B99C-4DDB-9ADF-D64141839C05} = {6F071DEC-F9C8-4633-89B0-F916CA2B1E2B}
+		{672B482F-4F15-4055-8AA2-D51B432850F6} = {542C1098-3628-4719-9A0D-D796810161E9}
+	EndGlobalSection
+EndGlobal

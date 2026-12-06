@@ -1,0 +1,14 @@
+bin/
+obj/
+publicado/
+.vs/
+.vscode/
+*.user
+TestResults/
+
+# Dados locais (banco e cupons de teste) - nunca versionar
+**/dados/
+**/impressoes/
+*.db
+*.db-shm
+*.db-wal

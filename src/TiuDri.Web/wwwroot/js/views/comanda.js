@@ -1,0 +1,267 @@
+import { api, tentar } from '../api.js';
+import { h, moeda, hora, dataHora, janela, campo, confirmar, perguntar, toast, avisarImpressao, ocupado, encher } from '../ui.js';
+
+let raiz, comandaId, cardapio = null;
+
+const STATUS_ITEM = { Pendente: 'Não enviado', Enviado: 'Na cozinha', Cancelado: 'Cancelado' };
+
+export async function carregarCardapio(forcar = false) {
+  if (!cardapio || forcar) cardapio = await tentar(() => api.get('/cardapio')) || cardapio || [];
+  return cardapio;
+}
+
+export async function render(app, id) {
+  raiz = app;
+  comandaId = Number(id);
+  await carregarCardapio();
+  await desenhar();
+}
+
+export function aoEvento(evento) {
+  if (evento === 'cardapio') carregarCardapio(true);
+  if (evento === 'comandas') desenhar();
+}
+
+async function desenhar(c) {
+  c ??= await tentar(() => api.get(`/comandas/${comandaId}`));
+  if (!c || !raiz.isConnected || c.id !== comandaId) return;
+  const aberta = c.status === 'Aberta';
+  const pendentes = c.itens.filter(i => i.status === 'Pendente').length;
+
+  const itens = c.itens.length
+    ? c.itens.map(i => linhaItem(c, i, aberta))
+    : [h('p', { class: 'vazio' }, 'Nenhum item ainda. Toque em "Adicionar item".')];
+
+  encher(raiz, 
+    h('div', { class: 'cabecalho' },
+      h('a', { href: '#/', class: 'voltar' }, '← Pedidos'),
+      aberta ? h('button', { class: 'btn', onclick: () => editarCabecalho(c) }, 'Mesa / cliente') : null),
+    h('div', { class: 'titulo-comanda' },
+      h('h1', {}, c.identificacao),
+      h('p', { class: 'sutil' }, `Comanda #${c.id} · aberta ${dataHora(c.abertaEm)} por ${c.abertaPor}`)),
+
+    c.status === 'Fechada' ? h('div', { class: 'faixa ok' },
+      `Fechada ${dataHora(c.fechadaEm)} por ${c.fechadaPor}`,
+      c.troco > 0 ? ` · troco ${moeda(c.troco)}` : '') : null,
+    c.status === 'Cancelada' ? h('div', { class: 'faixa erro' },
+      `Cancelada ${dataHora(c.canceladaEm)} por ${c.canceladaPor}`,
+      c.motivoCancelamento ? ` · ${c.motivoCancelamento}` : '') : null,
+
+    h('div', { class: 'itens' }, itens),
+
+    h('div', { class: 'totais' },
+      c.taxaServico > 0 ? h('div', { class: 'linha' }, h('span', {}, 'Taxa de serviço'), h('span', {}, moeda(c.taxaServico))) : null,
+      c.desconto > 0 ? h('div', { class: 'linha' }, h('span', {}, 'Desconto'), h('span', {}, '-' + moeda(c.desconto))) : null,
+      h('div', { class: 'linha total' }, h('span', {}, 'Total'), h('span', {}, moeda(c.total)))),
+
+    aberta ? h('div', { class: 'barra-acoes' },
+      h('button', { class: 'btn primario grande', onclick: () => escolherProduto(c) }, '+ Adicionar item'),
+      h('button', {
+        class: 'btn grande ' + (pendentes ? 'destaque' : ''), disabled: !pendentes,
+        onclick: e => enviar(e.currentTarget),
+      }, pendentes ? `🖨 Enviar para cozinha (${pendentes})` : 'Tudo enviado ✓'),
+      h('div', { class: 'acoes-secundarias' },
+        h('button', { class: 'btn', onclick: e => imprimir(e.currentTarget, 'preconta') }, 'Pré-conta'),
+        h('button', { class: 'btn', onclick: e => imprimir(e.currentTarget, 'reimprimir') }, 'Reimprimir pedido'),
+        h('button', { class: 'btn sucesso', onclick: () => irFechar(pendentes) }, '💰 Fechar conta'),
+        h('button', { class: 'btn perigo-leve', onclick: () => cancelarComanda(c) }, 'Cancelar comanda')))
+    : h('div', { class: 'barra-acoes' },
+      c.status === 'Fechada'
+        ? h('button', { class: 'btn', onclick: e => imprimir(e.currentTarget, 'comprovante') }, '🖨 Reimprimir comprovante')
+        : null,
+      h('a', { class: 'btn', href: '#/' }, 'Voltar aos pedidos')));
+}
+
+function detalhesItem(i) {
+  return [
+    i.semIngredientes.length ? h('div', { class: 'det sem' }, 'SEM: ' + i.semIngredientes.join(', ')) : null,
+    i.adicionais.length ? h('div', { class: 'det com' }, 'COM: ' + i.adicionais.map(a => `${a.nome} (+${moeda(a.preco)})`).join(', ')) : null,
+    i.observacao ? h('div', { class: 'det obs' }, 'OBS: ' + i.observacao) : null,
+  ];
+}
+
+function linhaItem(c, i, aberta) {
+  const cancelado = i.status === 'Cancelado';
+  return h('div', { class: `item ${i.status.toLowerCase()}` },
+    h('div', { class: 'item-principal' },
+      h('div', {},
+        h('div', { class: 'item-nome' }, `${i.quantidade}x ${i.nomeProduto}`),
+        detalhesItem(i),
+        h('div', { class: 'det sutil' },
+          h('span', { class: `etiqueta ${i.status.toLowerCase()}` }, STATUS_ITEM[i.status]),
+          ` ${hora(i.lancadoEm)} · ${i.lancadoPor}`,
+          cancelado && i.canceladoPor ? ` · cancelado por ${i.canceladoPor}` : '')),
+      h('div', { class: 'item-valor' }, moeda(i.total))),
+    aberta && !cancelado ? h('div', { class: 'item-acoes' },
+      h('button', { class: 'btn pequeno', onclick: () => editarItem(c, i) }, 'Editar'),
+      h('button', { class: 'btn pequeno perigo-leve', onclick: () => removerItem(i) },
+        i.status === 'Pendente' ? 'Remover' : 'Cancelar')) : null);
+}
+
+// ---------- Adicionar item
+
+function escolherProduto(c) {
+  const busca = h('input', { type: 'search', placeholder: 'Buscar produto…' });
+  const abas = h('div', { class: 'abas' });
+  const grade = h('div', { class: 'grade-produtos' });
+  let categoria = null;
+
+  const desenharGrade = () => {
+    const termo = busca.value.trim().toLowerCase();
+    const produtos = cardapio
+      .filter(cat => termo || categoria === null || cat.id === categoria)
+      .flatMap(cat => cat.produtos)
+      .filter(p => !termo || p.nome.toLowerCase().includes(termo));
+    encher(grade, ...(produtos.length
+      ? produtos.map(p => h('button', { class: 'produto', onclick: () => opcoesItem(c, p) },
+        h('span', { class: 'produto-nome' }, p.nome),
+        h('span', { class: 'produto-preco' }, moeda(p.preco))))
+      : [h('p', { class: 'vazio' }, cardapio.length ? 'Nenhum produto encontrado.' : 'Cardápio vazio. Cadastre produtos em "Cardápio".')]));
+  };
+  const desenharAbas = () => encher(abas, 
+    h('button', { class: 'aba' + (categoria === null ? ' ativa' : ''), onclick: () => { categoria = null; desenharAbas(); desenharGrade(); } }, 'Todos'),
+    ...cardapio.map(cat => h('button', {
+      class: 'aba' + (categoria === cat.id ? ' ativa' : ''),
+      onclick: () => { categoria = cat.id; desenharAbas(); desenharGrade(); },
+    }, cat.nome)));
+  busca.addEventListener('input', desenharGrade);
+  desenharAbas();
+  desenharGrade();
+
+  const j = janela('Adicionar item', h('div', {}, busca, abas, grade),
+    [h('button', { class: 'btn primario', onclick: () => j.fechar() }, 'Concluir')], { larga: true });
+}
+
+/** Janela de opções de um item (novo ou edição). */
+function opcoesItem(c, produto, existente) {
+  let qtd = existente?.quantidade ?? 1;
+  const ingredientes = produto?.ingredientes ?? [];
+  const adicionais = produto?.adicionais ?? [];
+
+  const chkIng = ingredientes.map(i => ({
+    i, el: h('input', { type: 'checkbox', checked: !(existente?.semIngredientes.includes(i.nome)) }),
+  }));
+  const chkAd = adicionais.map(a => ({
+    a, el: h('input', { type: 'checkbox', checked: !!existente?.adicionais.some(x => x.nome === a.nome) }),
+  }));
+  const obs = h('textarea', { rows: 2, maxlength: 200, placeholder: 'Ex.: bem passado, sem sal…' }, existente?.observacao || '');
+  const qtdEl = h('span', { class: 'qtd' }, qtd);
+  const botao = h('button', { class: 'btn primario', onclick: () => salvar() });
+
+  const precoBase = existente ? existente.precoUnitario : produto.preco;
+  const atualizar = () => {
+    qtdEl.textContent = qtd;
+    const extras = chkAd.filter(x => x.el.checked).reduce((s, x) => {
+      // Na edição, adicional que já estava mantém o preço original.
+      const antigo = existente?.adicionais.find(a => a.nome === x.a.nome);
+      return s + (antigo ? antigo.preco : x.a.preco);
+    }, 0);
+    botao.textContent = `${existente ? 'Salvar' : 'Adicionar'} · ${moeda((precoBase + extras) * qtd)}`;
+  };
+  [...chkIng, ...chkAd].forEach(x => x.el.addEventListener('change', atualizar));
+
+  const conteudo = h('div', { class: 'opcoes-item' },
+    h('div', { class: 'stepper' },
+      h('button', { class: 'btn', onclick: () => { if (qtd > 1) { qtd--; atualizar(); } } }, '−'),
+      qtdEl,
+      h('button', { class: 'btn', onclick: () => { if (qtd < 99) { qtd++; atualizar(); } } }, '+')),
+    !produto ? h('p', { class: 'aviso' }, 'Este produto não está mais ativo no cardápio: só dá para mudar quantidade e observação.') : null,
+    chkIng.length ? h('fieldset', {},
+      h('legend', {}, 'Ingredientes (desmarque para tirar)'),
+      chkIng.map(x => h('label', { class: 'check' }, x.el, x.i.nome))) : null,
+    chkAd.length ? h('fieldset', {},
+      h('legend', {}, 'Adicionais'),
+      chkAd.map(x => h('label', { class: 'check' }, x.el, x.a.nome, h('span', { class: 'sutil' }, ` +${moeda(x.a.preco)}`)))) : null,
+    campo('Observação', obs),
+    existente?.status === 'Enviado' ? h('p', { class: 'aviso' }, 'Este item já está na cozinha: ao salvar, será impresso um aviso de ALTERAÇÃO.') : null);
+
+  const salvar = () => ocupado(botao, async () => {
+    const corpo = {
+      produtoId: existente?.produtoId ?? produto.id,
+      quantidade: qtd,
+      observacao: obs.value,
+      semIngredienteIds: produto ? chkIng.filter(x => !x.el.checked).map(x => x.i.id) : null,
+      adicionalIds: produto ? chkAd.filter(x => x.el.checked).map(x => x.a.id) : null,
+    };
+    const r = existente
+      ? await tentar(() => api.put(`/comandas/${c.id}/itens/${existente.id}`, corpo))
+      : await tentar(() => api.post(`/comandas/${c.id}/itens`, corpo));
+    if (!r) return;
+    j.fechar();
+    if (existente) { avisarImpressao(r.impressao); desenhar(r.comanda); }
+    else { toast(`${qtd}x ${produto.nome} adicionado`); desenhar(r); }
+  });
+
+  atualizar();
+  const j = janela(existente ? `Editar · ${existente.nomeProduto}` : produto.nome, conteudo,
+    [h('button', { class: 'btn', onclick: () => j.fechar() }, 'Cancelar'), botao]);
+}
+
+function editarItem(c, item) {
+  const produto = cardapio.flatMap(cat => cat.produtos).find(p => p.id === item.produtoId);
+  opcoesItem(c, produto, item);
+}
+
+async function removerItem(item) {
+  const enviado = item.status === 'Enviado';
+  const ok = await confirmar(enviado ? 'Cancelar item' : 'Remover item',
+    enviado
+      ? `"${item.quantidade}x ${item.nomeProduto}" já está na cozinha. Será impresso um aviso de CANCELADO.`
+      : `Remover "${item.quantidade}x ${item.nomeProduto}"?`,
+    { textoSim: enviado ? 'Cancelar item' : 'Remover', perigo: true });
+  if (!ok) return;
+  const r = await tentar(() => api.del(`/comandas/${comandaId}/itens/${item.id}`));
+  if (r) { avisarImpressao(r.impressao); desenhar(r.comanda); }
+}
+
+// ---------- Ações da comanda
+
+async function enviar(botao) {
+  const r = await ocupado(botao, () => tentar(() => api.post(`/comandas/${comandaId}/enviar`)));
+  if (r) { avisarImpressao(r.impressao); desenhar(r.comanda); }
+}
+
+async function imprimir(botao, acao) {
+  const r = await ocupado(botao, () => tentar(() => api.post(`/comandas/${comandaId}/${acao}`)));
+  if (r) avisarImpressao(r.impressao);
+}
+
+function irFechar(pendentes) {
+  if (pendentes) {
+    toast('Envie para a cozinha (ou remova) os itens não enviados antes de fechar.', 'aviso', 5000);
+    return;
+  }
+  location.hash = `#/comanda/${comandaId}/fechar`;
+}
+
+async function cancelarComanda(c) {
+  const motivo = await perguntar('Cancelar comanda',
+    `Cancelar toda a comanda "${c.identificacao}"? Os itens que já estão na cozinha sairão num aviso de CANCELADO. Motivo (opcional):`,
+    { textoSim: 'Cancelar comanda' });
+  if (motivo === null) return;
+  const r = await tentar(() => api.post(`/comandas/${c.id}/cancelar`, { motivo }));
+  if (r) { avisarImpressao(r.impressao); toast('Comanda cancelada.'); location.hash = '#/'; }
+}
+
+async function editarCabecalho(c) {
+  const painel = await tentar(() => api.get('/painel'));
+  if (!painel) return;
+  const tipo = h('select', {},
+    h('option', { value: 'Mesa', selected: c.tipo === 'Mesa' }, 'Mesa'),
+    h('option', { value: 'Balcao', selected: c.tipo === 'Balcao' }, 'Balcão'));
+  const mesa = h('select', {}, Array.from({ length: painel.quantidadeMesas }, (_, k) =>
+    h('option', { value: k + 1, selected: c.mesa === k + 1 }, `Mesa ${k + 1}`)));
+  const cliente = h('input', { type: 'text', maxlength: 40, value: c.cliente || '' });
+  const campoMesa = campo('Mesa', mesa);
+  const sync = () => { campoMesa.hidden = tipo.value !== 'Mesa'; };
+  tipo.addEventListener('change', sync);
+  sync();
+  const botao = h('button', { class: 'btn primario', onclick: () => ocupado(botao, async () => {
+    const r = await tentar(() => api.put(`/comandas/${c.id}`, {
+      tipo: tipo.value, mesa: tipo.value === 'Mesa' ? Number(mesa.value) : null, cliente: cliente.value,
+    }));
+    if (r) { j.fechar(); desenhar(r); }
+  }) }, 'Salvar');
+  const j = janela('Mesa / cliente', h('div', {}, campo('Tipo', tipo), campoMesa, campo('Nome do cliente', cliente)),
+    [h('button', { class: 'btn', onclick: () => j.fechar() }, 'Cancelar'), botao]);
+}

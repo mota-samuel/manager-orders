@@ -1,0 +1,149 @@
+using TiuDri.Web.Domain;
+
+namespace TiuDri.Web.Impressao;
+
+/// <summary>Layouts dos cupons impressos.</summary>
+public static class Documentos
+{
+    private static string Hora(DateTime d) => d.ToString("dd/MM/yyyy HH:mm");
+
+    private static void Cabecalho(Cupom c, Comanda comanda, DateTime agora, string atendente)
+    {
+        c.Centro(comanda.Tipo == TipoComanda.Mesa ? $"MESA {comanda.Mesa}" : "BALCÃO", Tamanho.Grande, true);
+        if (!string.IsNullOrWhiteSpace(comanda.Cliente))
+            c.Centro(comanda.Cliente!, Tamanho.Alto, true);
+        c.Colunado($"Comanda #{comanda.Id}", Hora(agora));
+        c.Texto($"Atendente: {atendente}");
+        c.Separador();
+    }
+
+    /// <summary>Descrição do item para a cozinha: quantidade, retiradas, adicionais e observação.</summary>
+    private static void ItemCozinha(Cupom c, ItemComanda i)
+    {
+        c.Texto($"{i.Quantidade}x {i.NomeProduto.ToUpperInvariant()}", tam: Tamanho.Alto, negrito: true);
+        if (i.SemIngredientes.Count > 0)
+            c.Texto("SEM: " + string.Join(", ", i.SemIngredientes), negrito: true, recuo: 3);
+        if (i.Adicionais.Count > 0)
+            c.Texto("COM: " + string.Join(", ", i.Adicionais.Select(a => "+" + a.Nome)), negrito: true, recuo: 3);
+        if (!string.IsNullOrWhiteSpace(i.Observacao))
+            c.Texto("OBS: " + i.Observacao, recuo: 3);
+    }
+
+    public static Cupom PedidoCozinha(Comanda comanda, IEnumerable<ItemComanda> itens, string atendente,
+        DateTime agora, int colunas, bool reimpressao = false)
+    {
+        var c = new Cupom(colunas);
+        c.Centro(reimpressao ? "*** REIMPRESSÃO ***" : "PEDIDO", Tamanho.Alto, true);
+        Cabecalho(c, comanda, agora, atendente);
+        foreach (var i in itens)
+        {
+            ItemCozinha(c, i);
+            c.Separador();
+        }
+        return c;
+    }
+
+    public static Cupom Alteracao(Comanda comanda, ItemComanda antes, ItemComanda depois, string atendente,
+        DateTime agora, int colunas)
+    {
+        var c = new Cupom(colunas);
+        c.Centro("*** ALTERAÇÃO ***", Tamanho.Grande, true);
+        Cabecalho(c, comanda, agora, atendente);
+        c.Texto("ERA:", negrito: true);
+        ItemCozinha(c, antes);
+        c.Separador('=');
+        c.Texto("AGORA:", negrito: true);
+        ItemCozinha(c, depois);
+        c.Separador();
+        return c;
+    }
+
+    public static Cupom Cancelamento(Comanda comanda, IEnumerable<ItemComanda> itens, string atendente,
+        DateTime agora, int colunas, string? motivo = null)
+    {
+        var c = new Cupom(colunas);
+        c.Centro("*** CANCELADO ***", Tamanho.Grande, true);
+        Cabecalho(c, comanda, agora, atendente);
+        c.Texto("NÃO PREPARAR:", negrito: true);
+        foreach (var i in itens)
+        {
+            ItemCozinha(c, i);
+            c.Separador();
+        }
+        if (!string.IsNullOrWhiteSpace(motivo))
+            c.Texto("Motivo: " + motivo);
+        return c;
+    }
+
+    private static void Conta(Cupom c, Comanda comanda, Configuracao cfg, DateTime agora, string atendente)
+    {
+        c.Centro(cfg.NomeLoja, Tamanho.Alto, true);
+        c.Vazia();
+        c.Texto(comanda.Identificacao, negrito: true);
+        c.Colunado($"Comanda #{comanda.Id}", Hora(agora));
+        c.Texto($"Atendente: {atendente}");
+        c.Separador();
+        c.Colunado("QTD ITEM", "VALOR", negrito: true);
+        foreach (var grupo in comanda.ItensAtivos
+                     .GroupBy(i => (i.NomeProduto, i.PrecoUnitarioComAdicionais,
+                         Adic: string.Join(", ", i.Adicionais.Select(a => a.Nome)))))
+        {
+            var qtd = grupo.Sum(i => i.Quantidade);
+            c.Colunado($"{qtd}x {grupo.Key.NomeProduto}", Moeda.N(grupo.Sum(i => i.Total)));
+            if (grupo.Key.Adic.Length > 0)
+                c.Texto("+ " + grupo.Key.Adic, recuo: 3);
+            if (qtd > 1)
+                c.Texto($"{Moeda.N(grupo.Key.PrecoUnitarioComAdicionais)} cada", recuo: 3);
+        }
+        c.Separador();
+        c.Colunado("Subtotal", Moeda.N(comanda.Subtotal));
+        if (comanda.TaxaServico > 0) c.Colunado("Taxa de serviço", Moeda.N(comanda.TaxaServico));
+        if (comanda.Desconto > 0) c.Colunado("Desconto", "-" + Moeda.N(comanda.Desconto));
+        c.Colunado("TOTAL", Moeda.F(comanda.Total), negrito: true, tam: Tamanho.Alto);
+    }
+
+    public static Cupom PreConta(Comanda comanda, Configuracao cfg, string atendente, DateTime agora, int colunas)
+    {
+        var c = new Cupom(colunas);
+        c.Centro("CONFERÊNCIA DE CONTA", negrito: true);
+        Conta(c, comanda, cfg, agora, atendente);
+        c.Separador();
+        c.Centro("NÃO É DOCUMENTO FISCAL");
+        return c;
+    }
+
+    public static Cupom Comprovante(Comanda comanda, Configuracao cfg, DateTime agora, int colunas, bool reimpressao = false)
+    {
+        var c = new Cupom(colunas);
+        if (reimpressao) c.Centro("*** 2ª VIA ***", negrito: true);
+        Conta(c, comanda, cfg, comanda.FechadaEm ?? agora, comanda.FechadaPor ?? "");
+        c.Separador();
+        c.Texto("PAGAMENTO", negrito: true);
+        foreach (var p in comanda.Pagamentos)
+        {
+            c.Colunado(Rotulos.De(p.Forma), Moeda.N(p.ValorRecebido));
+        }
+        if (comanda.Troco > 0) c.Colunado("TROCO", Moeda.F(comanda.Troco), negrito: true, tam: Tamanho.Alto);
+        c.Separador();
+        if (!string.IsNullOrWhiteSpace(cfg.MensagemRodape)) c.Centro(cfg.MensagemRodape!);
+        c.Centro("NÃO É DOCUMENTO FISCAL");
+        return c;
+    }
+
+    public static Cupom Teste(Impressora imp, string nomeLoja, DateTime agora)
+    {
+        var c = new Cupom(imp.Colunas);
+        c.Centro(nomeLoja, Tamanho.Grande, true);
+        c.Centro("Teste de impressão", Tamanho.Alto);
+        c.Separador();
+        c.Texto($"Impressora: {imp.Nome}");
+        c.Texto($"Data: {Hora(agora)}");
+        c.Texto("Acentos: ação, pão, café, você, À, Ç");
+        c.Colunado("Item alinhado", Moeda.N(1234.5m));
+        c.Texto(string.Concat(Enumerable.Range(1, imp.Colunas).Select(i => (char)('0' + i % 10))));
+        c.Separador();
+        c.Centro("Se a régua acima coube em uma linha,");
+        c.Centro("a largura está correta.");
+        return c;
+    }
+}
