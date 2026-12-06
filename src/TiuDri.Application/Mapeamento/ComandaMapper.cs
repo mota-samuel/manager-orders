@@ -25,7 +25,8 @@ public static class ComandaMapper
     public static ResponseItemComandaJson ParaResposta(this ItemComanda i) => new(
         i.Id, i.ProdutoId, i.NomeProduto, i.PrecoUnitario, i.Quantidade, i.Observacao, i.SemIngredientes,
         i.Adicionais.Select(a => new ResponseAdicionalDoItemJson(a.Nome, a.Preco)).ToList(), i.AjusteTroca, i.Bebida, i.EntregarAgora, i.Status.ParaComunicacao(),
-        i.LancadoEm, i.LancadoPor, i.EnviadoEm, i.CanceladoEm, i.CanceladoPor, i.Total, i.Parcial, i.PeloCliente);
+        i.LancadoEm, i.LancadoPor, i.EnviadoEm, i.CanceladoEm, i.CanceladoPor, i.Total, i.Parcial, i.PeloCliente,
+        i.Retirados.Select(r => new ResponseIngredienteRetiradoJson(r.Nome, r.Quantidade, r.DeTotal, r.Desconto)).ToList(), i.DescontoRetirada);
 
     public static ResponseChamadoJson ParaResposta(this Chamado c) => new(c.Id, c.Mesa, c.Tipo.ParaComunicacao(), c.CriadoEm);
 

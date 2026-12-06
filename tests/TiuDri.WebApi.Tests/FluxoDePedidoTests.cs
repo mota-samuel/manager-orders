@@ -131,6 +131,41 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
     }
 
     [Fact]
+    public async Task Duplo_tira_1_ou_os_2_hamburgueres_e_o_preco_acompanha()
+    {
+        var http = await ClienteIdentificado("Gil");
+        var categoria = await Json(await http.PostAsJsonAsync("/api/categorias", new { nome = "Duplos", ordem = 6 }));
+        var hamb = (await Json(await http.PostAsJsonAsync("/api/ingredientes", new { nome = "Hambúrguer", descontoAoTirar = 8 }))).GetProperty("id").GetInt32();
+        var tomate = (await Json(await http.PostAsJsonAsync("/api/ingredientes", new { nome = "Tomate" }))).GetProperty("id").GetInt32();
+        var produtoId = (await Json(await http.PostAsJsonAsync("/api/produtos", new
+        {
+            nome = "Hambúrguer Duplo", preco = 32, categoriaId = categoria.GetProperty("id").GetInt32(), ativo = true,
+            ingredientes = new[] { new { ingredienteId = hamb, quantidade = 2 }, new { ingredienteId = tomate, quantidade = 1 } },
+        }))).GetProperty("id").GetInt32();
+
+        var noCardapio = (await Json(await http.GetAsync("/api/cardapio"))).EnumerateArray()
+            .SelectMany(c => c.GetProperty("produtos").EnumerateArray()).First(p => p.GetProperty("id").GetInt32() == produtoId);
+        var ingHamb = noCardapio.GetProperty("ingredientes").EnumerateArray().First(i => i.GetProperty("id").GetInt32() == hamb);
+        Assert.Equal(2, ingHamb.GetProperty("quantidade").GetInt32());
+        Assert.Equal(8m, ingHamb.GetProperty("descontoAoTirar").GetDecimal());
+
+        var id = (await Json(await http.PostAsJsonAsync("/api/comandas", new { tipo = "Balcao", cliente = "Rui" }))).GetProperty("id").GetInt32();
+        var c = await Json(await http.PostAsJsonAsync($"/api/comandas/{id}/itens", new { produtoId, quantidade = 1, semIngredienteIds = new[] { hamb } }));
+        var item = c.GetProperty("itens")[0];
+        Assert.Equal("1 de 2 Hambúrguer", item.GetProperty("semIngredientes")[0].GetString());
+        Assert.Equal(24m, item.GetProperty("total").GetDecimal());
+
+        var itemId = item.GetProperty("id").GetInt32();
+        c = await Json(await http.PutAsJsonAsync($"/api/comandas/{id}/itens/{itemId}", new { produtoId, quantidade = 1, semIngredienteIds = new[] { hamb, hamb, tomate } }));
+        item = c.GetProperty("comanda").GetProperty("itens")[0];
+        Assert.Equal(16m, item.GetProperty("total").GetDecimal());
+        Assert.Equal(2, item.GetProperty("retirados").EnumerateArray().First(r => r.GetProperty("nome").GetString() == "Hambúrguer").GetProperty("quantidade").GetInt32());
+
+        var demais = await http.PutAsJsonAsync($"/api/comandas/{id}/itens/{itemId}", new { produtoId, quantidade = 1, semIngredienteIds = new[] { hamb, hamb, hamb } });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, demais.StatusCode);
+    }
+
+    [Fact]
     public async Task Informa_os_enderecos_da_rede()
     {
         var http = await ClienteIdentificado("Edu");
@@ -241,7 +276,8 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
         // Equipe: painel mostra o chamado e o pedido a conferir
         var painel = await Json(await http.GetAsync("/api/painel"));
         var chamado = Assert.Single(painel.GetProperty("chamados").EnumerateArray(), c => c.GetProperty("mesa").GetInt32() == 9);
-        var comanda = Assert.Single(painel.GetProperty("comandas").EnumerateArray(), c => c.GetProperty("mesa").GetInt32() == 9);
+        var comanda = Assert.Single(painel.GetProperty("comandas").EnumerateArray(),
+            c => c.GetProperty("mesa").ValueKind == JsonValueKind.Number && c.GetProperty("mesa").GetInt32() == 9);
         Assert.Equal(1, comanda.GetProperty("qtdDoCliente").GetInt32());   // linhas de pedido, como os "não enviados"
 
         var envio = await Json(await http.PostAsync($"/api/comandas/{comanda.GetProperty("id").GetInt32()}/enviar", null));

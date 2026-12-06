@@ -16,7 +16,9 @@ async function desenhar() {
   const conteudo = {
     produtos: () => listaProdutos(d),
     categorias: () => listaSimples(categorias, c => [c.nome, `${c.qtdProdutos} produto(s)`, c.bebida && 'bebidas', !c.ativo && 'inativa'], c => formCategoria(c)),
-    ingredientes: () => listaSimples(ingredientes, i => [i.nome, i.valorTroca != null ? `troca ${moeda(i.valorTroca)}` : 'troca sem valor', `usado em ${i.qtdProdutos} produto(s)`], i => formIngrediente(i)),
+    ingredientes: () => listaSimples(ingredientes, i => [i.nome,
+      i.descontoAoTirar != null ? `tirar −${moeda(i.descontoAoTirar)}` : null,
+      i.valorTroca != null ? `troca ${moeda(i.valorTroca)}` : 'troca sem valor', `usado em ${i.qtdProdutos} produto(s)`].filter(Boolean), i => formIngrediente(i)),
     adicionais: () => listaSimples(adicionais, a => [a.nome, moeda(a.preco), !a.ativo && 'inativo'], a => formAdicional(a)),
   }[aba];
 
@@ -94,12 +96,29 @@ function formProduto(p, d) {
   const ativo = h('input', { type: 'checkbox', checked: p ? p.ativo : true });
 
   // Listas de marcação com opção de criar na hora.
-  const marcados = { ing: new Set(p?.ingredienteIds ?? []), ad: new Set(p?.adicionalIds ?? []) };
+  // Ingredientes: id → quantidade no produto (Hambúrguer Duplo = 2 hambúrgueres).
+  const marcados = {
+    ing: new Map(p?.ingredientes?.map(i => [i.ingredienteId, i.quantidade]) ?? (p?.ingredienteIds ?? []).map(id => [id, 1])),
+    ad: new Set(p?.adicionalIds ?? []),
+  };
   const caixaIng = h('div', { class: 'checks' });
   const caixaAd = h('div', { class: 'checks' });
   const desenharChecks = () => {
-    encher(caixaIng, ...d.ingredientes.map(i => chk(marcados.ing, i.id, i.nome)));
+    encher(caixaIng, ...d.ingredientes.map(i => chkIngrediente(i)));
     encher(caixaAd, ...d.adicionais.map(a => chk(marcados.ad, a.id, `${a.nome} (+${moeda(a.preco)})`)));
+  };
+  // Marcado mostra a quantidade: 1 é o normal; 2 ou mais quando o lanche leva repetido.
+  const chkIngrediente = i => {
+    const el = h('input', { type: 'checkbox', checked: marcados.ing.has(i.id) });
+    const qtd = h('select', { class: 'qtd-ing', 'aria-label': `Quantidade de ${i.nome}`, title: 'Quantos o lanche leva' },
+      Array.from({ length: 10 }, (_, k) => h('option', { value: k + 1, selected: (marcados.ing.get(i.id) ?? 1) === k + 1 }, `${k + 1}×`)));
+    qtd.hidden = !el.checked;
+    el.addEventListener('change', () => {
+      if (el.checked) marcados.ing.set(i.id, Number(qtd.value)); else marcados.ing.delete(i.id);
+      qtd.hidden = !el.checked;
+    });
+    qtd.addEventListener('change', () => marcados.ing.set(i.id, Number(qtd.value)));
+    return h('div', { class: 'check-ing' }, h('label', { class: 'check' }, el, i.nome), qtd);
   };
   const chk = (set, id, texto) => {
     const el = h('input', { type: 'checkbox', checked: set.has(id) });
@@ -113,7 +132,7 @@ function formProduto(p, d) {
       if (!n.value.trim()) return;
       if (tipo === 'ing') {
         const r = await tentar(() => api.post('/ingredientes', { nome: n.value }));
-        if (r) { d.ingredientes.push({ id: r.id, nome: n.value.trim() }); marcados.ing.add(r.id); }
+        if (r) { d.ingredientes.push({ id: r.id, nome: n.value.trim() }); marcados.ing.set(r.id, 1); }
       } else {
         const v = lerPreco(pr); if (v === null) return;
         const r = await tentar(() => api.post('/adicionais', { nome: n.value, preco: v, ativo: true }));
@@ -132,14 +151,17 @@ function formProduto(p, d) {
     campo('Categoria', categoria),
     campo('Descrição (opcional)', descricao),
     h('label', { class: 'check' }, ativo, 'Ativo (aparece na tela de pedidos)'),
-    h('fieldset', { class: 'inteiro' }, h('legend', {}, 'Ingredientes (o atendente pode retirar: "sem cebola")'), caixaIng, criarRapido('ing')),
+    h('fieldset', { class: 'inteiro' }, h('legend', {}, 'Ingredientes (o atendente pode retirar: "sem cebola")'),
+      h('small', { class: 'sutil' }, 'Leva mais de um (ex.: Duplo = 2× Hambúrguer)? Escolha a quantidade ao lado: o cliente pode tirar 1 ou todos.'),
+      caixaIng, criarRapido('ing')),
     h('fieldset', { class: 'inteiro' }, h('legend', {}, 'Adicionais pagos permitidos'), caixaAd, criarRapido('ad'))),
   {
     salvar: async () => {
       const v = lerPreco(preco); if (v === null) return false;
       return salvarVia(p?.id, '/produtos', {
         nome: nome.value, preco: v, categoriaId: Number(categoria.value), descricao: descricao.value, ativo: ativo.checked,
-        ingredienteIds: [...marcados.ing], adicionalIds: [...marcados.ad],
+        ingredienteIds: [...marcados.ing.keys()], adicionalIds: [...marcados.ad],
+        ingredientes: [...marcados.ing].map(([ingredienteId, quantidade]) => ({ ingredienteId, quantidade })),
       });
     },
     excluir: p && (() => tentar(() => api.del(`/produtos/${p.id}`))),
@@ -165,14 +187,18 @@ function formCategoria(c) {
 function formIngrediente(i) {
   const nome = h('input', { type: 'text', value: i?.nome ?? '', maxlength: 60 });
   const valor = h('input', { type: 'text', inputmode: 'decimal', value: i?.valorTroca != null ? valorParaCampo(i.valorTroca) : '', placeholder: 'sem valor' });
+  const desconto = h('input', { type: 'text', inputmode: 'decimal', value: i?.descontoAoTirar != null ? valorParaCampo(i.descontoAoTirar) : '', placeholder: 'não muda o preço' });
   formulario(i ? 'Editar ingrediente' : 'Novo ingrediente', h('div', {},
     campo('Nome', nome),
+    campo('Desconto ao tirar (R$ por unidade)', desconto,
+      'Ex.: hambúrguer = 8,00 → tirar 1 do Duplo abate 8,00; tirar os 2 abate 16,00. Vazio = tirar não muda o preço (alface, tomate…).'),
     campo('Valor na troca (R$)', valor,
       'Quanto vale quando o cliente tira este ingrediente e coloca outro (ex.: bacon = 9,00). Só serve de referência para o atendente. Pode deixar vazio.')), {
     salvar: async () => {
-      let v = null;
+      let v = null, dsc = null;
       if (valor.value.trim()) { v = lerPreco(valor); if (v === null) return false; }
-      return salvarVia(i?.id, '/ingredientes', { nome: nome.value, valorTroca: v });
+      if (desconto.value.trim()) { dsc = lerPreco(desconto); if (dsc === null) return false; }
+      return salvarVia(i?.id, '/ingredientes', { nome: nome.value, valorTroca: v, descontoAoTirar: dsc });
     },
     excluir: i && (() => tentar(() => api.del(`/ingredientes/${i.id}`))),
     textoExcluir: `Excluir "${i?.nome}"? Ele sai de todos os produtos.`,

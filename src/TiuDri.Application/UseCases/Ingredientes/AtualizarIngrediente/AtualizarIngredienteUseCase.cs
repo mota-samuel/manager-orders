@@ -8,7 +8,7 @@ public class AtualizarIngredienteUseCase(IIngredienteRepository repositorio, IUn
     {
         new IngredienteValidator().ValidarOuLancar(request);
         var entidade = await repositorio.PorId(id) ?? throw new NotFoundException(MensagensDeErro.INGREDIENTE_NAO_ENCONTRADO);
-        entidade.Atualizar(request.Nome!, request.ValorTroca);
+        entidade.Atualizar(request.Nome!, request.ValorTroca, request.DescontoAoTirar);
         await unitOfWork.Commit();
         notificador.Publicar(Eventos.Cardapio);
     }

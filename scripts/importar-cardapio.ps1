@@ -22,20 +22,21 @@ $ErrorActionPreference = "Stop"
 # ---------------------------------------------------------------------------------------------
 # CARDÁPIO
 # Lanches: código, nome, descrição (como no cardápio), preço e ingredientes que o cliente pode tirar.
+# "2x Hambúrguer" = o lanche leva 2 (o cliente pode tirar 1 ou os 2).
 # ---------------------------------------------------------------------------------------------
 
 $lanches = [ordered]@{
     "Lanches de Hambúrguer" = @(
-        @("02", "Hambúrguer Duplo", "2 hambúrgueres, 2 ovos, presunto, queijo e tomate", 32.00, @("Hambúrguer", "Ovo", "Presunto", "Queijo", "Tomate")),
+        @("02", "Hambúrguer Duplo", "2 hambúrgueres, 2 ovos, presunto, queijo e tomate", 32.00, @("2x Hambúrguer", "2x Ovo", "Presunto", "Queijo", "Tomate")),
         @("03", "X-Bacon", "Hambúrguer, bacon, presunto, queijo, milho e tomate", 30.00, @("Hambúrguer", "Bacon", "Presunto", "Queijo", "Milho", "Tomate")),
-        @("04", "X-Egg", "Hambúrguer, 2 ovos, presunto, queijo, tomate e alface", 30.00, @("Hambúrguer", "Ovo", "Presunto", "Queijo", "Tomate", "Alface")),
+        @("04", "X-Egg", "Hambúrguer, 2 ovos, presunto, queijo, tomate e alface", 30.00, @("Hambúrguer", "2x Ovo", "Presunto", "Queijo", "Tomate", "Alface")),
         @("05", "X-Salada", "Hambúrguer, presunto, queijo, milho, batata palha, tomate e alface", 27.00, @("Hambúrguer", "Presunto", "Queijo", "Milho", "Batata palha", "Tomate", "Alface")),
-        @("06", "X-Burguer", "Hambúrguer, 2 queijos e tomate", 20.00, @("Hambúrguer", "Queijo", "Tomate")),
+        @("06", "X-Burguer", "Hambúrguer, 2 queijos e tomate", 20.00, @("Hambúrguer", "2x Queijo", "Tomate")),
         @("29", "K-Burguer", "Hambúrguer, salsicha, bacon, presunto, queijo, milho e tomate", 32.00, @("Hambúrguer", "Salsicha", "Bacon", "Presunto", "Queijo", "Milho", "Tomate")),
-        @("30", "Duplo Cheddar", "2 hambúrgueres, bacon, 2 fatias de queijo e cheddar", 37.00, @("Hambúrguer", "Bacon", "Queijo", "Cheddar"))
+        @("30", "Duplo Cheddar", "2 hambúrgueres, bacon, 2 fatias de queijo e cheddar", 37.00, @("2x Hambúrguer", "Bacon", "2x Queijo", "Cheddar"))
     )
     "Lanches de Frango" = @(
-        @("08", "Frangão", "Frango, 2 ovos, presunto, queijo, bacon, cheddar ou catupiry", 37.00, @("Frango", "Ovo", "Presunto", "Queijo", "Bacon", "Cheddar", "Catupiry")),
+        @("08", "Frangão", "Frango, 2 ovos, presunto, queijo, bacon, cheddar ou catupiry", 37.00, @("Frango", "2x Ovo", "Presunto", "Queijo", "Bacon", "Cheddar", "Catupiry")),
         @("09", "X-Frango", "Frango, bacon, ovo, presunto, queijo e tomate", 32.00, @("Frango", "Bacon", "Ovo", "Presunto", "Queijo", "Tomate")),
         @("10", "X-Frango Catupiry", "Frango, catupiry, bacon, batata palha e milho", 32.00, @("Frango", "Catupiry", "Bacon", "Batata palha", "Milho")),
         @("11", "Franguinho", "Frango, presunto, queijo, tomate e alface", 27.00, @("Frango", "Presunto", "Queijo", "Tomate", "Alface"))
@@ -171,7 +172,20 @@ function Chamar([string]$metodo, [string]$caminho, $dados) {
     }
 }
 
-function Chave([string]$nome) { return $nome.Trim().ToLowerInvariant() }
+function Chave([string]$nome) { return (SemQtd $nome).Trim().ToLowerInvariant() }
+
+# "2x Hambúrguer" -> "Hambúrguer" e 2
+function SemQtd([string]$nome) { return ($nome -replace '^\s*\d+\s*x\s+', '') }
+function Qtd([string]$nome) { if ($nome -match '^\s*(\d+)\s*x\s+') { return [int]$Matches[1] } return 1 }
+
+function Composicao($mapa, $nomes) {
+    $lista = @()
+    foreach ($n in $nomes) {
+        if (-not $mapa.ContainsKey((Chave $n))) { throw "Não encontrei '$n' no cadastro." }
+        $lista += @{ ingredienteId = [int]$mapa[(Chave $n)]; quantidade = (Qtd $n) }
+    }
+    return , $lista
+}
 
 function Mapa($lista) {
     $m = @{}
@@ -221,7 +235,7 @@ try {
             foreach ($nome in $l[4]) {
                 $valor = $valorTroca[(Chave $nome)]
                 if (-not $ingredientes.ContainsKey((Chave $nome))) {
-                    $r = Chamar "POST" "/api/ingredientes" @{ nome = $nome; valorTroca = $valor }
+                    $r = Chamar "POST" "/api/ingredientes" @{ nome = (SemQtd $nome); valorTroca = $valor }
                     $ingredientes[(Chave $nome)] = $r.id
                     $criados.ingredientes++
                 } elseif ($semValor.ContainsKey((Chave $nome)) -and $null -ne $valor) {
@@ -248,12 +262,12 @@ try {
 
     # Produtos.
     $produtos = Mapa (Chamar "GET" "/api/produtos" $null)
-    function CriarProduto([string]$nome, $descricao, [decimal]$preco, [string]$categoria, $ingredienteIds, $adicionalIds) {
+    function CriarProduto([string]$nome, $descricao, [decimal]$preco, [string]$categoria, $composicao, $adicionalIds) {
         if ($produtos.ContainsKey((Chave $nome))) { return }
         $null = Chamar "POST" "/api/produtos" @{
             nome = $nome; descricao = $descricao; preco = $preco; ativo = $true
             categoriaId = [int]$categorias[(Chave $categoria)]
-            ingredienteIds = $ingredienteIds; adicionalIds = $adicionalIds
+            ingredienteIds = @($composicao | ForEach-Object { $_.ingredienteId }); ingredientes = $composicao; adicionalIds = $adicionalIds
         }
         $produtos[(Chave $nome)] = 0
         $criados.produtos++
@@ -262,7 +276,7 @@ try {
     foreach ($categoria in $lanches.Keys) {
         foreach ($l in $lanches[$categoria]) {
             # O código vem antes do nome: a lista fica em ordem de código e a cozinha reconhece pelo número.
-            CriarProduto "$($l[0]) - $($l[1])" $l[2] $l[3] $categoria (Ids $ingredientes $l[4]) $todosAdicionais
+            CriarProduto "$($l[0]) - $($l[1])" $l[2] $l[3] $categoria (Composicao $ingredientes $l[4]) $todosAdicionais
         }
     }
     foreach ($p in $porcoes) { CriarProduto $p[0] $p[1] $p[2] "Porções" @() @() }

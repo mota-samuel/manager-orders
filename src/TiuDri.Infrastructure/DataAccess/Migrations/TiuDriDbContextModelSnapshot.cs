@@ -32,21 +32,6 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                     b.ToTable("ProdutoAdicionais", (string)null);
                 });
 
-            modelBuilder.Entity("IngredienteProduto", b =>
-                {
-                    b.Property<int>("IngredientesId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("ProdutosId")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("IngredientesId", "ProdutosId");
-
-                    b.HasIndex("ProdutosId");
-
-                    b.ToTable("ProdutoIngredientes", (string)null);
-                });
-
             modelBuilder.Entity("TiuDri.Domain.Entities.Adicional", b =>
                 {
                     b.Property<int>("Id")
@@ -377,6 +362,9 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<decimal?>("DescontoAoTirar")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -516,6 +504,28 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                     b.ToTable("Produtos");
                 });
 
+            modelBuilder.Entity("TiuDri.Domain.Entities.ProdutoIngrediente", b =>
+                {
+                    b.Property<int>("IngredienteId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("IngredientesId");
+
+                    b.Property<int>("ProdutoId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("ProdutosId");
+
+                    b.Property<int>("Quantidade")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(1);
+
+                    b.HasKey("IngredienteId", "ProdutoId");
+
+                    b.HasIndex("ProdutoId");
+
+                    b.ToTable("ProdutoIngredientes", (string)null);
+                });
+
             modelBuilder.Entity("TiuDri.Domain.Entities.RecebimentoParcial", b =>
                 {
                     b.Property<int>("Id")
@@ -570,21 +580,6 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("IngredienteProduto", b =>
-                {
-                    b.HasOne("TiuDri.Domain.Entities.Ingrediente", null)
-                        .WithMany()
-                        .HasForeignKey("IngredientesId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("TiuDri.Domain.Entities.Produto", null)
-                        .WithMany()
-                        .HasForeignKey("ProdutosId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("TiuDri.Domain.Entities.DestinoImpressao", b =>
                 {
                     b.HasOne("TiuDri.Domain.Entities.Impressora", "Impressora")
@@ -602,6 +597,38 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                         .HasForeignKey("ComandaId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.OwnsMany("TiuDri.Domain.ValueObjects.IngredienteRetirado", "Retirados", b1 =>
+                        {
+                            b1.Property<int>("ItemComandaId")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<int>("DeTotal")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<decimal>("Desconto")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<string>("Nome")
+                                .IsRequired()
+                                .HasColumnType("TEXT");
+
+                            b1.Property<int>("Quantidade")
+                                .HasColumnType("INTEGER");
+
+                            b1.HasKey("ItemComandaId", "Id");
+
+                            b1.ToTable("ItensComanda");
+
+                            b1.ToJson("Retirados");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ItemComandaId");
+                        });
 
                     b.OwnsMany("TiuDri.Domain.ValueObjects.ItemAdicional", "Adicionais", b1 =>
                         {
@@ -630,6 +657,8 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                         });
 
                     b.Navigation("Adicionais");
+
+                    b.Navigation("Retirados");
                 });
 
             modelBuilder.Entity("TiuDri.Domain.Entities.Pagamento", b =>
@@ -650,6 +679,23 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                         .IsRequired();
 
                     b.Navigation("Categoria");
+                });
+
+            modelBuilder.Entity("TiuDri.Domain.Entities.ProdutoIngrediente", b =>
+                {
+                    b.HasOne("TiuDri.Domain.Entities.Ingrediente", "Ingrediente")
+                        .WithMany("Produtos")
+                        .HasForeignKey("IngredienteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TiuDri.Domain.Entities.Produto", null)
+                        .WithMany("Ingredientes")
+                        .HasForeignKey("ProdutoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Ingrediente");
                 });
 
             modelBuilder.Entity("TiuDri.Domain.Entities.RecebimentoParcial", b =>
@@ -673,6 +719,16 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                     b.Navigation("Pagamentos");
 
                     b.Navigation("Parciais");
+                });
+
+            modelBuilder.Entity("TiuDri.Domain.Entities.Ingrediente", b =>
+                {
+                    b.Navigation("Produtos");
+                });
+
+            modelBuilder.Entity("TiuDri.Domain.Entities.Produto", b =>
+                {
+                    b.Navigation("Ingredientes");
                 });
 #pragma warning restore 612, 618
         }

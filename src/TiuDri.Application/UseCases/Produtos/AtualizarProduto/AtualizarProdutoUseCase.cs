@@ -13,7 +13,7 @@ public class AtualizarProdutoUseCase(
         if (!await categorias.Existe(request.CategoriaId)) throw new RegraDeNegocioException(MensagensDeErro.CATEGORIA_OBRIGATORIA);
 
         produto.Atualizar(request.Nome!, request.Descricao, request.Preco, request.CategoriaId, request.Ativo);
-        produto.DefinirIngredientes(await ingredientes.PorIds(request.IngredienteIds ?? []));
+        produto.DefinirIngredientes(await ComposicaoDoProduto.Montar(request, ingredientes));
         produto.DefinirAdicionais(await adicionais.PorIds(request.AdicionalIds ?? []));
         await unitOfWork.Commit();
         notificador.Publicar(Eventos.Cardapio);

@@ -10,7 +10,7 @@ public class CategoriaRepository(TiuDriDbContext db) : ICategoriaRepository
 
     public Task<List<Categoria>> ListarCardapio() => db.Categorias.AsNoTracking()
         .Where(c => c.Ativo)
-        .Include(c => c.Produtos.Where(p => p.Ativo)).ThenInclude(p => p.Ingredientes)
+        .Include(c => c.Produtos.Where(p => p.Ativo)).ThenInclude(p => p.Ingredientes).ThenInclude(pi => pi.Ingrediente)
         .Include(c => c.Produtos.Where(p => p.Ativo)).ThenInclude(p => p.Adicionais)
         .AsSplitQuery().ToListAsync();
 
@@ -24,11 +24,11 @@ public class CategoriaRepository(TiuDriDbContext db) : ICategoriaRepository
 public class ProdutoRepository(TiuDriDbContext db) : IProdutoRepository
 {
     public Task<List<Produto>> Listar() => db.Produtos.AsNoTracking()
-        .Include(p => p.Categoria).Include(p => p.Ingredientes).Include(p => p.Adicionais)
+        .Include(p => p.Categoria).Include(p => p.Ingredientes).ThenInclude(pi => pi.Ingrediente).Include(p => p.Adicionais)
         .AsSplitQuery().ToListAsync();
 
     public Task<Produto?> PorId(int id) => db.Produtos
-        .Include(p => p.Categoria).Include(p => p.Ingredientes).Include(p => p.Adicionais)
+        .Include(p => p.Categoria).Include(p => p.Ingredientes).ThenInclude(pi => pi.Ingrediente).Include(p => p.Adicionais)
         .AsSplitQuery().FirstOrDefaultAsync(p => p.Id == id);
 
     public async Task Adicionar(Produto produto) => await db.Produtos.AddAsync(produto);

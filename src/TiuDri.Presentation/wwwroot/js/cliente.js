@@ -1,6 +1,7 @@
 // Tela do cliente na mesa (QR Code): ver cardápio, montar o pedido, acompanhar a conta e chamar o garçom.
 import { api, ErroApi } from './api.js';
 import { h, moeda, toast, encher } from './ui.js';
+import { chipsIngredientes, contarIds, idsTirados, descontoTotal, textoRetirada } from './ingredientes.js';
 
 const [, mesa, token] = location.pathname.match(/^\/m\/(\d+)\/([0-9a-fA-F]+)/) ?? [];
 const base = `/publico/mesas/${mesa}/${token}`;
@@ -25,7 +26,7 @@ function precoLinha(l) {
   const p = produtoPorId(l.produtoId);
   if (!p) return 0;
   const adic = p.adicionais.filter(a => l.adicionalIds.includes(a.id)).reduce((s, a) => s + a.preco, 0);
-  return (p.preco + adic) * l.quantidade;
+  return (p.preco - descontoTotal(p.ingredientes, contarIds(l.semIngredienteIds), p.preco) + adic) * l.quantidade;
 }
 
 function telaErro(msg) {
@@ -74,7 +75,7 @@ function desenharCardapio() {
       h('div', { class: 'cli-produto-info' },
         h('strong', {}, p.nome),
         p.descricao ? h('small', {}, p.descricao) : null,
-        p.ingredientes.length && !p.descricao ? h('small', {}, p.ingredientes.map(i => i.nome).join(', ')) : null,
+        p.ingredientes.length && !p.descricao ? h('small', {}, p.ingredientes.map(i => (i.quantidade > 1 ? `${i.quantidade}× ` : '') + i.nome).join(', ')) : null,
         h('span', { class: 'cli-preco' }, moeda(p.preco))),
       h('span', { class: 'cli-mais', 'aria-hidden': 'true' }, '+'))))));
 }
@@ -95,7 +96,9 @@ function folha(conteudo, rodape) {
 
 function abrirProduto(p, linhaExistente = null, indice = -1) {
   let qtd = linhaExistente?.quantidade ?? 1;
-  const sem = new Set(linhaExistente?.semIngredienteIds ?? []);
+  // Só os ingredientes que ainda existem no produto (o cardápio pode ter mudado desde que foi pro carrinho).
+  const sem = new Map([...contarIds(linhaExistente?.semIngredienteIds)]
+    .filter(([id, n]) => p.ingredientes.some(i => i.id === id && n <= (i.quantidade ?? 1))));
   const com = new Set(linhaExistente?.adicionalIds ?? []);
   let agora = linhaExistente?.entregarAgora ?? true;
   const obs = h('textarea', { rows: 2, maxlength: 200, placeholder: 'Ex.: bem passado, sem sal…' });
@@ -106,7 +109,8 @@ function abrirProduto(p, linhaExistente = null, indice = -1) {
   const atualizar = () => {
     qtdEl.textContent = qtd;
     const adic = p.adicionais.filter(a => com.has(a.id)).reduce((s, a) => s + a.preco, 0);
-    botao.textContent = `${linhaExistente ? 'Salvar' : 'Adicionar'} · ${moeda((p.preco + adic) * qtd)}`;
+    const desconto = descontoTotal(p.ingredientes, sem, p.preco);
+    botao.textContent = `${linhaExistente ? 'Salvar' : 'Adicionar'} · ${moeda((p.preco - desconto + adic) * qtd)}`;
   };
   const marcar = (conjunto, id, ligado) => { ligado ? conjunto.add(id) : conjunto.delete(id); atualizar(); };
 
@@ -115,12 +119,8 @@ function abrirProduto(p, linhaExistente = null, indice = -1) {
     p.descricao ? h('p', { class: 'sutil' }, p.descricao) : null,
     h('p', { class: 'cli-preco grande' }, moeda(p.preco)),
     p.ingredientes.length ? h('fieldset', {},
-      h('legend', {}, 'Ingredientes · desmarque o que não quer'),
-      p.ingredientes.map(i => {
-        const c = h('input', { type: 'checkbox', checked: !sem.has(i.id) });
-        c.addEventListener('change', () => marcar(sem, i.id, !c.checked));
-        return h('label', { class: 'check' }, c, i.nome);
-      })) : null,
+      h('legend', {}, 'Ingredientes · toque no que não quer'),
+      chipsIngredientes(p.ingredientes, sem, atualizar)) : null,
     p.adicionais.length ? h('fieldset', {},
       h('legend', {}, 'Adicionais'),
       p.adicionais.map(a => {
@@ -151,7 +151,7 @@ function abrirProduto(p, linhaExistente = null, indice = -1) {
   botao.addEventListener('click', () => {
     const linha = {
       produtoId: p.id, quantidade: qtd, observacao: obs.value.trim() || null,
-      semIngredienteIds: [...sem], adicionalIds: [...com], entregarAgora: p.bebida ? agora : null,
+      semIngredienteIds: idsTirados(sem), adicionalIds: [...com], entregarAgora: p.bebida ? agora : null,
     };
     if (indice >= 0) carrinho[indice] = linha; else carrinho.push(linha);
     salvarCarrinho();
@@ -173,7 +173,8 @@ function desenharBarra() {
 
 function descricaoLinha(l, p) {
   return [
-    ...p.ingredientes.filter(i => l.semIngredienteIds.includes(i.id)).map(i => 'sem ' + i.nome),
+    ...p.ingredientes.filter(i => l.semIngredienteIds.includes(i.id))
+      .map(i => 'sem ' + textoRetirada(i.nome, contarIds(l.semIngredienteIds).get(i.id), i.quantidade ?? 1)),
     ...p.adicionais.filter(a => l.adicionalIds.includes(a.id)).map(a => 'com ' + a.nome),
     l.entregarAgora === true ? 'trazer agora' : l.entregarAgora === false ? 'junto com o lanche' : null,
     l.observacao,

@@ -20,7 +20,10 @@ public class ItemComanda : Entidade
     public decimal PrecoUnitario { get; private set; }
     public int Quantidade { get; private set; }
     public string? Observacao { get; private set; }
+    /// <summary>Texto do que foi tirado, como sai na cozinha: "Cebola", "1 de 2 Hambúrguer".</summary>
     public List<string> SemIngredientes { get; private set; } = [];
+    /// <summary>O que foi tirado, com quantidade e desconto da época (itens antigos podem ter só <see cref="SemIngredientes"/>).</summary>
+    public List<IngredienteRetirado> Retirados { get; private set; } = [];
     public List<ItemAdicional> Adicionais { get; private set; } = [];
     /// <summary>
     /// Ajuste por unidade decidido pelo atendente quando o cliente troca ingrediente por adicional
@@ -46,11 +49,17 @@ public class ItemComanda : Entidade
     public bool Pago => Parcial != null;
 
     public decimal ValorAdicionais => Adicionais.Sum(a => a.Preco);
-    /// <summary>Preço de uma unidade: produto + adicionais + ajuste da troca.</summary>
-    public decimal PrecoUnitarioFinal => PrecoUnitario + ValorAdicionais + AjusteTroca;
+    /// <summary>Quanto fica mais barato por unidade pelo que foi tirado (nunca passa do preço do produto).</summary>
+    public decimal DescontoRetirada => Math.Min(Retirados.Sum(r => r.ValorDesconto), PrecoUnitario);
+    /// <summary>Preço de uma unidade: produto − tirados + adicionais + ajuste da troca.</summary>
+    public decimal PrecoUnitarioFinal => PrecoUnitario - DescontoRetirada + ValorAdicionais + AjusteTroca;
     public decimal Total => PrecoUnitarioFinal * Quantidade;
-    /// <summary>Tem troca quando o cliente tirou algum ingrediente e incluiu algum adicional.</summary>
-    public bool TemTroca => SemIngredientes.Count > 0 && Adicionais.Count > 0;
+    /// <summary>
+    /// Tem troca quando o cliente tirou algum ingrediente e incluiu algum adicional. Se tudo o que tirou já tem
+    /// desconto próprio (ex.: hambúrguer), o preço já está certo e não precisa o atendente avaliar.
+    /// </summary>
+    public bool TemTroca => SemIngredientes.Count > 0 && Adicionais.Count > 0
+        && !(Retirados.Count == SemIngredientes.Count && Retirados.All(r => r.Desconto > 0));
 
     private ItemComanda() { }
 
@@ -71,17 +80,28 @@ public class ItemComanda : Entidade
     {
         if (opcoes.Quantidade is < 1 or > QuantidadeMaxima)
             throw new RegraDeNegocioException(MensagensDeErro.QUANTIDADE_INVALIDA);
-        if (opcoes.SemIngredienteIds is { } sem && sem.Except(produto.Ingredientes.Select(i => i.Id)).Any())
+        if (opcoes.SemIngredienteIds is { } sem && sem.Except(produto.Ingredientes.Select(i => i.IngredienteId)).Any())
             throw new RegraDeNegocioException(MensagensDeErro.INGREDIENTE_NAO_PERTENCE_AO_PRODUTO);
+        // O mesmo id repetido = mais de uma unidade tirada (ex.: [hambúrguer, hambúrguer] = tira os 2 do Duplo).
+        var tirar = (opcoes.SemIngredienteIds ?? []).GroupBy(id => id).ToDictionary(g => g.Key, g => g.Count());
+        if (tirar.Any(t => t.Value > produto.QuantidadeDe(t.Key)))
+            throw new RegraDeNegocioException(MensagensDeErro.RETIRADA_MAIOR_QUE_O_PRODUTO);
         if (opcoes.AdicionalIds is { } ads && ads.Except(produto.Adicionais.Select(a => a.Id)).Any())
             throw new RegraDeNegocioException(MensagensDeErro.ADICIONAL_NAO_PERMITIDO);
 
         Quantidade = opcoes.Quantidade;
         Observacao = Guarda.TextoOpcional(opcoes.Observacao, 200);
 
-        if (opcoes.SemIngredienteIds is { } semIds)
-            SemIngredientes = produto.Ingredientes.Where(i => semIds.Contains(i.Id))
-                .OrderBy(i => i.Nome).Select(i => i.Nome).ToList();
+        if (opcoes.SemIngredienteIds is not null)
+        {
+            var anteriores = Retirados;
+            Retirados = produto.Ingredientes.Where(pi => tirar.ContainsKey(pi.IngredienteId)).OrderBy(pi => pi.Ingrediente.Nome)
+                .Select(pi => new IngredienteRetirado(pi.Ingrediente.Nome, tirar[pi.IngredienteId], pi.Quantidade,
+                    // Já estava tirado no item: mantém o desconto da época, como o preço dos adicionais.
+                    anteriores.FirstOrDefault(r => r.Nome == pi.Ingrediente.Nome)?.Desconto ?? pi.Ingrediente.DescontoAoTirar ?? 0))
+                .ToList();
+            SemIngredientes = Retirados.Select(r => r.Texto).ToList();
+        }
 
         if (opcoes.AdicionalIds is { } adIds)
         {
@@ -106,7 +126,7 @@ public class ItemComanda : Entidade
         }
         var ajuste = Math.Round(informado ?? AjusteTroca, 2);
         if (ajuste > 0) throw new RegraDeNegocioException(MensagensDeErro.AJUSTE_TROCA_POSITIVO);
-        if (PrecoUnitario + ValorAdicionais + ajuste < 0) throw new RegraDeNegocioException(MensagensDeErro.AJUSTE_TROCA_PRECO_NEGATIVO);
+        if (PrecoUnitario - DescontoRetirada + ValorAdicionais + ajuste < 0) throw new RegraDeNegocioException(MensagensDeErro.AJUSTE_TROCA_PRECO_NEGATIVO);
         AjusteTroca = ajuste;
     }
 
@@ -131,6 +151,7 @@ public class ItemComanda : Entidade
         Id = Id, ComandaId = ComandaId, ProdutoId = ProdutoId, NomeProduto = NomeProduto,
         PrecoUnitario = PrecoUnitario, Quantidade = Quantidade, Observacao = Observacao,
         SemIngredientes = [.. SemIngredientes],
+        Retirados = Retirados.Select(r => new IngredienteRetirado(r.Nome, r.Quantidade, r.DeTotal, r.Desconto)).ToList(),
         Adicionais = Adicionais.Select(a => new ItemAdicional(a.Nome, a.Preco)).ToList(),
         AjusteTroca = AjusteTroca, Bebida = Bebida, EntregarAgora = EntregarAgora,
         Status = Status, LancadoEm = LancadoEm, LancadoPor = LancadoPor, EnviadoEm = EnviadoEm, Parcial = Parcial, PeloCliente = PeloCliente,

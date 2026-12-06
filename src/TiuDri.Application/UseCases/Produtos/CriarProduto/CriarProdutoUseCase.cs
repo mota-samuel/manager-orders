@@ -10,7 +10,7 @@ public class CriarProdutoUseCase(
         if (!await categorias.Existe(request.CategoriaId)) throw new RegraDeNegocioException(MensagensDeErro.CATEGORIA_OBRIGATORIA);
 
         var produto = new Produto(request.Nome!, request.Descricao, request.Preco, request.CategoriaId, request.Ativo);
-        produto.DefinirIngredientes(await ingredientes.PorIds(request.IngredienteIds ?? []));
+        produto.DefinirIngredientes(await ComposicaoDoProduto.Montar(request, ingredientes));
         produto.DefinirAdicionais(await adicionais.PorIds(request.AdicionalIds ?? []));
         await produtos.Adicionar(produto);
         await unitOfWork.Commit();
