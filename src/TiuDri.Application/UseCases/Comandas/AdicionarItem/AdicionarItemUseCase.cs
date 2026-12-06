@@ -12,7 +12,7 @@ public class AdicionarItemUseCase(
         var produto = await produtos.PorId(request.ProdutoId) ?? throw new NotFoundException(MensagensDeErro.PRODUTO_NAO_ENCONTRADO);
 
         comanda.AdicionarItem(produto,
-            new OpcoesDoItem(request.Quantidade, request.Observacao, request.SemIngredienteIds ?? [], request.AdicionalIds ?? [], request.AjusteTroca ?? 0),
+            new OpcoesDoItem(request.Quantidade, request.Observacao, request.SemIngredienteIds ?? [], request.AdicionalIds ?? [], request.AjusteTroca ?? 0, request.EntregarAgora ?? false),
             usuario.Obter().Nome, relogio.Agora);
         await unitOfWork.Commit();
         notificador.Publicar(Eventos.Comandas);

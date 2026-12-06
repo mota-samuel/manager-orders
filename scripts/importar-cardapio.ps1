@@ -201,7 +201,7 @@ try {
     foreach ($nome in $nomesCategorias) {
         $ordem++
         if (-not $categorias.ContainsKey((Chave $nome))) {
-            $r = Chamar "POST" "/api/categorias" @{ nome = $nome; ordem = $ordem; ativo = $true }
+            $r = Chamar "POST" "/api/categorias" @{ nome = $nome; ordem = $ordem; ativo = $true; bebida = ($nome -eq "Bebidas") }
             $categorias[(Chave $nome)] = $r.id
             $criados.categorias++
         }

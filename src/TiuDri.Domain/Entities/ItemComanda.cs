@@ -28,6 +28,10 @@ public class ItemComanda : Entidade
     /// podendo até baixar o preço do lanche.
     /// </summary>
     public decimal AjusteTroca { get; private set; }
+    /// <summary>O produto é bebida (copiado da categoria no lançamento, como nome e preço).</summary>
+    public bool Bebida { get; private set; }
+    /// <summary>Bebida que o cliente quer agora: sai num cupom próprio, sem esperar o lanche.</summary>
+    public bool EntregarAgora { get; private set; }
 
     public StatusItem Status { get; private set; } = StatusItem.Pendente;
     public DateTime LancadoEm { get; private set; }
@@ -51,6 +55,7 @@ public class ItemComanda : Entidade
         ProdutoId = produto.Id;
         NomeProduto = produto.Nome;
         PrecoUnitario = produto.Preco;
+        Bebida = produto.Categoria?.Bebida ?? false;
         LancadoPor = lancadoPor;
         LancadoEm = agora;
         AplicarOpcoes(produto, opcoes);
@@ -82,6 +87,7 @@ public class ItemComanda : Entidade
         }
 
         AplicarAjusteTroca(opcoes.AjusteTroca);
+        EntregarAgora = Bebida && (opcoes.EntregarAgora ?? EntregarAgora);
     }
 
     private void AplicarAjusteTroca(decimal? informado)
@@ -118,7 +124,7 @@ public class ItemComanda : Entidade
         PrecoUnitario = PrecoUnitario, Quantidade = Quantidade, Observacao = Observacao,
         SemIngredientes = [.. SemIngredientes],
         Adicionais = Adicionais.Select(a => new ItemAdicional(a.Nome, a.Preco)).ToList(),
-        AjusteTroca = AjusteTroca,
+        AjusteTroca = AjusteTroca, Bebida = Bebida, EntregarAgora = EntregarAgora,
         Status = Status, LancadoEm = LancadoEm, LancadoPor = LancadoPor, EnviadoEm = EnviadoEm,
     };
 

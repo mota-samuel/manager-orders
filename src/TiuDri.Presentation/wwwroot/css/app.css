@@ -293,3 +293,11 @@ button.tabela-linha:hover { background: var(--fundo); }
 .troca-rotulo small { color: var(--sutil); font-weight: 400; }
 .troca-erro { color: var(--vermelho); font-weight: 600; min-height: 1.2rem; }
 @media (max-width: 420px) { .troca-comparacao { grid-template-columns: 1fr; } }
+
+/* Bebida: agora ou junto com o lanche */
+.segmentos { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: .2rem 0 .45rem; }
+.segmento { appearance: none; font: inherit; font-weight: 700; padding: .7rem .5rem; min-height: 48px; border-radius: 10px;
+  border: 2px solid var(--borda); background: #fff; color: var(--texto); cursor: pointer; }
+.segmento.ativo { border-color: var(--vermelho); background: #fff7f6; color: var(--vermelho); }
+.det.entrega { color: var(--sutil); font-weight: 700; }
+.det.entrega.agora { color: var(--vermelho); }

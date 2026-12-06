@@ -6,7 +6,7 @@ public class ObterCardapioUseCase(ICategoriaRepository categorias) : IObterCarda
     public async Task<List<ResponseCategoriaCardapioJson>> Execute() =>
         (await categorias.ListarCardapio())
             .OrderBy(c => c.Ordem).ThenBy(c => c.Nome)
-            .Select(c => new ResponseCategoriaCardapioJson(c.Id, c.Nome,
+            .Select(c => new ResponseCategoriaCardapioJson(c.Id, c.Nome, c.Bebida,
                 c.Produtos.Where(p => p.Ativo).OrderBy(p => p.Nome).Select(p => new ResponseProdutoCardapioJson(
                     p.Id, p.Nome, p.Descricao, p.Preco,
                     p.Ingredientes.OrderBy(i => i.Nome).Select(i => new ResponseIngredienteCardapioJson(i.Id, i.Nome, i.ValorTroca)).ToList(),

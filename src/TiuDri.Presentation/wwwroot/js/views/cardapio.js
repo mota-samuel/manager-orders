@@ -15,7 +15,7 @@ async function desenhar() {
 
   const conteudo = {
     produtos: () => listaProdutos(d),
-    categorias: () => listaSimples(categorias, c => [c.nome, `${c.qtdProdutos} produto(s)`, !c.ativo && 'inativa'], c => formCategoria(c)),
+    categorias: () => listaSimples(categorias, c => [c.nome, `${c.qtdProdutos} produto(s)`, c.bebida && 'bebidas', !c.ativo && 'inativa'], c => formCategoria(c)),
     ingredientes: () => listaSimples(ingredientes, i => [i.nome, i.valorTroca != null ? `troca ${moeda(i.valorTroca)}` : 'troca sem valor', `usado em ${i.qtdProdutos} produto(s)`], i => formIngrediente(i)),
     adicionais: () => listaSimples(adicionais, a => [a.nome, moeda(a.preco), !a.ativo && 'inativo'], a => formAdicional(a)),
   }[aba];
@@ -151,10 +151,12 @@ function formCategoria(c) {
   const nome = h('input', { type: 'text', value: c?.nome ?? '', maxlength: 60, placeholder: 'Ex.: Lanches, Bebidas, Porções' });
   const ordem = h('input', { type: 'number', value: c?.ordem ?? 0 });
   const ativo = h('input', { type: 'checkbox', checked: c ? c.ativo : true });
+  const bebida = h('input', { type: 'checkbox', checked: !!c?.bebida });
   formulario(c ? 'Editar categoria' : 'Nova categoria', h('div', {},
     campo('Nome', nome), campo('Ordem de exibição', ordem, 'Menor aparece primeiro.'),
-    h('label', { class: 'check' }, ativo, 'Ativa')), {
-    salvar: () => salvarVia(c?.id, '/categorias', { nome: nome.value, ordem: Number(ordem.value) || 0, ativo: ativo.checked }),
+    h('label', { class: 'check' }, ativo, 'Ativa'),
+    h('label', { class: 'check' }, bebida, 'É de bebidas (pergunta se o cliente quer agora ou junto com o lanche)')), {
+    salvar: () => salvarVia(c?.id, '/categorias', { nome: nome.value, ordem: Number(ordem.value) || 0, ativo: ativo.checked, bebida: bebida.checked }),
     excluir: c && (() => tentar(() => api.del(`/categorias/${c.id}`))),
     textoExcluir: `Excluir a categoria "${c?.nome}"?`,
   });

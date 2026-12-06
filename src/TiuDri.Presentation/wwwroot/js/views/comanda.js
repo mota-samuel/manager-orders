@@ -76,6 +76,8 @@ function detalhesItem(i) {
   return [
     i.semIngredientes.length ? h('div', { class: 'det sem' }, 'SEM: ' + i.semIngredientes.join(', ')) : null,
     i.adicionais.length ? h('div', { class: 'det com' }, 'COM: ' + i.adicionais.map(a => `${a.nome} (+${moeda(a.preco)})`).join(', ')) : null,
+    i.bebida ? h('div', { class: 'det entrega' + (i.entregarAgora ? ' agora' : '') },
+      i.entregarAgora ? '🥤 ENTREGAR AGORA' : '🍔 JUNTO COM O LANCHE') : null,
     i.ajusteTroca ? h('div', { class: 'det troca' }, `AJUSTE DA TROCA: ${moeda(i.ajusteTroca)}${i.quantidade > 1 ? ' cada' : ''}`) : null,
     i.observacao ? h('div', { class: 'det obs' }, 'OBS: ' + i.observacao) : null,
   ];
@@ -145,6 +147,16 @@ function opcoesItem(c, produto, existente) {
   const chkAd = adicionais.map(a => ({
     a, el: h('input', { type: 'checkbox', checked: !!existente?.adicionais.some(x => x.nome === a.nome) }),
   }));
+  // Bebida: o cliente escolhe se recebe agora ou junto com o lanche (só enquanto não foi enviada).
+  const ehBebida = existente ? existente.bebida
+    : cardapio.some(cat => cat.bebida && cat.produtos.some(p => p.id === produto.id));
+  let entregarAgora = existente ? existente.entregarAgora : true;
+  const podeEscolherEntrega = ehBebida && (!existente || existente.status === 'Pendente');
+  const botoesEntrega = [[true, '🥤 Agora'], [false, '🍔 Junto com o lanche']].map(([valor, rotulo]) =>
+    h('button', { type: 'button', class: 'segmento', onclick: () => { entregarAgora = valor; marcarEntrega(); } }, rotulo));
+  const marcarEntrega = () => botoesEntrega.forEach((b, k) => b.classList.toggle('ativo', (k === 0) === entregarAgora));
+  marcarEntrega();
+
   const obs = h('textarea', { rows: 2, maxlength: 200, placeholder: 'Ex.: bem passado, sem sal…' }, existente?.observacao || '');
   const qtdEl = h('span', { class: 'qtd' }, qtd);
   const botao = h('button', { class: 'btn primario', onclick: () => salvar() });
@@ -167,6 +179,10 @@ function opcoesItem(c, produto, existente) {
   [...chkIng, ...chkAd].forEach(x => x.el.addEventListener('change', atualizar));
 
   const conteudo = h('div', { class: 'opcoes-item' },
+    podeEscolherEntrega ? h('fieldset', {},
+      h('legend', {}, 'Quando entregar a bebida?'),
+      h('div', { class: 'segmentos' }, botoesEntrega),
+      h('small', { class: 'sutil' }, 'Agora: sai um cupom só de bebidas. Junto: vai no cupom da cozinha, com o lanche.')) : null,
     h('div', { class: 'stepper' },
       h('button', { class: 'btn', onclick: () => { if (qtd > 1) { qtd--; atualizar(); } } }, '−'),
       qtdEl,
@@ -199,6 +215,7 @@ function opcoesItem(c, produto, existente) {
       semIngredienteIds: produto ? chkIng.filter(x => !x.el.checked).map(x => x.i.id) : null,
       adicionalIds: produto ? chkAd.filter(x => x.el.checked).map(x => x.a.id) : null,
       ajusteTroca,
+      entregarAgora: podeEscolherEntrega ? entregarAgora : null,
     };
     const r = existente
       ? await tentar(() => api.put(`/comandas/${c.id}/itens/${existente.id}`, corpo))

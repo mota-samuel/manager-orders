@@ -8,7 +8,7 @@ public class AtualizarCategoriaUseCase(ICategoriaRepository repositorio, IUnitOf
     {
         new CategoriaValidator().ValidarOuLancar(request);
         var entidade = await repositorio.PorId(id) ?? throw new NotFoundException(MensagensDeErro.CATEGORIA_NAO_ENCONTRADA);
-        entidade.Atualizar(request.Nome!, request.Ordem, request.Ativo);
+        entidade.Atualizar(request.Nome!, request.Ordem, request.Ativo, request.Bebida);
         await unitOfWork.Commit();
         notificador.Publicar(Eventos.Cardapio);
     }

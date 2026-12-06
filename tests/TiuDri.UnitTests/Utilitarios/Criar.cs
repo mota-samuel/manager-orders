@@ -19,6 +19,12 @@ public static class Criar
         return p;
     }
 
+    public static Produto ComCategoria(this Produto p, Categoria c)
+    {
+        typeof(Produto).GetProperty(nameof(Produto.Categoria))!.SetValue(p, c);
+        return p;
+    }
+
     public static Produto Refrigerante() => new Produto("Coca lata", null, 6m, 2, true).ComId(20);
 
     public static Comanda ComandaMesa(int mesa = 3) => Comanda.Abrir(TiuDri.Domain.Enums.TipoComanda.Mesa, mesa, "João", "Ana", new DateTime(2026, 12, 6, 20, 0, 0));

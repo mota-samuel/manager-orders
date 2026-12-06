@@ -15,12 +15,35 @@ public class ImpressorDeComanda(
 {
     private string Atendente => usuario.Obter().Nome;
 
+    /// <summary>
+    /// Imprime o pedido: bebidas para entregar agora saem num cupom próprio (documento "Bebidas");
+    /// o resto, incluindo bebidas que vão junto com o lanche, sai no cupom da cozinha.
+    /// </summary>
     public async Task<ResponseImpressaoJson> Pedido(Comanda comanda, IEnumerable<ItemComanda> itens, bool reimpressao = false)
     {
-        var colunas = await impressao.ColunasPara(TipoDocumento.PedidoCozinha);
-        return await impressao.Imprimir(TipoDocumento.PedidoCozinha,
-            Documentos.PedidoCozinha(comanda, itens, Atendente, relogio.Agora, colunas, reimpressao));
+        var lista = itens.ToList();
+        var agora = lista.Where(i => i.Bebida && i.EntregarAgora).ToList();
+        var cozinha = lista.Except(agora).ToList();
+        var resultados = new List<(string Doc, ResponseImpressaoJson R)>();
+
+        if (agora.Count > 0)
+        {
+            var colunas = await impressao.ColunasPara(TipoDocumento.PedidoBebidas);
+            resultados.Add(("Bebidas", await impressao.Imprimir(TipoDocumento.PedidoBebidas,
+                Documentos.PedidoBebidas(comanda, agora, Atendente, relogio.Agora, colunas, reimpressao))));
+        }
+        if (cozinha.Count > 0 || agora.Count == 0)
+        {
+            var colunas = await impressao.ColunasPara(TipoDocumento.PedidoCozinha);
+            resultados.Add(("Cozinha", await impressao.Imprimir(TipoDocumento.PedidoCozinha,
+                Documentos.PedidoCozinha(comanda, cozinha, Atendente, relogio.Agora, colunas, reimpressao))));
+        }
+        return Juntar(resultados);
     }
+
+    /// <summary>Junta o resultado de duas impressões: vale o pior status, com a mensagem de cada cupom.</summary>
+    private static ResponseImpressaoJson Juntar(IReadOnlyList<(string Doc, ResponseImpressaoJson R)> r) => r.Count == 1 ? r[0].R
+        : new(r.Select(x => x.R.Status).Max(), string.Join(" ", r.Select(x => $"{x.Doc}: {x.R.Mensagem}")));
 
     public async Task<ResponseImpressaoJson> Alteracao(Comanda comanda, ItemComanda antes, ItemComanda depois)
     {

@@ -77,6 +77,9 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                     b.Property<bool>("Ativo")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("Bebida")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -224,6 +227,12 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                             Tipo = 3,
                             Copias = 1,
                             ImpressoraId = 1
+                        },
+                        new
+                        {
+                            Tipo = 4,
+                            Copias = 1,
+                            ImpressoraId = 1
                         });
                 });
 
@@ -336,6 +345,9 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                     b.Property<decimal>("AjusteTroca")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("Bebida")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime?>("CanceladoEm")
                         .HasColumnType("TEXT");
 
@@ -343,6 +355,9 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<int>("ComandaId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("EntregarAgora")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("EnviadoEm")

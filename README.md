@@ -35,6 +35,10 @@ do computador (ex.: `http://192.168.0.10:5000`). Não precisa de internet.
 - **Item já na cozinha:** editar imprime um aviso de **ALTERAÇÃO** (antes/agora), e cancelar imprime **CANCELADO**.
 - **Item não enviado:** pode ser editado/removido sem imprimir nada.
 - Não dá para fechar a conta com itens não enviados para a cozinha.
+- **Bebidas agora ou junto com o lanche:** ao lançar uma bebida (categoria marcada como "de bebidas"),
+  o atendente escolhe **Agora** ou **Junto com o lanche**. No envio, as de "agora" saem num cupom próprio
+  ("BEBIDAS - ENTREGAR AGORA", com mesa e cliente); as outras saem no fim do cupom da cozinha, na seção
+  "BEBIDAS - JUNTO COM O LANCHE".
 - **Troca de ingrediente:** se o atendente tira um ingrediente e coloca um adicional (ex.: tira bacon, põe ovo),
   abre uma janela comparando o valor do que saiu com o que entrou. O atendente escolhe: cobrar os adicionais,
   cobrar/descontar só a diferença, manter o preço do lanche ou outro valor. O valor de troca de cada ingrediente
@@ -61,6 +65,7 @@ Cada tipo de documento pode sair numa impressora diferente (e com N cópias):
 | Alteração / cancelamento | Ao editar ou cancelar item já enviado, ou cancelar a comanda |
 | Pré-conta (conferência) | Botão "Pré-conta", para o cliente conferir antes de pagar |
 | Comprovante de fechamento | Ao fechar a conta (com pagamentos e troco) |
+| Bebidas para entregar agora | No envio, se houver bebida marcada como "Agora" (pode sair numa impressora do bar/balcão) |
 
 Todos os cupons trazem "NÃO É DOCUMENTO FISCAL".
 

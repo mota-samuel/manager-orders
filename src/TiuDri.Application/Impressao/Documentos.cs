@@ -49,6 +49,36 @@ public static class Documentos
         var c = new Cupom(colunas);
         c.Centro(reimpressao ? "*** REIMPRESSÃO ***" : "PEDIDO", Tamanho.Alto, true);
         Cabecalho(c, comanda, agora, atendente);
+        var lista = itens.ToList();
+        foreach (var i in lista.Where(i => !i.Bebida))
+        {
+            ItemCozinha(c, i);
+            c.Separador();
+        }
+        // Bebidas que vão junto com o lanche: no fim, separadas, para montar a bandeja.
+        var bebidas = lista.Where(i => i.Bebida).ToList();
+        if (bebidas.Count > 0)
+        {
+            c.Centro("BEBIDAS - JUNTO COM O LANCHE", negrito: true);
+            c.Separador();
+            foreach (var i in bebidas)
+            {
+                ItemCozinha(c, i);
+                c.Separador();
+            }
+        }
+        return c;
+    }
+
+    /// <summary>Bebidas que o cliente quer agora, sem esperar o lanche.</summary>
+    public static Cupom PedidoBebidas(Comanda comanda, IEnumerable<ItemComanda> itens, string atendente,
+        DateTime agora, int colunas, bool reimpressao = false)
+    {
+        var c = new Cupom(colunas);
+        if (reimpressao) c.Centro("*** REIMPRESSÃO ***", negrito: true);
+        Aviso(c, "BEBIDAS");
+        c.Centro("ENTREGAR AGORA", Tamanho.Alto, true);
+        Cabecalho(c, comanda, agora, atendente);
         foreach (var i in itens)
         {
             ItemCozinha(c, i);

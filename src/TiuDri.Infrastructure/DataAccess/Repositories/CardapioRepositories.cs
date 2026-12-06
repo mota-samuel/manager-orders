@@ -28,7 +28,7 @@ public class ProdutoRepository(TiuDriDbContext db) : IProdutoRepository
         .AsSplitQuery().ToListAsync();
 
     public Task<Produto?> PorId(int id) => db.Produtos
-        .Include(p => p.Ingredientes).Include(p => p.Adicionais)
+        .Include(p => p.Categoria).Include(p => p.Ingredientes).Include(p => p.Adicionais)
         .AsSplitQuery().FirstOrDefaultAsync(p => p.Id == id);
 
     public async Task Adicionar(Produto produto) => await db.Produtos.AddAsync(produto);

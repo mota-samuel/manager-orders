@@ -10,6 +10,7 @@ public static class Rotulos
         TipoDocumento.AlteracaoCancelamento => "Alteração / cancelamento",
         TipoDocumento.PreConta => "Pré-conta (conferência)",
         TipoDocumento.ComprovanteFechamento => "Comprovante de fechamento",
+        TipoDocumento.PedidoBebidas => "Bebidas para entregar agora",
         _ => t.ToString(),
     };
 
