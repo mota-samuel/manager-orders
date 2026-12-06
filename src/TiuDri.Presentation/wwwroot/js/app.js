@@ -52,6 +52,7 @@ function ouvirEventos() {
 function mostrarRegistro() {
   usuario = null;
   document.getElementById('topo').hidden = true;
+  document.body.classList.add('tela-registro');
   registro.render(app, async u => { await iniciar(u); });
 }
 
@@ -59,6 +60,7 @@ async function iniciar(u) {
   usuario = u;
   document.getElementById('usuario').textContent = '👤 ' + u.nome;
   document.getElementById('topo').hidden = false;
+  document.body.classList.remove('tela-registro');
   ouvirEventos();
   await navegar();
 }

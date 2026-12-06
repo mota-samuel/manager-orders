@@ -12,8 +12,8 @@ export function render(app, aoEntrar) {
   nome.addEventListener('keydown', e => { if (e.key === 'Enter') entrar(); });
 
   encher(app, h('div', { class: 'registro' },
-    h('div', { class: 'logo' }, '🍔'),
-    h('h1', {}, 'Tiu Dri Lanches'),
+    h('img', { class: 'logo', src: 'img/logo.webp', alt: 'Tiu Dri Lanches - Irmão bem ti vi', width: 220, height: 220 }),
+    h('h1', {}, 'Bem-vindo!'),
     h('p', {}, 'Primeiro acesso neste aparelho. Como você se chama?'),
     nome,
     botao,
