@@ -16,7 +16,7 @@ public class EditarItemUseCase(
         var produto = await produtos.PorId(item.ProdutoId) ?? throw new RegraDeNegocioException(MensagensDeErro.PRODUTO_EXCLUIDO);
 
         var alteracao = comanda.EditarItem(itemId, produto,
-            new OpcoesDoItem(request.Quantidade, request.Observacao, request.SemIngredienteIds, request.AdicionalIds));
+            new OpcoesDoItem(request.Quantidade, request.Observacao, request.SemIngredienteIds, request.AdicionalIds, request.AjusteTroca));
         await unitOfWork.Commit();
         notificador.Publicar(Eventos.Comandas);
 

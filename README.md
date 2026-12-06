@@ -35,6 +35,11 @@ do computador (ex.: `http://192.168.0.10:5000`). Não precisa de internet.
 - **Item já na cozinha:** editar imprime um aviso de **ALTERAÇÃO** (antes/agora), e cancelar imprime **CANCELADO**.
 - **Item não enviado:** pode ser editado/removido sem imprimir nada.
 - Não dá para fechar a conta com itens não enviados para a cozinha.
+- **Troca de ingrediente:** se o atendente tira um ingrediente e coloca um adicional (ex.: tira bacon, põe ovo),
+  abre uma janela comparando o valor do que saiu com o que entrou. O atendente escolhe: cobrar os adicionais,
+  cobrar/descontar só a diferença, manter o preço do lanche ou outro valor. O valor de troca de cada ingrediente
+  é cadastrado em **Cardápio → Ingredientes**. O ajuste aparece na pré-conta e no comprovante; a cozinha não é
+  avisada quando só o preço muda.
 - Pix e cartão não geram troco; só o dinheiro.
 - Preço do item é guardado no pedido: mudar o cardápio não altera pedidos antigos.
 - Todos os registros guardam **quem** fez (nome do aparelho) e **quando**.

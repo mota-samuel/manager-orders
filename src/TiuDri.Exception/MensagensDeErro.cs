@@ -34,6 +34,9 @@ public static class MensagensDeErro
     public const string COMANDA_NAO_FOI_FECHADA = "A comanda não foi fechada.";
     public const string MESA_INVALIDA = "Escolha uma mesa entre 1 e {0}.";
     public const string TIPO_COMANDA_INVALIDO = "Tipo de comanda inválido.";
+    public const string AJUSTE_TROCA_SEM_TROCA = "Ajuste de troca só vale quando o item tem ingrediente retirado e adicional incluído.";
+    public const string AJUSTE_TROCA_POSITIVO = "Na troca, o lanche não pode custar mais do que com os adicionais cobrados normalmente.";
+    public const string AJUSTE_TROCA_PRECO_NEGATIVO = "Com esse ajuste o item ficaria com preço negativo.";
     public const string QUANTIDADE_INVALIDA = "Quantidade deve ser entre 1 e 99.";
     public const string ITEM_CANCELADO = "Este item foi cancelado.";
     public const string NADA_PARA_ENVIAR = "Não há itens novos para enviar.";

@@ -1,5 +1,5 @@
 import { api, tentar } from '../api.js';
-import { h, moeda, hora, dataHora, janela, campo, confirmar, perguntar, toast, avisarImpressao, ocupado, encher } from '../ui.js';
+import { h, moeda, hora, dataHora, janela, campo, confirmar, perguntar, toast, avisarImpressao, ocupado, encher, lerValor, valorParaCampo } from '../ui.js';
 
 let raiz, comandaId, cardapio = null;
 
@@ -76,6 +76,7 @@ function detalhesItem(i) {
   return [
     i.semIngredientes.length ? h('div', { class: 'det sem' }, 'SEM: ' + i.semIngredientes.join(', ')) : null,
     i.adicionais.length ? h('div', { class: 'det com' }, 'COM: ' + i.adicionais.map(a => `${a.nome} (+${moeda(a.preco)})`).join(', ')) : null,
+    i.ajusteTroca ? h('div', { class: 'det troca' }, `AJUSTE DA TROCA: ${moeda(i.ajusteTroca)}${i.quantidade > 1 ? ' cada' : ''}`) : null,
     i.observacao ? h('div', { class: 'det obs' }, 'OBS: ' + i.observacao) : null,
   ];
 }
@@ -149,13 +150,18 @@ function opcoesItem(c, produto, existente) {
   const botao = h('button', { class: 'btn primario', onclick: () => salvar() });
 
   const precoBase = existente ? existente.precoUnitario : produto.preco;
+  // Na edição, adicional que já estava mantém o preço original.
+  const precoAdicional = a => existente?.adicionais.find(x => x.nome === a.nome)?.preco ?? a.preco;
+  const removidos = () => chkIng.filter(x => !x.el.checked).map(x => x.i);
+  const adicionados = () => chkAd.filter(x => x.el.checked).map(x => ({ ...x.a, preco: precoAdicional(x.a) }));
+  const mesmos = (a, b) => a.length === b.length && a.every(n => b.includes(n));
+  // A troca já combinada continua valendo enquanto o atendente não mexer no que tirou/colocou.
+  const trocaMantida = () => !!existente?.ajusteTroca
+    && mesmos(removidos().map(i => i.nome), existente.semIngredientes)
+    && mesmos(adicionados().map(a => a.nome), existente.adicionais.map(a => a.nome));
   const atualizar = () => {
     qtdEl.textContent = qtd;
-    const extras = chkAd.filter(x => x.el.checked).reduce((s, x) => {
-      // Na edição, adicional que já estava mantém o preço original.
-      const antigo = existente?.adicionais.find(a => a.nome === x.a.nome);
-      return s + (antigo ? antigo.preco : x.a.preco);
-    }, 0);
+    const extras = adicionados().reduce((s, a) => s + a.preco, 0) + (trocaMantida() ? existente.ajusteTroca : 0);
     botao.textContent = `${existente ? 'Salvar' : 'Adicionar'} · ${moeda((precoBase + extras) * qtd)}`;
   };
   [...chkIng, ...chkAd].forEach(x => x.el.addEventListener('change', atualizar));
@@ -176,12 +182,23 @@ function opcoesItem(c, produto, existente) {
     existente?.status === 'Enviado' ? h('p', { class: 'aviso' }, 'Este item já está na cozinha: ao salvar, será impresso um aviso de ALTERAÇÃO.') : null);
 
   const salvar = () => ocupado(botao, async () => {
+    // Tirou ingrediente e colocou adicional: o atendente avalia quanto cobrar.
+    let ajusteTroca = 0;
+    if (!produto) ajusteTroca = null;
+    else if (removidos().length && adicionados().length) {
+      if (trocaMantida()) ajusteTroca = null;
+      else {
+        ajusteTroca = await avaliarTroca(produto.nome, precoBase, removidos(), adicionados(), qtd);
+        if (ajusteTroca === null) return;
+      }
+    }
     const corpo = {
       produtoId: existente?.produtoId ?? produto.id,
       quantidade: qtd,
       observacao: obs.value,
       semIngredienteIds: produto ? chkIng.filter(x => !x.el.checked).map(x => x.i.id) : null,
       adicionalIds: produto ? chkAd.filter(x => x.el.checked).map(x => x.a.id) : null,
+      ajusteTroca,
     };
     const r = existente
       ? await tentar(() => api.put(`/comandas/${c.id}/itens/${existente.id}`, corpo))
@@ -195,6 +212,80 @@ function opcoesItem(c, produto, existente) {
   atualizar();
   const j = janela(existente ? `Editar · ${existente.nomeProduto}` : produto.nome, conteudo,
     [h('button', { class: 'btn', onclick: () => j.fechar() }, 'Cancelar'), botao]);
+}
+
+/**
+ * Janela de troca: compara o que saiu (valor de troca dos ingredientes) com o que entrou (adicionais)
+ * e o atendente escolhe o preço. Devolve o ajuste por unidade (zero ou negativo) ou null se voltar.
+ */
+function avaliarTroca(nomeProduto, base, removidos, adicionados, qtd) {
+  return new Promise(resolve => {
+    let resposta = null;
+    const R = removidos.reduce((s, i) => s + (i.valorTroca ?? 0), 0);
+    const A = adicionados.reduce((s, a) => s + a.preco, 0);
+    const dif = Math.round((A - R) * 100) / 100;
+    const semValor = removidos.filter(i => i.valorTroca == null);
+
+    const lista = (titulo, sinal, itens, total) => h('div', { class: 'troca-lado' },
+      h('div', { class: 'troca-titulo' }, titulo),
+      itens.map(([nome, valor]) => h('div', { class: 'troca-linha' },
+        h('span', {}, `${sinal} ${nome}`),
+        valor == null ? h('span', { class: 'sutil' }, 'sem valor') : h('span', {}, moeda(valor)))),
+      h('div', { class: 'troca-linha troca-total' }, h('span', {}, 'Total'), h('span', {}, moeda(total))));
+
+    // Opções de preço (por unidade). Ajuste = preço escolhido − (lanche + adicionais).
+    const opcoes = [{ id: 'adicionais', rotulo: 'Cobrar os adicionais', ajuste: 0 }];
+    if (R > 0 && dif !== 0)
+      opcoes.push({ id: 'diferenca', rotulo: dif > 0 ? 'Cobrar só a diferença' : 'Descontar a diferença', ajuste: Math.max(-R, -(base + A)) });
+    opcoes.push({ id: 'manter', rotulo: 'Manter o preço do lanche', ajuste: -A });
+
+    const confirmarBtn = h('button', { class: 'btn primario', disabled: true, onclick: () => ok() }, 'Confirmar');
+    const outro = h('input', { type: 'text', inputmode: 'decimal', placeholder: valorParaCampo(base), disabled: true });
+    const erro = h('div', { class: 'troca-erro' });
+    let escolhida = null;
+    const escolher = id => { escolhida = id; outro.disabled = id !== 'outro'; if (id === 'outro') outro.focus(); confirmarBtn.disabled = false; erro.textContent = ''; };
+    const radio = id => h('input', { type: 'radio', name: 'troca', onchange: () => escolher(id) });
+    const variacao = ajuste => {
+      const v = Math.round((A + ajuste) * 100) / 100;
+      return v === 0 ? 'mesmo preço' : (v > 0 ? `+${moeda(v)}` : `−${moeda(-v)}`);
+    };
+
+    const ok = () => {
+      let ajuste = opcoes.find(o => o.id === escolhida)?.ajuste;
+      if (escolhida === 'outro') {
+        const v = lerValor(outro.value);
+        if (!outro.value.trim() || Number.isNaN(v) || v < 0) { erro.textContent = 'Informe o preço do lanche.'; outro.focus(); return; }
+        if (v > base + A) { erro.textContent = `O máximo é ${moeda(base + A)} (lanche + adicionais).`; outro.focus(); return; }
+        ajuste = Math.round((v - base - A) * 100) / 100;
+      }
+      resposta = ajuste;
+      j.fechar();
+    };
+    outro.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
+
+    const conteudo = h('div', { class: 'troca' },
+      h('div', { class: 'troca-comparacao' },
+        lista('Retirado', '−', removidos.map(i => [i.nome, i.valorTroca]), R),
+        lista('Adicionado', '+', adicionados.map(a => [a.nome, a.preco]), A)),
+      h('div', { class: 'troca-diferenca ' + (dif > 0 ? 'mais' : dif < 0 ? 'menos' : 'igual') },
+        dif > 0 ? `Colocou ${moeda(dif)} a mais do que tirou` :
+        dif < 0 ? `Tirou ${moeda(-dif)} a mais do que colocou` : 'Tirou e colocou o mesmo valor'),
+      semValor.length ? h('p', { class: 'aviso' },
+        `${semValor.map(i => i.nome).join(', ')} não ${semValor.length > 1 ? 'têm' : 'tem'} valor de troca. `,
+        'Avalie no olho ou cadastre o valor em Cardápio → Ingredientes.') : null,
+      h('div', { class: 'troca-titulo' }, `Quanto cobrar pelo ${nomeProduto}?` + (qtd > 1 ? ' (por unidade)' : '')),
+      opcoes.map(o => h('label', { class: 'troca-opcao' }, radio(o.id),
+        h('span', { class: 'troca-rotulo' }, o.rotulo, h('small', {}, variacao(o.ajuste))),
+        h('strong', {}, moeda(base + A + o.ajuste)))),
+      h('label', { class: 'troca-opcao' }, radio('outro'),
+        h('span', { class: 'troca-rotulo' }, 'Outro valor'), outro),
+      erro,
+      h('p', { class: 'sutil' }, `Preço do lanche: ${moeda(base)}`));
+
+    const j = janela('Troca de ingrediente', conteudo,
+      [h('button', { class: 'btn', onclick: () => j.fechar() }, 'Voltar'), confirmarBtn],
+      { aoFechar: () => resolve(resposta) });
+  });
 }
 
 function editarItem(c, item) {

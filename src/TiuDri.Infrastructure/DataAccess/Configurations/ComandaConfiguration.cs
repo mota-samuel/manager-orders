@@ -29,7 +29,7 @@ public class ItemComandaConfiguration : IEntityTypeConfiguration<ItemComanda>
     public void Configure(EntityTypeBuilder<ItemComanda> b)
     {
         b.ToTable("ItensComanda");
-        b.Ignore(i => i.Total).Ignore(i => i.PrecoUnitarioComAdicionais);
+        b.Ignore(i => i.Total).Ignore(i => i.PrecoUnitarioFinal).Ignore(i => i.ValorAdicionais).Ignore(i => i.TemTroca);
         // Adicionais cobrados ficam numa coluna JSON dentro do próprio item.
         b.OwnsMany(i => i.Adicionais, a => a.ToJson());
     }

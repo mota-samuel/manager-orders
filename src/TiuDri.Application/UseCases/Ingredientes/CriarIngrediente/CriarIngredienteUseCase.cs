@@ -5,7 +5,7 @@ public class CriarIngredienteUseCase(IIngredienteRepository repositorio, IUnitOf
     public async Task<ResponseIdJson> Execute(RequestIngredienteJson request)
     {
         new IngredienteValidator().ValidarOuLancar(request);
-        var entidade = new Ingrediente(request.Nome!);
+        var entidade = new Ingrediente(request.Nome!, request.ValorTroca);
         await repositorio.Adicionar(entidade);
         await unitOfWork.Commit();
         notificador.Publicar(Eventos.Cardapio);

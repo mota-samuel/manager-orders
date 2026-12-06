@@ -22,6 +22,12 @@ public class ItemComanda : Entidade
     public string? Observacao { get; private set; }
     public List<string> SemIngredientes { get; private set; } = [];
     public List<ItemAdicional> Adicionais { get; private set; } = [];
+    /// <summary>
+    /// Ajuste por unidade decidido pelo atendente quando o cliente troca ingrediente por adicional
+    /// (ex.: tira bacon e põe ovo). Sempre zero ou negativo: abate parte (ou todo) o valor dos adicionais,
+    /// podendo até baixar o preço do lanche.
+    /// </summary>
+    public decimal AjusteTroca { get; private set; }
 
     public StatusItem Status { get; private set; } = StatusItem.Pendente;
     public DateTime LancadoEm { get; private set; }
@@ -30,8 +36,12 @@ public class ItemComanda : Entidade
     public DateTime? CanceladoEm { get; private set; }
     public string? CanceladoPor { get; private set; }
 
-    public decimal PrecoUnitarioComAdicionais => PrecoUnitario + Adicionais.Sum(a => a.Preco);
-    public decimal Total => PrecoUnitarioComAdicionais * Quantidade;
+    public decimal ValorAdicionais => Adicionais.Sum(a => a.Preco);
+    /// <summary>Preço de uma unidade: produto + adicionais + ajuste da troca.</summary>
+    public decimal PrecoUnitarioFinal => PrecoUnitario + ValorAdicionais + AjusteTroca;
+    public decimal Total => PrecoUnitarioFinal * Quantidade;
+    /// <summary>Tem troca quando o cliente tirou algum ingrediente e incluiu algum adicional.</summary>
+    public bool TemTroca => SemIngredientes.Count > 0 && Adicionais.Count > 0;
 
     private ItemComanda() { }
 
@@ -70,6 +80,22 @@ public class ItemComanda : Entidade
                 .Select(a => new ItemAdicional(a.Nome, anteriores.FirstOrDefault(x => x.Nome == a.Nome)?.Preco ?? a.Preco))
                 .ToList();
         }
+
+        AplicarAjusteTroca(opcoes.AjusteTroca);
+    }
+
+    private void AplicarAjusteTroca(decimal? informado)
+    {
+        if (!TemTroca)
+        {
+            if (informado is { } a && a != 0) throw new RegraDeNegocioException(MensagensDeErro.AJUSTE_TROCA_SEM_TROCA);
+            AjusteTroca = 0;
+            return;
+        }
+        var ajuste = Math.Round(informado ?? AjusteTroca, 2);
+        if (ajuste > 0) throw new RegraDeNegocioException(MensagensDeErro.AJUSTE_TROCA_POSITIVO);
+        if (PrecoUnitario + ValorAdicionais + ajuste < 0) throw new RegraDeNegocioException(MensagensDeErro.AJUSTE_TROCA_PRECO_NEGATIVO);
+        AjusteTroca = ajuste;
     }
 
     internal void MarcarEnviado(DateTime agora)
@@ -92,6 +118,7 @@ public class ItemComanda : Entidade
         PrecoUnitario = PrecoUnitario, Quantidade = Quantidade, Observacao = Observacao,
         SemIngredientes = [.. SemIngredientes],
         Adicionais = Adicionais.Select(a => new ItemAdicional(a.Nome, a.Preco)).ToList(),
+        AjusteTroca = AjusteTroca,
         Status = Status, LancadoEm = LancadoEm, LancadoPor = LancadoPor, EnviadoEm = EnviadoEm,
     };
 

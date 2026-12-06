@@ -141,6 +141,13 @@ $adicionais = @(
     @("Batata palha", 3.00)
 )
 
+# Valor de cada ingrediente numa troca (tirar um e colocar outro): o mesmo preço do adicional de
+# mesmo nome. Os que não estão aqui nem nos adicionais (Picanha, Mignon, Vinagrete) ficam sem valor
+# e o atendente avalia na hora.
+$valorTrocaExtra = @{
+    "Hambúrguer" = 8.00   # mesmo valor do adicional "Hambúrguer industrializado"
+}
+
 # ---------------------------------------------------------------------------------------------
 # IMPORTAÇÃO (não precisa mexer daqui para baixo)
 # ---------------------------------------------------------------------------------------------
@@ -185,7 +192,7 @@ try {
     Write-Host "Conectando em $Url ..."
     $null = Chamar "POST" "/api/registrar" @{ nome = "Importação do cardápio" }
 
-    $criados = @{ categorias = 0; ingredientes = 0; adicionais = 0; produtos = 0 }
+    $criados = @{ categorias = 0; ingredientes = 0; valoresTroca = 0; adicionais = 0; produtos = 0 }
 
     # Categorias, na ordem do cardápio.
     $categorias = Mapa (Chamar "GET" "/api/categorias" $null)
@@ -200,15 +207,29 @@ try {
         }
     }
 
-    # Ingredientes (retiráveis): todos os que aparecem nos lanches.
-    $ingredientes = Mapa (Chamar "GET" "/api/ingredientes" $null)
+    # Ingredientes (retiráveis): todos os que aparecem nos lanches, com o valor na troca.
+    $valorTroca = @{}
+    foreach ($a in $adicionais) { $valorTroca[(Chave $a[0])] = $a[1] }
+    foreach ($k in $valorTrocaExtra.Keys) { $valorTroca[(Chave $k)] = $valorTrocaExtra[$k] }
+
+    $listaIngredientes = Chamar "GET" "/api/ingredientes" $null
+    $ingredientes = Mapa $listaIngredientes
+    $semValor = @{}
+    foreach ($x in $listaIngredientes) { if ($null -eq $x.valorTroca) { $semValor[(Chave $x.nome)] = $x } }
     foreach ($grupo in $lanches.Values) {
         foreach ($l in $grupo) {
             foreach ($nome in $l[4]) {
+                $valor = $valorTroca[(Chave $nome)]
                 if (-not $ingredientes.ContainsKey((Chave $nome))) {
-                    $r = Chamar "POST" "/api/ingredientes" @{ nome = $nome }
+                    $r = Chamar "POST" "/api/ingredientes" @{ nome = $nome; valorTroca = $valor }
                     $ingredientes[(Chave $nome)] = $r.id
                     $criados.ingredientes++
+                } elseif ($semValor.ContainsKey((Chave $nome)) -and $null -ne $valor) {
+                    # Já existia sem valor de troca (importação antiga): completa o valor.
+                    $x = $semValor[(Chave $nome)]
+                    $null = Chamar "PUT" "/api/ingredientes/$($x.id)" @{ nome = $x.nome; valorTroca = $valor }
+                    $semValor.Remove((Chave $nome))
+                    $criados.valoresTroca++
                 }
             }
         }
@@ -251,6 +272,7 @@ try {
     Write-Host "Cardápio importado!" -ForegroundColor Green
     Write-Host ("  Categorias novas:   {0}" -f $criados.categorias)
     Write-Host ("  Ingredientes novos: {0}" -f $criados.ingredientes)
+    if ($criados.valoresTroca -gt 0) { Write-Host ("  Valores de troca:   {0}" -f $criados.valoresTroca) }
     Write-Host ("  Adicionais novos:   {0}" -f $criados.adicionais)
     Write-Host ("  Produtos novos:     {0}" -f $criados.produtos)
     Write-Host "Confira na tela Cardápio do sistema."

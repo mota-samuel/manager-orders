@@ -9,7 +9,7 @@ public class ObterCardapioUseCase(ICategoriaRepository categorias) : IObterCarda
             .Select(c => new ResponseCategoriaCardapioJson(c.Id, c.Nome,
                 c.Produtos.Where(p => p.Ativo).OrderBy(p => p.Nome).Select(p => new ResponseProdutoCardapioJson(
                     p.Id, p.Nome, p.Descricao, p.Preco,
-                    p.Ingredientes.OrderBy(i => i.Nome).Select(i => new ResponseItemCardapioJson(i.Id, i.Nome)).ToList(),
+                    p.Ingredientes.OrderBy(i => i.Nome).Select(i => new ResponseIngredienteCardapioJson(i.Id, i.Nome, i.ValorTroca)).ToList(),
                     p.Adicionais.Where(a => a.Ativo).OrderBy(a => a.Nome)
                         .Select(a => new ResponseAdicionalCardapioJson(a.Id, a.Nome, a.Preco)).ToList())).ToList()))
             .ToList();

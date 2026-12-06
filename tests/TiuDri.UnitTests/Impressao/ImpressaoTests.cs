@@ -71,4 +71,15 @@ public class ImpressaoTests
         Assert.Contains("R$ 10,10", texto);
         Assert.Contains("NÃO É DOCUMENTO FISCAL", texto);
     }
+
+    [Fact]
+    public void Conta_mostra_o_ajuste_da_troca()
+    {
+        var c = Criar.ComandaMesa();
+        c.AdicionarItem(Criar.XSalada(), new OpcoesDoItem(1, null, [1], [1], -4m), "Ana", new DateTime(2026, 12, 6, 20, 0, 0));
+        var texto = string.Join("\n", Documentos.PreConta(c, Configuracao.Padrao(), "Ana", new DateTime(2026, 12, 6, 21, 0, 0), 48)
+            .Linhas.Select(l => l.Texto));
+        Assert.Contains("Troca de ingrediente: -4,00", texto);
+        Assert.Contains("19,90", texto);
+    }
 }

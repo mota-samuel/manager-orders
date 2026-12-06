@@ -16,7 +16,7 @@ async function desenhar() {
   const conteudo = {
     produtos: () => listaProdutos(d),
     categorias: () => listaSimples(categorias, c => [c.nome, `${c.qtdProdutos} produto(s)`, !c.ativo && 'inativa'], c => formCategoria(c)),
-    ingredientes: () => listaSimples(ingredientes, i => [i.nome, `usado em ${i.qtdProdutos} produto(s)`], i => formIngrediente(i)),
+    ingredientes: () => listaSimples(ingredientes, i => [i.nome, i.valorTroca != null ? `troca ${moeda(i.valorTroca)}` : 'troca sem valor', `usado em ${i.qtdProdutos} produto(s)`], i => formIngrediente(i)),
     adicionais: () => listaSimples(adicionais, a => [a.nome, moeda(a.preco), !a.ativo && 'inativo'], a => formAdicional(a)),
   }[aba];
 
@@ -162,8 +162,16 @@ function formCategoria(c) {
 
 function formIngrediente(i) {
   const nome = h('input', { type: 'text', value: i?.nome ?? '', maxlength: 60 });
-  formulario(i ? 'Editar ingrediente' : 'Novo ingrediente', campo('Nome', nome), {
-    salvar: () => salvarVia(i?.id, '/ingredientes', { nome: nome.value }),
+  const valor = h('input', { type: 'text', inputmode: 'decimal', value: i?.valorTroca != null ? valorParaCampo(i.valorTroca) : '', placeholder: 'sem valor' });
+  formulario(i ? 'Editar ingrediente' : 'Novo ingrediente', h('div', {},
+    campo('Nome', nome),
+    campo('Valor na troca (R$)', valor,
+      'Quanto vale quando o cliente tira este ingrediente e coloca outro (ex.: bacon = 9,00). Só serve de referência para o atendente. Pode deixar vazio.')), {
+    salvar: async () => {
+      let v = null;
+      if (valor.value.trim()) { v = lerPreco(valor); if (v === null) return false; }
+      return salvarVia(i?.id, '/ingredientes', { nome: nome.value, valorTroca: v });
+    },
     excluir: i && (() => tentar(() => api.del(`/ingredientes/${i.id}`))),
     textoExcluir: `Excluir "${i?.nome}"? Ele sai de todos os produtos.`,
   });

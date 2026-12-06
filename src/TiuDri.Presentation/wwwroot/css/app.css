@@ -243,3 +243,24 @@ button.tabela-linha:hover { background: var(--fundo); }
   .formas { grid-template-columns: 1fr 1fr 1fr; }
   .formas .btn { font-size: .95rem; padding: .5rem; }
 }
+
+/* Troca de ingrediente */
+.det.troca { color: var(--verde); font-weight: 600; }
+.troca-comparacao { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-bottom: .75rem; }
+.troca-lado { border: 1px solid var(--borda); border-radius: 10px; padding: .55rem .75rem; }
+.troca-titulo { font-weight: 700; margin: .2rem 0 .4rem; }
+.troca-linha { display: flex; justify-content: space-between; gap: .5rem; padding: .15rem 0; font-size: .95rem; }
+.troca-total { border-top: 1px dashed var(--borda); margin-top: .3rem; padding-top: .35rem; font-weight: 700; }
+.troca-diferenca { border-radius: 8px; padding: .55rem .75rem; font-weight: 700; text-align: center; margin-bottom: .75rem; }
+.troca-diferenca.mais { background: #fdecea; color: var(--vermelho-escuro); }
+.troca-diferenca.menos { background: #e7f4eb; color: var(--verde); }
+.troca-diferenca.igual { background: #eef3fa; color: var(--azul); }
+.troca-opcao { display: flex; align-items: center; gap: .6rem; border: 1px solid var(--borda); border-radius: 10px;
+  padding: .55rem .75rem; margin-bottom: .45rem; cursor: pointer; }
+.troca-opcao:has(input:checked) { border-color: var(--vermelho); background: #fff7f6; }
+.troca-opcao input[type=radio] { width: 22px; height: 22px; accent-color: var(--vermelho); flex: none; }
+.troca-opcao input[type=text] { width: 7.5rem; margin-left: auto; }
+.troca-rotulo { flex: 1; display: flex; flex-direction: column; }
+.troca-rotulo small { color: var(--sutil); font-weight: 400; }
+.troca-erro { color: var(--vermelho); font-weight: 600; min-height: 1.2rem; }
+@media (max-width: 420px) { .troca-comparacao { grid-template-columns: 1fr; } }

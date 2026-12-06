@@ -311,6 +311,9 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal?>("ValorTroca")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.ToTable("Ingredientes");
@@ -321,6 +324,9 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("AjusteTroca")
+                        .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("CanceladoEm")
                         .HasColumnType("TEXT");

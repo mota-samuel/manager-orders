@@ -88,15 +88,17 @@ public static class Documentos
         c.Separador();
         c.Colunado("QTD ITEM", "VALOR", negrito: true);
         foreach (var grupo in comanda.ItensAtivos
-                     .GroupBy(i => (i.NomeProduto, i.PrecoUnitarioComAdicionais,
+                     .GroupBy(i => (i.NomeProduto, i.PrecoUnitarioFinal, i.AjusteTroca,
                          Adic: string.Join(", ", i.Adicionais.Select(a => a.Nome)))))
         {
             var qtd = grupo.Sum(i => i.Quantidade);
             c.Colunado($"{qtd}x {grupo.Key.NomeProduto}", Moeda.N(grupo.Sum(i => i.Total)));
             if (grupo.Key.Adic.Length > 0)
                 c.Texto("+ " + grupo.Key.Adic, recuo: 3);
+            if (grupo.Key.AjusteTroca != 0)
+                c.Texto($"Troca de ingrediente: {Moeda.N(grupo.Key.AjusteTroca)}" + (qtd > 1 ? " cada" : ""), recuo: 3);
             if (qtd > 1)
-                c.Texto($"{Moeda.N(grupo.Key.PrecoUnitarioComAdicionais)} cada", recuo: 3);
+                c.Texto($"{Moeda.N(grupo.Key.PrecoUnitarioFinal)} cada", recuo: 3);
         }
         c.Separador();
         c.Colunado("Subtotal", Moeda.N(comanda.Subtotal));
