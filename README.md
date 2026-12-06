@@ -101,6 +101,11 @@ Isso cria a pasta `publicado`, que já inclui tudo. O PC da lanchonete **não pr
 
 Se a impressora for trocada por uma **de rede**, use o tipo "Rede (IP)" com `IP:9100`.
 
+### 4. Cadastrar o cardápio
+Com o sistema aberto, clique com o botão direito em `scripts\importar-cardapio.ps1` → **Executar com o PowerShell**.
+Ele cadastra categorias, lanches (com ingredientes retiráveis), adicionais, porções e bebidas do cardápio 2026.
+Pode rodar de novo sem duplicar nada. Depois, ajuste pela tela **Cardápio**.
+
 ### Backup
 Todos os dados ficam em `C:\TiuDriLanches\dados\`. Para fazer backup, pare o serviço
 (ou feche o programa) e copie a pasta `dados` inteira.
