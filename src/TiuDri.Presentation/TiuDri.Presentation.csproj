@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!--
+    Camada de apresentação: as telas (HTML, CSS e JavaScript) que rodam no navegador.
+    É uma biblioteca de arquivos estáticos; a API a referencia e serve estes arquivos na raiz do site.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
+  </PropertyGroup>
+
+</Project>

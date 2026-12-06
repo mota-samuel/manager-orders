@@ -1,0 +1,78 @@
+using Microsoft.AspNetCore.Mvc;
+using TiuDri.Application.Requests;
+using TiuDri.Application.UseCases.Comandas.AbrirComanda;
+using TiuDri.Application.UseCases.Comandas.AdicionarItem;
+using TiuDri.Application.UseCases.Comandas.AlterarLocalComanda;
+using TiuDri.Application.UseCases.Comandas.CancelarComanda;
+using TiuDri.Application.UseCases.Comandas.EditarItem;
+using TiuDri.Application.UseCases.Comandas.EnviarParaCozinha;
+using TiuDri.Application.UseCases.Comandas.FecharComanda;
+using TiuDri.Application.UseCases.Comandas.ImprimirPreConta;
+using TiuDri.Application.UseCases.Comandas.ObterComanda;
+using TiuDri.Application.UseCases.Comandas.ObterHistorico;
+using TiuDri.Application.UseCases.Comandas.ObterPainel;
+using TiuDri.Application.UseCases.Comandas.ReimprimirComprovante;
+using TiuDri.Application.UseCases.Comandas.ReimprimirPedido;
+using TiuDri.Application.UseCases.Comandas.RemoverItem;
+
+namespace TiuDri.API.Controllers;
+
+[ApiController]
+[Route("api")]
+public class ComandasController : ControllerBase
+{
+    [HttpGet("painel")]
+    public async Task<IActionResult> Painel([FromServices] IObterPainelUseCase useCase) => Ok(await useCase.Execute());
+
+    [HttpGet("historico")]
+    public async Task<IActionResult> Historico([FromServices] IObterHistoricoUseCase useCase, [FromQuery] DateOnly? data) =>
+        Ok(await useCase.Execute(data));
+
+    [HttpPost("comandas")]
+    public async Task<IActionResult> Abrir([FromServices] IAbrirComandaUseCase useCase, [FromBody] RequestAbrirComandaJson request) =>
+        Created(string.Empty, await useCase.Execute(request));
+
+    [HttpGet("comandas/{id:int}")]
+    public async Task<IActionResult> Obter([FromServices] IObterComandaUseCase useCase, int id) => Ok(await useCase.Execute(id));
+
+    /// <summary>Trocar mesa, tipo (mesa/balcão) ou nome do cliente.</summary>
+    [HttpPut("comandas/{id:int}")]
+    public async Task<IActionResult> AlterarLocal([FromServices] IAlterarLocalComandaUseCase useCase, int id,
+        [FromBody] RequestAbrirComandaJson request) => Ok(await useCase.Execute(id, request));
+
+    [HttpPost("comandas/{id:int}/itens")]
+    public async Task<IActionResult> AdicionarItem([FromServices] IAdicionarItemUseCase useCase, int id,
+        [FromBody] RequestItemJson request) => Ok(await useCase.Execute(id, request));
+
+    [HttpPut("comandas/{id:int}/itens/{itemId:int}")]
+    public async Task<IActionResult> EditarItem([FromServices] IEditarItemUseCase useCase, int id, int itemId,
+        [FromBody] RequestItemJson request) => Ok(await useCase.Execute(id, itemId, request));
+
+    [HttpDelete("comandas/{id:int}/itens/{itemId:int}")]
+    public async Task<IActionResult> RemoverItem([FromServices] IRemoverItemUseCase useCase, int id, int itemId) =>
+        Ok(await useCase.Execute(id, itemId));
+
+    [HttpPost("comandas/{id:int}/enviar")]
+    public async Task<IActionResult> Enviar([FromServices] IEnviarParaCozinhaUseCase useCase, int id) =>
+        Ok(await useCase.Execute(id));
+
+    [HttpPost("comandas/{id:int}/reimprimir")]
+    public async Task<IActionResult> Reimprimir([FromServices] IReimprimirPedidoUseCase useCase, int id) =>
+        Ok(await useCase.Execute(id));
+
+    [HttpPost("comandas/{id:int}/preconta")]
+    public async Task<IActionResult> PreConta([FromServices] IImprimirPreContaUseCase useCase, int id) =>
+        Ok(await useCase.Execute(id));
+
+    [HttpPost("comandas/{id:int}/fechar")]
+    public async Task<IActionResult> Fechar([FromServices] IFecharComandaUseCase useCase, int id,
+        [FromBody] RequestFecharComandaJson request) => Ok(await useCase.Execute(id, request));
+
+    [HttpPost("comandas/{id:int}/comprovante")]
+    public async Task<IActionResult> Comprovante([FromServices] IReimprimirComprovanteUseCase useCase, int id) =>
+        Ok(await useCase.Execute(id));
+
+    [HttpPost("comandas/{id:int}/cancelar")]
+    public async Task<IActionResult> Cancelar([FromServices] ICancelarComandaUseCase useCase, int id,
+        [FromBody] RequestCancelarComandaJson request) => Ok(await useCase.Execute(id, request));
+}

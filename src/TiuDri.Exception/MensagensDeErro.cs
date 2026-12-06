@@ -1,0 +1,65 @@
+namespace TiuDri.Exception;
+
+/// <summary>Todas as mensagens de erro do sistema num só lugar.</summary>
+public static class MensagensDeErro
+{
+    // Geral
+    public const string ERRO_DESCONHECIDO = "Erro inesperado no servidor. Tente de novo.";
+    public const string APARELHO_NAO_IDENTIFICADO = "Aparelho não identificado. Informe seu nome.";
+
+    // Aparelhos
+    public const string NOME_OBRIGATORIO = "Informe o nome.";
+    public const string NOME_MUITO_LONGO = "O nome deve ter no máximo {0} caracteres.";
+    public const string APARELHO_NAO_ENCONTRADO = "Aparelho não encontrado.";
+    public const string NAO_PODE_BLOQUEAR_PROPRIO_APARELHO = "Você não pode bloquear o seu próprio aparelho.";
+    public const string NAO_PODE_REMOVER_PROPRIO_APARELHO = "Você não pode remover o seu próprio aparelho.";
+
+    // Cardápio
+    public const string PRECO_NEGATIVO = "O preço não pode ser negativo.";
+    public const string CATEGORIA_NAO_ENCONTRADA = "Categoria não encontrada.";
+    public const string CATEGORIA_OBRIGATORIA = "Escolha uma categoria.";
+    public const string CATEGORIA_COM_PRODUTOS = "Esta categoria tem produtos. Mova ou exclua os produtos antes.";
+    public const string PRODUTO_NAO_ENCONTRADO = "Produto não encontrado.";
+    public const string PRODUTO_INATIVO = "Este produto não está ativo no cardápio.";
+    public const string PRODUTO_EXCLUIDO = "O produto deste item foi excluído do cardápio; cancele o item e lance de novo.";
+    public const string INGREDIENTE_NAO_ENCONTRADO = "Ingrediente não encontrado.";
+    public const string ADICIONAL_NAO_ENCONTRADO = "Adicional não encontrado.";
+    public const string INGREDIENTE_NAO_PERTENCE_AO_PRODUTO = "Ingrediente não pertence a este produto.";
+    public const string ADICIONAL_NAO_PERMITIDO = "Adicional não disponível para este produto.";
+
+    // Comandas
+    public const string COMANDA_NAO_ENCONTRADA = "Comanda não encontrada.";
+    public const string ITEM_NAO_ENCONTRADO = "Item não encontrado.";
+    public const string COMANDA_NAO_ESTA_ABERTA = "A comanda não está aberta.";
+    public const string COMANDA_NAO_FOI_FECHADA = "A comanda não foi fechada.";
+    public const string MESA_INVALIDA = "Escolha uma mesa entre 1 e {0}.";
+    public const string TIPO_COMANDA_INVALIDO = "Tipo de comanda inválido.";
+    public const string QUANTIDADE_INVALIDA = "Quantidade deve ser entre 1 e 99.";
+    public const string ITEM_CANCELADO = "Este item foi cancelado.";
+    public const string NADA_PARA_ENVIAR = "Não há itens novos para enviar.";
+    public const string NADA_ENVIADO = "Nenhum item foi enviado para a cozinha ainda.";
+    public const string ITENS_NAO_ENVIADOS = "Há itens que ainda não foram enviados para a cozinha. Envie ou remova antes de fechar.";
+
+    // Fechamento
+    public const string DESCONTO_OU_TAXA_NEGATIVOS = "Desconto e taxa não podem ser negativos.";
+    public const string DESCONTO_MAIOR_QUE_CONTA = "O desconto não pode ser maior que a conta.";
+    public const string PAGAMENTO_ZERADO = "Todos os pagamentos devem ter valor maior que zero.";
+    public const string FORMA_PAGAMENTO_INVALIDA = "Forma de pagamento inválida.";
+    public const string SEM_TROCO_EXCEDE_TOTAL = "Pix/cartão somam {0}, mais que o total de {1}. Só dinheiro pode gerar troco.";
+    public const string FALTA_RECEBER = "Falta receber {0}.";
+
+    // Configurações
+    public const string QUANTIDADE_MESAS_INVALIDA = "Quantidade de mesas deve ser entre 0 e 200.";
+    public const string TAXA_SERVICO_INVALIDA = "Taxa de serviço deve ser entre 0 e 100%.";
+    public const string MESA_EM_USO = "A mesa {0} tem comanda aberta. Feche ou transfira antes de reduzir as mesas.";
+    public const string NOME_LOJA_OBRIGATORIO = "Informe o nome da lanchonete.";
+
+    // Impressão
+    public const string IMPRESSORA_NAO_ENCONTRADA = "Impressora não encontrada.";
+    public const string IMPRESSORA_INVALIDA = "Impressora inválida.";
+    public const string TIPO_IMPRESSORA_INVALIDO = "Tipo de impressora inválido.";
+    public const string DESTINO_IMPRESSORA_OBRIGATORIO = "Informe para onde enviar a impressão (impressora do Windows, IP ou pasta).";
+    public const string COLUNAS_INVALIDAS = "Colunas deve ser entre 20 e 80 (TM-T20X com papel de 80 mm = 48).";
+    public const string COPIAS_INVALIDAS = "Cópias deve ser entre 1 e 5.";
+    public const string TIPO_DOCUMENTO_INVALIDO = "Tipo de documento inválido.";
+}

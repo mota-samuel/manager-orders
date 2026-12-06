@@ -1,0 +1,17 @@
+global using FluentValidation;
+global using TiuDri.Application.Impressao;
+global using TiuDri.Application.Mapeamento;
+global using TiuDri.Application.Requests;
+global using TiuDri.Application.Responses;
+global using TiuDri.Application.Validacao;
+global using TiuDri.Domain.Comum;
+global using TiuDri.Domain.Entities;
+global using TiuDri.Domain.Enums;
+global using TiuDri.Domain.Repositories;
+global using TiuDri.Domain.Services.Impressao;
+global using TiuDri.Domain.Services.Notificacao;
+global using TiuDri.Domain.Services.Relogio;
+global using TiuDri.Domain.Services.UsuarioLogado;
+global using TiuDri.Domain.ValueObjects;
+global using TiuDri.Exception;
+global using TiuDri.Exception.ExceptionBase;

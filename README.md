@@ -3,7 +3,7 @@
 Sistema web para anotar pedidos no balcão e nas mesas, imprimir os pedidos para a cozinha
 na impressora de cupom (Epson TM-T20X), editar ou cancelar pedidos e fechar a conta.
 
-- **Back-end:** C# / ASP.NET Core 8 + Entity Framework Core + SQLite
+- **Back-end:** C# / ASP.NET Core 8 + Entity Framework Core + SQLite, em camadas (Clean Architecture, DDD e SOLID)
 - **Front-end:** HTML, CSS e JavaScript puro (sem framework), feito para celular, tablet e computador
 - **Impressão:** comandos ESC/POS enviados direto para a impressora (USB pelo Windows, ou rede)
 
@@ -113,31 +113,77 @@ Todos os dados ficam em `C:\TiuDriLanches\dados\`. Para fazer backup, pare o ser
 
 ---
 
+## Arquitetura
+
+O projeto segue **Clean Architecture** com **DDD** e os princípios **SOLID**, separado em bibliotecas de classes:
+
+```
+                    ┌──────────────────────┐
+                    │  TiuDri.Presentation │  telas (HTML/CSS/JS) servidas pela API
+                    └──────────▲───────────┘
+                               │
+┌──────────────────┐   ┌───────┴──────┐   ┌─────────────────────────┐
+│ TiuDri.Exception │◄──│  TiuDri.API  │──►│  TiuDri.Infrastructure  │
+└────────▲─────────┘   └───────┬──────┘   └────────────┬────────────┘
+         │                     ▼                       │
+         │           ┌────────────────────┐            │
+         ├───────────│ TiuDri.Application │            │
+         │           └─────────┬──────────┘            │
+         │                     ▼                       │
+         │           ┌────────────────────┐            │
+         └───────────│   TiuDri.Domain    │◄───────────┘
+                     └────────────────────┘
+```
+As setas mostram quem depende de quem. O **Domain não depende de ninguém** (só das mensagens de erro):
+banco, impressora e web ficam nas bordas.
+
+| Camada | Responsabilidade | O que tem |
+|---|---|---|
+| **Domain** | Regras do negócio | Entidades ricas (`Comanda` é a raiz do agregado: itens e pagamentos só mudam por ela), objetos de valor (`ItemAdicional`, `OpcoesDoItem`, `PagamentoInformado`), serviço de domínio `CalculadoraFechamento` (troco/pagamento misto), modelo do cupom, **interfaces** dos repositórios e dos serviços externos (`IDriverImpressora`, `IRelogio`, `INotificador`, `IUsuarioLogado`, `IUnitOfWork`) |
+| **Application** | Casos de uso | Um caso de uso por classe, cada um com sua interface (`IFecharComandaUseCase`…), validação com **FluentValidation**, requests/responses (JSON), layouts dos cupons e o serviço que escolhe a impressora de cada documento |
+| **Infrastructure** | Detalhes técnicos | EF Core + SQLite (`DbContext`, mapeamentos, migrações, repositórios, Unit of Work), drivers de impressão (ESC/POS via USB do Windows, rede, arquivo) |
+| **Exception** | Erros do sistema | `TiuDriException` (base) → `ErrorOnValidationException` (400), `NotFoundException` (404), `RegraDeNegocioException` (422), `NaoAutorizadoException` (401) e `MensagensDeErro` |
+| **API** | Entrada HTTP | Controllers finos (só chamam o caso de uso), `ExceptionFilter` (converte exceções em respostas), middleware de identificação do aparelho, avisos em tempo real (SSE), `Program.cs` |
+| **Presentation** | Telas | HTML, CSS e JavaScript (biblioteca de arquivos estáticos servida pela API na raiz do site) |
+
+### SOLID na prática
+- **S**: cada caso de uso faz uma coisa só (`EnviarParaCozinhaUseCase`, `FecharComandaUseCase`…). Controllers só recebem e devolvem.
+- **O**: novo tipo de impressora = nova classe `IDriverImpressora`; o resto não muda.
+- **L**: os drivers (USB, rede, arquivo) são intercambiáveis pelo serviço de impressão.
+- **I**: interfaces pequenas e focadas (um repositório por agregado, `IRelogio`, `INotificador`, `IUnitOfWork`…).
+- **D**: Application e Domain dependem de interfaces; as implementações (EF Core, impressoras, SSE) são injetadas pela API.
+
+### DDD na prática
+- **Linguagem do negócio** no código: comanda, mesa, balcão, enviar para cozinha, pré-conta, troco.
+- **Agregado `Comanda`** protege as regras: não fecha com item não enviado, item na cozinha vira "cancelado" em vez de sumir, alteração de item enviado gera aviso, Pix/cartão não geram troco.
+- Entidades com `private set` e métodos de negócio no lugar de propriedades soltas.
+
 ## Desenvolvimento
 
 ```bash
-dotnet run --project src/TiuDri.Web        # http://localhost:5000
-dotnet test                                # testes
+dotnet run --project src/TiuDri.API        # http://localhost:5000
+dotnet test                                # testes de unidade e de integração
 ```
 
 Alterou o modelo de dados? Crie uma migração:
 ```bash
 dotnet tool install --global dotnet-ef --version 8.0.11
-dotnet ef migrations add NomeDaMudanca --project src/TiuDri.Web -o Data/Migrations
+dotnet ef migrations add NomeDaMudanca --project src/TiuDri.Infrastructure --startup-project src/TiuDri.API -o DataAccess/Migrations
 ```
 
 ### Estrutura
 ```
-src/TiuDri.Web/
-  Program.cs                 inicialização
-  Domain/                    entidades (Comanda, Item, Produto...) e regras de fechamento/troco
-  Data/                      DbContext e migrações (SQLite)
-  Endpoints/                 API REST (/api/...)
-  Impressao/                 layout dos cupons, ESC/POS, impressão USB (Windows), rede e arquivo
-  Infra/                     identificação de aparelhos e avisos em tempo real (SSE)
-  wwwroot/                   telas (HTML/CSS/JS)
-tests/TiuDri.Tests/          testes de pagamento/troco e de impressão
-scripts/                     publicar e instalar no Windows
+src/
+  TiuDri.Domain/          Entities, Enums, ValueObjects, Repositories (interfaces), Services (interfaces e domínio), Impressao (cupom)
+  TiuDri.Application/     UseCases/<Área>/<CasoDeUso>/ (interface + implementação + validador), Requests, Responses, Impressao
+  TiuDri.Infrastructure/  DataAccess (DbContext, Configurations, Repositories, Migrations), Impressao (drivers), Services
+  TiuDri.Exception/       ExceptionBase, MensagensDeErro
+  TiuDri.API/             Controllers, Filters, Middleware, Seguranca, Notificacao, Program.cs
+  TiuDri.Presentation/    wwwroot (index.html, css, js)
+tests/
+  TiuDri.UnitTests/       regras da comanda, troco, cupons, validadores
+  TiuDri.WebApi.Tests/    API de ponta a ponta com banco temporário
+scripts/                  publicar e instalar no Windows
 ```
 
 ## Próximos passos (fora da 1ª versão)
