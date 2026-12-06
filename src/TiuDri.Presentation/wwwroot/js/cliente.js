@@ -1,7 +1,7 @@
 // Tela do cliente na mesa (QR Code): ver cardápio, montar o pedido, acompanhar a conta e chamar o garçom.
 import { api, ErroApi } from './api.js';
 import { h, moeda, toast, encher } from './ui.js';
-import { chipsIngredientes, contarIds, idsTirados, descontoTotal, textoRetirada } from './ingredientes.js';
+import { chipsIngredientes, contarIds, idsTirados, descontoTotal, textoRetirada, listaAdicionais, idsRepetidos, textoAdicional } from './ingredientes.js';
 
 const [, mesa, token] = location.pathname.match(/^\/m\/(\d+)\/([0-9a-fA-F]+)/) ?? [];
 const base = `/publico/mesas/${mesa}/${token}`;
@@ -25,7 +25,8 @@ const produtoPorId = id => dados.cardapio.flatMap(c => c.produtos.map(p => ({ ..
 function precoLinha(l) {
   const p = produtoPorId(l.produtoId);
   if (!p) return 0;
-  const adic = p.adicionais.filter(a => l.adicionalIds.includes(a.id)).reduce((s, a) => s + a.preco, 0);
+  const n = contarIds(l.adicionalIds);
+  const adic = p.adicionais.reduce((s, a) => s + a.preco * (n.get(a.id) ?? 0), 0);
   return (p.preco - descontoTotal(p.ingredientes, contarIds(l.semIngredienteIds), p.preco) + adic) * l.quantidade;
 }
 
@@ -99,7 +100,8 @@ function abrirProduto(p, linhaExistente = null, indice = -1) {
   // Só os ingredientes que ainda existem no produto (o cardápio pode ter mudado desde que foi pro carrinho).
   const sem = new Map([...contarIds(linhaExistente?.semIngredienteIds)]
     .filter(([id, n]) => p.ingredientes.some(i => i.id === id && n <= (i.quantidade ?? 1))));
-  const com = new Set(linhaExistente?.adicionalIds ?? []);
+  // Adicionais: id → quantidade (2 ovos), só os que ainda existem no produto.
+  const com = new Map([...contarIds(linhaExistente?.adicionalIds)].filter(([id]) => p.adicionais.some(a => a.id === id)));
   let agora = linhaExistente?.entregarAgora ?? true;
   const obs = h('textarea', { rows: 2, maxlength: 200, placeholder: 'Ex.: bem passado, sem sal…' });
   obs.value = linhaExistente?.observacao ?? '';
@@ -108,11 +110,10 @@ function abrirProduto(p, linhaExistente = null, indice = -1) {
 
   const atualizar = () => {
     qtdEl.textContent = qtd;
-    const adic = p.adicionais.filter(a => com.has(a.id)).reduce((s, a) => s + a.preco, 0);
+    const adic = p.adicionais.reduce((s, a) => s + a.preco * (com.get(a.id) ?? 0), 0);
     const desconto = descontoTotal(p.ingredientes, sem, p.preco);
     botao.textContent = `${linhaExistente ? 'Salvar' : 'Adicionar'} · ${moeda((p.preco - desconto + adic) * qtd)}`;
   };
-  const marcar = (conjunto, id, ligado) => { ligado ? conjunto.add(id) : conjunto.delete(id); atualizar(); };
 
   const fechar = folha([
     h('h2', { class: 'cli-folha-titulo' }, p.nome),
@@ -123,11 +124,7 @@ function abrirProduto(p, linhaExistente = null, indice = -1) {
       chipsIngredientes(p.ingredientes, sem, atualizar)) : null,
     p.adicionais.length ? h('fieldset', {},
       h('legend', {}, 'Adicionais'),
-      p.adicionais.map(a => {
-        const c = h('input', { type: 'checkbox', checked: com.has(a.id) });
-        c.addEventListener('change', () => marcar(com, a.id, c.checked));
-        return h('label', { class: 'check' }, c, h('span', { class: 'cli-adic-nome' }, a.nome), h('span', { class: 'sutil' }, '+' + moeda(a.preco)));
-      })) : null,
+      listaAdicionais(p.adicionais, com, atualizar)) : null,
     p.bebida ? h('fieldset', {},
       h('legend', {}, 'Quando trazer?'),
       (() => {
@@ -151,7 +148,7 @@ function abrirProduto(p, linhaExistente = null, indice = -1) {
   botao.addEventListener('click', () => {
     const linha = {
       produtoId: p.id, quantidade: qtd, observacao: obs.value.trim() || null,
-      semIngredienteIds: idsTirados(sem), adicionalIds: [...com], entregarAgora: p.bebida ? agora : null,
+      semIngredienteIds: idsTirados(sem), adicionalIds: idsRepetidos(com), entregarAgora: p.bebida ? agora : null,
     };
     if (indice >= 0) carrinho[indice] = linha; else carrinho.push(linha);
     salvarCarrinho();
@@ -175,7 +172,8 @@ function descricaoLinha(l, p) {
   return [
     ...p.ingredientes.filter(i => l.semIngredienteIds.includes(i.id))
       .map(i => 'sem ' + textoRetirada(i.nome, contarIds(l.semIngredienteIds).get(i.id), i.quantidade ?? 1)),
-    ...p.adicionais.filter(a => l.adicionalIds.includes(a.id)).map(a => 'com ' + a.nome),
+    ...p.adicionais.filter(a => l.adicionalIds.includes(a.id))
+      .map(a => 'com ' + textoAdicional(a.nome, contarIds(l.adicionalIds).get(a.id))),
     l.entregarAgora === true ? 'trazer agora' : l.entregarAgora === false ? 'junto com o lanche' : null,
     l.observacao,
   ].filter(Boolean).join(' · ');

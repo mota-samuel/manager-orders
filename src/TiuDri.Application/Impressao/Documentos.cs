@@ -38,7 +38,7 @@ public static class Documentos
         if (i.SemIngredientes.Count > 0)
             c.Texto("SEM: " + string.Join(", ", i.SemIngredientes), negrito: true, recuo: 3);
         if (i.Adicionais.Count > 0)
-            c.Texto("COM: " + string.Join(", ", i.Adicionais.Select(a => "+" + a.Nome)), negrito: true, recuo: 3);
+            c.Texto("COM: " + string.Join(", ", i.Adicionais.Select(a => "+" + a.Texto)), negrito: true, recuo: 3);
         if (!string.IsNullOrWhiteSpace(i.Observacao))
             c.Texto("OBS: " + i.Observacao, recuo: 3);
     }
@@ -156,7 +156,7 @@ public static class Documentos
         c.Colunado("QTD ITEM", "VALOR", negrito: true);
         foreach (var grupo in (itens ?? comanda.ItensAtivos)
                      .GroupBy(i => (i.NomeProduto, i.PrecoUnitarioFinal, i.AjusteTroca,
-                         Adic: string.Join(", ", i.Adicionais.Select(a => a.Nome)), Pago: marcarPagos && i.Pago)))
+                         Adic: string.Join(", ", i.Adicionais.Select(a => a.Texto)), Pago: marcarPagos && i.Pago)))
         {
             var qtd = grupo.Sum(i => i.Quantidade);
             c.Colunado($"{qtd}x {grupo.Key.NomeProduto}", Moeda.N(grupo.Sum(i => i.Total)));

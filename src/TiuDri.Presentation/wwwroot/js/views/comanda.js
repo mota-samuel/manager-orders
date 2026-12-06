@@ -1,5 +1,5 @@
 import { api, tentar } from '../api.js';
-import { chipsIngredientes, idsTirados, descontoTotal, textoRetirada } from '../ingredientes.js';
+import { chipsIngredientes, idsTirados, descontoTotal, textoRetirada, listaAdicionais, idsRepetidos, textoAdicional } from '../ingredientes.js';
 import { h, moeda, hora, dataHora, janela, campo, confirmar, perguntar, toast, avisarImpressao, ocupado, encher, lerValor, valorParaCampo } from '../ui.js';
 
 /** Painel avisa a comanda recém-aberta de uma mesa para já abrir o cardápio (menos toques para o garçom). */
@@ -98,7 +98,7 @@ function detalhesItem(i) {
   return [
     i.semIngredientes.length ? h('div', { class: 'det sem' }, 'SEM: ' + i.semIngredientes.join(', '),
       i.descontoRetirada > 0 ? h('span', { class: 'det-desconto' }, ` (−${moeda(i.descontoRetirada)}${i.quantidade > 1 ? ' cada' : ''})`) : null) : null,
-    i.adicionais.length ? h('div', { class: 'det com' }, 'COM: ' + i.adicionais.map(a => `${a.nome} (+${moeda(a.preco)})`).join(', ')) : null,
+    i.adicionais.length ? h('div', { class: 'det com' }, 'COM: ' + i.adicionais.map(a => `${textoAdicional(a.nome, a.quantidade)} (+${moeda(a.preco * (a.quantidade ?? 1))})`).join(', ')) : null,
     i.bebida ? h('div', { class: 'det entrega' + (i.entregarAgora ? ' agora' : '') },
       i.entregarAgora ? '🥤 ENTREGAR AGORA' : '🍔 JUNTO COM O LANCHE') : null,
     i.ajusteTroca ? h('div', { class: 'det troca' }, `AJUSTE DA TROCA: ${moeda(i.ajusteTroca)}${i.quantidade > 1 ? ' cada' : ''}`) : null,
@@ -198,9 +198,9 @@ function opcoesItem(c, produto, existente) {
       ?? (existente?.semIngredientes.includes(i.nome) ? (i.quantidade ?? 1) : 0)]).filter(([, n]) => n > 0));
   // Na edição, o desconto por ingrediente tirado é o da época do pedido.
   const descontoDe = i => existente?.retirados?.find(r => r.nome === i.nome)?.desconto ?? i.descontoAoTirar ?? 0;
-  const chkAd = adicionais.map(a => ({
-    a, el: h('input', { type: 'checkbox', checked: !!existente?.adicionais.some(x => x.nome === a.nome) }),
-  }));
+  // Adicionais escolhidos: id → quantidade (2 ovos). Na edição, vem do que já estava no item.
+  const colocados = new Map(adicionais.map(a => [a.id, existente?.adicionais.find(x => x.nome === a.nome)?.quantidade ?? 0])
+    .filter(([, n]) => n > 0));
   // Bebida: o cliente escolhe se recebe agora ou junto com o lanche (só enquanto não foi enviada).
   const ehBebida = existente ? existente.bebida
     : cardapio.some(cat => cat.bebida && cat.produtos.some(p => p.id === produto.id));
@@ -223,18 +223,26 @@ function opcoesItem(c, produto, existente) {
   const removidosSemDesconto = () => removidos().filter(i => !(descontoDe(i) > 0));
   const desconto = () => descontoTotal(ingredientes, tirados, precoBase, descontoDe);
   const textosRemovidos = () => removidos().map(i => textoRetirada(i.nome, tirados.get(i.id), i.quantidade ?? 1));
-  const adicionados = () => chkAd.filter(x => x.el.checked).map(x => ({ ...x.a, preco: precoAdicional(x.a) }));
+  // Para a conta e para a janela de troca: "2x Ovo" com o preço das 2 unidades.
+  const adicionados = () => adicionais.filter(a => colocados.has(a.id)).map(a => ({
+    ...a, nome: textoAdicional(a.nome, colocados.get(a.id)), preco: precoAdicional(a) * colocados.get(a.id),
+  }));
   const mesmos = (a, b) => a.length === b.length && a.every(n => b.includes(n));
   // A troca já combinada continua valendo enquanto o atendente não mexer no que tirou/colocou.
   const trocaMantida = () => !!existente?.ajusteTroca
     && mesmos(textosRemovidos(), existente.semIngredientes)
-    && mesmos(adicionados().map(a => a.nome), existente.adicionais.map(a => a.nome));
+    && mesmos(adicionados().map(a => a.nome), existente.adicionais.map(a => textoAdicional(a.nome, a.quantidade)));
   const atualizar = () => {
     qtdEl.textContent = qtd;
+    atualizarResumo();
     const extras = adicionados().reduce((s, a) => s + a.preco, 0) + (trocaMantida() ? existente.ajusteTroca : 0) - desconto();
     botao.textContent = `${existente ? 'Salvar' : 'Adicionar'} · ${moeda((precoBase + extras) * qtd)}`;
   };
-  chkAd.forEach(x => x.el.addEventListener('change', atualizar));
+  const resumoAdicionais = h('summary', {});
+  const atualizarResumo = () => {
+    const escolhidos = adicionados().map(a => a.nome);
+    resumoAdicionais.textContent = escolhidos.length ? `+ Adicionais · ${escolhidos.join(', ')}` : `+ Adicionais (${adicionais.length})`;
+  };
 
   const conteudo = h('div', { class: 'opcoes-item' },
     podeEscolherEntrega ? h('fieldset', {},
@@ -250,9 +258,9 @@ function opcoesItem(c, produto, existente) {
       h('legend', {}, 'Ingredientes · toque para tirar'),
       chipsIngredientes(ingredientes, tirados, atualizar, descontoDe)) : null,
     // Adicionais recolhidos: lista longa (20+) empurrava os ingredientes para fora da tela.
-    chkAd.length ? h('details', { class: 'adicionais', open: chkAd.some(x => x.el.checked) },
-      h('summary', {}, `+ Adicionais (${chkAd.length})`),
-      chkAd.map(x => h('label', { class: 'check' }, x.el, h('span', { class: 'adic-nome' }, x.a.nome), h('span', { class: 'sutil' }, `+${moeda(x.a.preco)}`)))) : null,
+    adicionais.length ? h('details', { class: 'adicionais', open: colocados.size > 0 },
+      resumoAdicionais,
+      listaAdicionais(adicionais, colocados, atualizar, precoAdicional)) : null,
     campo('Observação', obs),
     existente?.status === 'Enviado' ? h('p', { class: 'aviso' }, 'Este item já está na cozinha: ao salvar, será impresso um aviso de ALTERAÇÃO.') : null);
 
@@ -272,7 +280,7 @@ function opcoesItem(c, produto, existente) {
       quantidade: qtd,
       observacao: obs.value,
       semIngredienteIds: produto ? idsTirados(tirados) : null,
-      adicionalIds: produto ? chkAd.filter(x => x.el.checked).map(x => x.a.id) : null,
+      adicionalIds: produto ? idsRepetidos(colocados) : null,
       ajusteTroca,
       entregarAgora: podeEscolherEntrega ? entregarAgora : null,
     };

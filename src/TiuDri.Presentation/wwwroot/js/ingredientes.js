@@ -49,3 +49,43 @@ export function chipsIngredientes(ingredientes, tirados, aoMudar, descontoDe = i
     return chip;
   }));
 }
+
+/** Map { 7 → 2 } → [7, 7]: mesmo formato para adicionais (2 ovos). */
+export const idsRepetidos = idsTirados;
+
+/** "Ovo" / "2x Ovo" (igual ao cupom da cozinha). */
+export const textoAdicional = (nome, qtd) => qtd > 1 ? `${qtd}x ${nome}` : nome;
+
+/**
+ * Adicionais com − / +: dá para pôr 2 ovos, 2 salsichas… `colocados` (Map id → quantidade) é alterado no lugar.
+ * @param precoDe função (adicional) → preço de uma unidade (na edição, o da época do pedido).
+ */
+export function listaAdicionais(adicionais, colocados, aoMudar, precoDe = a => a.preco, maximo = 10) {
+  return adicionais.map(a => {
+    const qtd = h('span', { class: 'adic-qtd' });
+    const total = h('span', { class: 'adic-preco' });
+    const menos = h('button', { type: 'button', class: 'btn adic-btn', 'aria-label': `Menos ${a.nome}` }, '−');
+    const mais = h('button', { type: 'button', class: 'btn adic-btn', 'aria-label': `Mais ${a.nome}` }, '+');
+    const linha = h('div', { class: 'adic-linha' }, h('span', { class: 'adic-nome' }, a.nome), total, menos, qtd, mais);
+    const desenhar = () => {
+      const n = colocados.get(a.id) ?? 0;
+      qtd.textContent = n;
+      total.textContent = n > 1 ? `+${moeda(precoDe(a) * n)}` : `+${moeda(precoDe(a))}`;
+      linha.classList.toggle('marcado', n > 0);
+      menos.disabled = n === 0;
+      mais.disabled = n >= maximo;
+    };
+    const mudar = d => {
+      const n = Math.max(0, Math.min(maximo, (colocados.get(a.id) ?? 0) + d));
+      if (n) colocados.set(a.id, n); else colocados.delete(a.id);
+      desenhar();
+      aoMudar?.();
+    };
+    menos.addEventListener('click', () => mudar(-1));
+    mais.addEventListener('click', () => mudar(1));
+    // Tocar no nome também põe 1 (alvo maior no celular).
+    linha.querySelector('.adic-nome').addEventListener('click', () => mudar(1));
+    desenhar();
+    return linha;
+  });
+}

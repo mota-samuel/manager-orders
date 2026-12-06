@@ -39,6 +39,7 @@ public static class MensagensDeErro
     public const string AJUSTE_TROCA_PRECO_NEGATIVO = "Com esse ajuste o item ficaria com preço negativo.";
     public const string QUANTIDADE_INVALIDA = "Quantidade deve ser entre 1 e 99.";
     public const string QUANTIDADE_INGREDIENTE_INVALIDA = "A quantidade de um ingrediente no produto deve ser entre 1 e 10.";
+    public const string QUANTIDADE_ADICIONAL_INVALIDA = "Cada adicional pode ir no máximo 10 vezes no mesmo lanche.";
     public const string RETIRADA_MAIOR_QUE_O_PRODUTO = "Não dá para tirar mais unidades do ingrediente do que o lanche leva.";
     public const string ITEM_CANCELADO = "Este item foi cancelado.";
     public const string NADA_PARA_ENVIAR = "Não há itens novos para enviar.";

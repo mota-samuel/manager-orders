@@ -292,6 +292,15 @@ details.adicionais { border: 1px solid var(--borda); border-radius: 10px; paddin
 details.adicionais summary { padding: .7rem 0; font-weight: 700; cursor: pointer; }
 details.adicionais[open] summary { border-bottom: 1px dashed var(--borda); margin-bottom: .2rem; }
 .adic-nome { flex: 1; }
+.adic-linha { display: flex; align-items: center; gap: .45rem; padding: .3rem 0; border-bottom: 1px dashed var(--borda); }
+.adic-linha:last-child { border-bottom: 0; }
+.adic-linha .adic-nome { cursor: pointer; padding: .4rem 0; }
+.adic-linha.marcado .adic-nome { font-weight: 700; }
+.adic-preco { color: var(--sutil); font-size: .9rem; white-space: nowrap; }
+.adic-linha.marcado .adic-preco { color: var(--verde); font-weight: 700; }
+.adic-btn { width: 40px; height: 40px; padding: 0; font-size: 1.25rem; font-weight: 700; flex: none; }
+.adic-qtd { min-width: 1.6ch; text-align: center; font-weight: 800; }
+.adic-linha:not(.marcado) .adic-qtd { color: var(--sutil); font-weight: 500; }
 .mesa-tempo { font-size: .75rem; color: var(--sutil); text-align: center; }
 .atalhos { font-size: .8rem; color: var(--sutil); margin-top: .4rem; }
 .atalhos kbd { border: 1px solid var(--borda); border-bottom-width: 2px; border-radius: 4px; padding: 0 .3rem; font: inherit; font-weight: 700; }

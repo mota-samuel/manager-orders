@@ -163,6 +163,19 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
 
         var demais = await http.PutAsJsonAsync($"/api/comandas/{id}/itens/{itemId}", new { produtoId, quantidade = 1, semIngredienteIds = new[] { hamb, hamb, hamb } });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, demais.StatusCode);
+
+        // 2 ovos de adicional: cobra 2 vezes e a resposta traz a quantidade.
+        var ovo = (await Json(await http.PostAsJsonAsync("/api/adicionais", new { nome = "Ovo extra", preco = 3, ativo = true }))).GetProperty("id").GetInt32();
+        await http.PutAsJsonAsync($"/api/produtos/{produtoId}", new
+        {
+            nome = "Hambúrguer Duplo", preco = 32, categoriaId = categoria.GetProperty("id").GetInt32(), ativo = true,
+            ingredientes = new[] { new { ingredienteId = hamb, quantidade = 2 }, new { ingredienteId = tomate, quantidade = 1 } },
+            adicionalIds = new[] { ovo },
+        });
+        c = await Json(await http.PutAsJsonAsync($"/api/comandas/{id}/itens/{itemId}", new { produtoId, quantidade = 1, semIngredienteIds = new[] { hamb }, adicionalIds = new[] { ovo, ovo } }));
+        item = c.GetProperty("comanda").GetProperty("itens")[0];
+        Assert.Equal(2, item.GetProperty("adicionais")[0].GetProperty("quantidade").GetInt32());
+        Assert.Equal(30m, item.GetProperty("total").GetDecimal());   // 32 − 8 + 2×3
     }
 
     [Fact]

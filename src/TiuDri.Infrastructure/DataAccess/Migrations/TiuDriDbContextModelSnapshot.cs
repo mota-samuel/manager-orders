@@ -646,6 +646,9 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                             b1.Property<decimal>("Preco")
                                 .HasColumnType("TEXT");
 
+                            b1.Property<int>("Quantidade")
+                                .HasColumnType("INTEGER");
+
                             b1.HasKey("ItemComandaId", "Id");
 
                             b1.ToTable("ItensComanda");

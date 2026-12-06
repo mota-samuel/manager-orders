@@ -48,7 +48,7 @@ public class ItemComanda : Entidade
     public bool PeloCliente { get; private set; }
     public bool Pago => Parcial != null;
 
-    public decimal ValorAdicionais => Adicionais.Sum(a => a.Preco);
+    public decimal ValorAdicionais => Adicionais.Sum(a => a.Total);
     /// <summary>Quanto fica mais barato por unidade pelo que foi tirado (nunca passa do preço do produto).</summary>
     public decimal DescontoRetirada => Math.Min(Retirados.Sum(r => r.ValorDesconto), PrecoUnitario);
     /// <summary>Preço de uma unidade: produto − tirados + adicionais + ajuste da troca.</summary>
@@ -88,6 +88,10 @@ public class ItemComanda : Entidade
             throw new RegraDeNegocioException(MensagensDeErro.RETIRADA_MAIOR_QUE_O_PRODUTO);
         if (opcoes.AdicionalIds is { } ads && ads.Except(produto.Adicionais.Select(a => a.Id)).Any())
             throw new RegraDeNegocioException(MensagensDeErro.ADICIONAL_NAO_PERMITIDO);
+        // Igual aos ingredientes: o id repetido = mais de uma unidade (ex.: [ovo, ovo] = 2 ovos).
+        var colocar = (opcoes.AdicionalIds ?? []).GroupBy(id => id).ToDictionary(g => g.Key, g => g.Count());
+        if (colocar.Values.Any(n => n > ItemAdicional.QuantidadeMaxima))
+            throw new RegraDeNegocioException(MensagensDeErro.QUANTIDADE_ADICIONAL_INVALIDA);
 
         Quantidade = opcoes.Quantidade;
         Observacao = Guarda.TextoOpcional(opcoes.Observacao, 200);
@@ -106,9 +110,9 @@ public class ItemComanda : Entidade
         if (opcoes.AdicionalIds is { } adIds)
         {
             var anteriores = Adicionais;
-            Adicionais = produto.Adicionais.Where(a => adIds.Contains(a.Id)).OrderBy(a => a.Nome)
+            Adicionais = produto.Adicionais.Where(a => colocar.ContainsKey(a.Id)).OrderBy(a => a.Nome)
                 // Adicional que já estava no item mantém o preço cobrado na época.
-                .Select(a => new ItemAdicional(a.Nome, anteriores.FirstOrDefault(x => x.Nome == a.Nome)?.Preco ?? a.Preco))
+                .Select(a => new ItemAdicional(a.Nome, anteriores.FirstOrDefault(x => x.Nome == a.Nome)?.Preco ?? a.Preco, colocar[a.Id]))
                 .ToList();
         }
 
@@ -152,7 +156,7 @@ public class ItemComanda : Entidade
         PrecoUnitario = PrecoUnitario, Quantidade = Quantidade, Observacao = Observacao,
         SemIngredientes = [.. SemIngredientes],
         Retirados = Retirados.Select(r => new IngredienteRetirado(r.Nome, r.Quantidade, r.DeTotal, r.Desconto)).ToList(),
-        Adicionais = Adicionais.Select(a => new ItemAdicional(a.Nome, a.Preco)).ToList(),
+        Adicionais = Adicionais.Select(a => new ItemAdicional(a.Nome, a.Preco, a.Quantidade)).ToList(),
         AjusteTroca = AjusteTroca, Bebida = Bebida, EntregarAgora = EntregarAgora,
         Status = Status, LancadoEm = LancadoEm, LancadoPor = LancadoPor, EnviadoEm = EnviadoEm, Parcial = Parcial, PeloCliente = PeloCliente,
     };
@@ -160,5 +164,5 @@ public class ItemComanda : Entidade
     internal bool DiferenteDe(ItemComanda outro) =>
         Quantidade != outro.Quantidade || Observacao != outro.Observacao
         || !SemIngredientes.SequenceEqual(outro.SemIngredientes)
-        || !Adicionais.Select(a => a.Nome).SequenceEqual(outro.Adicionais.Select(a => a.Nome));
+        || !Adicionais.Select(a => a.Texto).SequenceEqual(outro.Adicionais.Select(a => a.Texto));
 }
