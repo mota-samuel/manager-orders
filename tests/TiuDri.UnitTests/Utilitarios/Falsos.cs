@@ -29,6 +29,7 @@ public class UsuarioFalso : IUsuarioLogado
     public Dispositivo Obter() => Dispositivo.Registrar("Ana", "token", null, null, new DateTime(2026, 12, 6, 20, 0, 0));
     public bool Local { get; set; }
     public bool Gerente { get; set; }
+    public bool Caixa { get; set; }
 }
 
 public class RelogioFalso : IRelogio

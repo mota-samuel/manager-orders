@@ -15,6 +15,7 @@ public static class EnumMapper
     public static Dom.TipoImpressora ParaDominio(this Com.TipoImpressora v) => (Dom.TipoImpressora)v;
     public static Dom.TipoDocumento ParaDominio(this Com.TipoDocumento v) => (Dom.TipoDocumento)v;
     public static Dom.FormaConsumo ParaDominio(this Com.FormaConsumo v) => (Dom.FormaConsumo)v;
+    public static Dom.NivelAcesso? ParaDominio(this Com.NivelAcesso? v) => (Dom.NivelAcesso?)v;
     public static Dom.FormaConsumo? ParaDominio(this Com.FormaConsumo? v) => (Dom.FormaConsumo?)v;
 
     public static Com.TipoComanda ParaComunicacao(this Dom.TipoComanda v) => (Com.TipoComanda)v;
@@ -25,4 +26,5 @@ public static class EnumMapper
     public static Com.TipoImpressora ParaComunicacao(this Dom.TipoImpressora v) => (Com.TipoImpressora)v;
     public static Com.TipoDocumento ParaComunicacao(this Dom.TipoDocumento v) => (Com.TipoDocumento)v;
     public static Com.FormaConsumo ParaComunicacao(this Dom.FormaConsumo v) => (Com.FormaConsumo)v;
+    public static Com.NivelAcesso ParaComunicacao(this Dom.NivelAcesso v) => (Com.NivelAcesso)v;
 }

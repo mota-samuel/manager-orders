@@ -226,7 +226,7 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
     }
 
     [Fact]
-    public async Task Garcom_so_usa_pedidos_e_o_caixa_libera_gerente()
+    public async Task Garcom_so_usa_pedidos_e_o_computador_do_caixa_libera_caixa_ou_gerente()
     {
         var caixa = await ClienteIdentificado("Caixa");
         Assert.True((await Json(await caixa.GetAsync("/api/eu"))).GetProperty("gerente").GetBoolean());
@@ -247,17 +247,28 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
             Assert.Equal(HttpStatusCode.Forbidden, (await garcom.GetAsync(rota)).StatusCode);
         var fechar = await garcom.PostAsJsonAsync($"/api/comandas/{id}/fechar", new { desconto = 0, taxaServico = 0, pagamentos = Array.Empty<object>() });
         Assert.Equal(HttpStatusCode.Forbidden, fechar.StatusCode);
-        Assert.Contains("gerente", await fechar.Content.ReadAsStringAsync());
-        Assert.Equal(HttpStatusCode.Forbidden, (await garcom.PutAsJsonAsync($"/api/dispositivos/{garcomId}", new { nome = "Léo", ativo = true, gerente = true })).StatusCode);
+        Assert.Contains("caixa", await fechar.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.Forbidden, (await garcom.PutAsJsonAsync($"/api/dispositivos/{garcomId}", new { nome = "Léo", ativo = true, nivel = "Gerente" })).StatusCode);
 
-        // O caixa promove: agora o celular acessa tudo.
-        Assert.Equal(HttpStatusCode.NoContent, (await caixa.PutAsJsonAsync($"/api/dispositivos/{garcomId}", new { nome = "Léo", ativo = true, gerente = true })).StatusCode);
+        // Nível caixa: recebe e fecha conta, mas o resto continua fechado.
+        Assert.Equal(HttpStatusCode.NoContent, (await caixa.PutAsJsonAsync($"/api/dispositivos/{garcomId}", new { nome = "Léo", ativo = true, nivel = "Caixa" })).StatusCode);
+        eu = await Json(await garcom.GetAsync("/api/eu"));
+        Assert.True(eu.GetProperty("caixa").GetBoolean());
+        Assert.False(eu.GetProperty("gerente").GetBoolean());
+        fechar = await garcom.PostAsJsonAsync($"/api/comandas/{id}/fechar", new { desconto = 0, taxaServico = 0, pagamentos = Array.Empty<object>() });
+        Assert.NotEqual(HttpStatusCode.Forbidden, fechar.StatusCode);   // passa da permissão (a comanda vazia é recusada pela regra)
+        Assert.Equal(HttpStatusCode.Forbidden, (await garcom.GetAsync("/api/historico")).StatusCode);
+        var lista = await Json(await caixa.GetAsync("/api/dispositivos"));
+        Assert.Contains(lista.EnumerateArray(), d => d.GetProperty("id").GetInt32() == garcomId && d.GetProperty("nivel").GetString() == "Caixa");
+
+        // Nível gerente: o celular acessa tudo.
+        Assert.Equal(HttpStatusCode.NoContent, (await caixa.PutAsJsonAsync($"/api/dispositivos/{garcomId}", new { nome = "Léo", ativo = true, nivel = "Gerente" })).StatusCode);
         Assert.True((await Json(await garcom.GetAsync("/api/eu"))).GetProperty("gerente").GetBoolean());
         Assert.Equal(HttpStatusCode.OK, (await garcom.GetAsync("/api/historico")).StatusCode);
 
         // Mas um celular gerente não promove outros: isso é só no caixa.
         var (_, outroId) = await Celular("Garçonete Ivi");
-        var promover = await garcom.PutAsJsonAsync($"/api/dispositivos/{outroId}", new { nome = "Ivi", ativo = true, gerente = true });
+        var promover = await garcom.PutAsJsonAsync($"/api/dispositivos/{outroId}", new { nome = "Ivi", ativo = true, nivel = "Caixa" });
         Assert.Equal(HttpStatusCode.Forbidden, promover.StatusCode);
         await caixa.DeleteAsync($"/api/comandas/{id}");
     }

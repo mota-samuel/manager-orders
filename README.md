@@ -72,12 +72,13 @@ para consulta. Em **Config. → Aparelhos e pessoas** dá para renomear, bloquea
 | Quem | O que acessa |
 |------|--------------|
 | **Equipe** (todo aparelho novo) | Só a tela de **Pedidos**: abrir comanda, lançar/alterar itens, enviar para a cozinha, reimprimir pedido, pré-conta, cancelar, atender chamado |
-| **Gerente** | Tudo: fechar conta e receber, histórico, cardápio, configurações, impressoras, QR Codes, aparelhos |
+| **Caixa** | Pedidos + **receber e fechar conta** (conta inteira ou por itens) e reimprimir comprovante |
+| **Gerente** | Tudo: o do caixa + histórico, cardápio, configurações, impressoras, QR Codes, aparelhos |
 | **Computador do caixa** (`localhost`) | Sempre gerente |
 
-Para liberar um celular como gerente: no **computador do caixa**, abra **Config. → Aparelhos e
-pessoas → Editar** e marque **Gerente**. Só o computador do caixa pode dar ou tirar essa
-permissão (um celular gerente não consegue promover outro). As regras valem também na API
+Para mudar o nível de um aparelho: no **computador do caixa**, abra **Config. → Aparelhos e
+pessoas → Editar** e escolha **Equipe**, **Caixa** ou **Gerente**. Só o computador do caixa pode
+mudar o nível (um celular gerente não consegue promover outro). As regras valem também na API
 (resposta 403), não apenas escondendo botões.
 
 ### Documentos impressos e para onde vão

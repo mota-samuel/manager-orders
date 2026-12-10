@@ -1,4 +1,5 @@
 using TiuDri.Domain.Comum;
+using TiuDri.Domain.Enums;
 using TiuDri.Exception;
 
 namespace TiuDri.Domain.Entities;
@@ -15,10 +16,10 @@ public class Dispositivo : Entidade
     public DateTime CriadoEm { get; private set; }
     public bool Ativo { get; private set; } = true;
     /// <summary>
-    /// Gerente acessa tudo (histórico, cardápio, configurações, fechar conta). Os demais só a tela de pedidos.
-    /// O computador do caixa é sempre gerente, mesmo sem esta marcação.
+    /// Equipe: só a tela de pedidos. Caixa: também recebe e fecha conta. Gerente: tudo.
+    /// O computador do sistema é sempre gerente, seja qual for o nível gravado.
     /// </summary>
-    public bool Gerente { get; private set; }
+    public NivelAcesso Nivel { get; private set; }
 
     private Dispositivo() { }
 
@@ -31,10 +32,11 @@ public class Dispositivo : Entidade
         CriadoEm = agora,
     };
 
-    public void Atualizar(string nome, bool ativo, bool? gerente = null)
+    public void Atualizar(string nome, bool ativo, NivelAcesso? nivel = null)
     {
+        if (nivel is { } n && !Enum.IsDefined(n)) throw new TiuDri.Exception.ExceptionBase.RegraDeNegocioException(MensagensDeErro.NIVEL_INVALIDO);
         Nome = Guarda.Texto(nome, TamanhoMaximoNome, MensagensDeErro.NOME_OBRIGATORIO);
         Ativo = ativo;
-        Gerente = gerente ?? Gerente;
+        Nivel = nivel ?? Nivel;
     }
 }

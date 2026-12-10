@@ -21,6 +21,17 @@ public class SoGerenteAttribute : Attribute, IAuthorizationFilter
     }
 }
 
+/// <summary>Receber e fechar conta: aparelho de nível caixa ou gerente (ou o computador do sistema).</summary>
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
+public class SoCaixaAttribute : Attribute, IAuthorizationFilter
+{
+    public void OnAuthorization(AuthorizationFilterContext ctx)
+    {
+        if (ctx.HttpContext.RequestServices.GetRequiredService<IUsuarioLogado>().Caixa) return;
+        ctx.Result = new ObjectResult(new ResponseErrorJson(MensagensDeErro.SO_CAIXA)) { StatusCode = StatusCodes.Status403Forbidden };
+    }
+}
+
 /// <summary>Exceção dentro de um controlador [SoGerente]: esta rota a equipe toda usa.</summary>
 [AttributeUsage(AttributeTargets.Method)]
 public class LiberadoParaEquipeAttribute : Attribute;

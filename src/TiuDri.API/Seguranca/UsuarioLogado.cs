@@ -1,4 +1,5 @@
 using TiuDri.Domain.Entities;
+using TiuDri.Domain.Enums;
 using TiuDri.Domain.Services.UsuarioLogado;
 using TiuDri.Exception;
 using TiuDri.Exception.ExceptionBase;
@@ -17,7 +18,8 @@ public class UsuarioLogado : IUsuarioLogado
     }
 
     public bool Local { get; private set; }
-    public bool Gerente => Local || _dispositivo?.Gerente == true;
+    public bool Gerente => Local || _dispositivo?.Nivel == NivelAcesso.Gerente;
+    public bool Caixa => Local || _dispositivo?.Nivel is NivelAcesso.Caixa or NivelAcesso.Gerente;
 
     public Dispositivo Obter() => _dispositivo ?? throw new NaoAutorizadoException(MensagensDeErro.APARELHO_NAO_IDENTIFICADO);
 }

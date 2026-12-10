@@ -436,3 +436,4 @@ details.adicionais[open] summary { border-bottom: 1px dashed var(--borda); margi
 .etiqueta.consumo.retirada { background: #f1e8fd; color: #5b2a9a; }
 .titulo-comanda h1 .etiqueta.consumo { font-size: .9rem; padding: .15rem .55rem; }
 .det.consumo { font-weight: 800; color: #1a4fa0; }
+.etiqueta.caixa { background: #e3f3e7; color: var(--verde); margin-left: .4rem; }

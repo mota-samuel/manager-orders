@@ -76,18 +76,18 @@ public class ComandasController : ControllerBase
     public async Task<IActionResult> PreConta([FromServices] IImprimirPreContaUseCase useCase, int id, [FromQuery] int? pessoas) =>
         Ok(await useCase.Execute(id, pessoas));
 
-    [SoGerente]
+    [SoCaixa]
     [HttpPost("comandas/{id:int}/fechar")]
     public async Task<IActionResult> Fechar([FromServices] IFecharComandaUseCase useCase, int id,
         [FromBody] RequestFecharComandaJson request) => Ok(await useCase.Execute(id, request));
 
     /// <summary>Paga só os itens escolhidos; a comanda continua aberta para o resto.</summary>
-    [SoGerente]
+    [SoCaixa]
     [HttpPost("comandas/{id:int}/receber-itens")]
     public async Task<IActionResult> ReceberItens([FromServices] IReceberItensUseCase useCase, int id,
         [FromBody] RequestReceberItensJson request) => Ok(await useCase.Execute(id, request));
 
-    [SoGerente]
+    [SoCaixa]
     [HttpPost("comandas/{id:int}/comprovante")]
     public async Task<IActionResult> Comprovante([FromServices] IReimprimirComprovanteUseCase useCase, int id) =>
         Ok(await useCase.Execute(id));

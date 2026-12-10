@@ -10,11 +10,12 @@ public class AtualizarDispositivoUseCase(IDispositivoRepository repositorio, IUn
         if (!request.Ativo && dispositivo.Id == usuario.Obter().Id)
             throw new RegraDeNegocioException(MensagensDeErro.NAO_PODE_BLOQUEAR_PROPRIO_APARELHO);
 
-        // Dar acesso de gerente é decisão do caixa: um aparelho gerente não promove outros.
-        if (request.Gerente is { } g && g != dispositivo.Gerente && !usuario.Local)
+        // Mudar o nível de acesso é decisão do computador do caixa: um aparelho gerente não promove outros.
+        var nivel = request.Nivel.ParaDominio();
+        if (nivel is { } n && n != dispositivo.Nivel && !usuario.Local)
             throw new AcessoNegadoException(MensagensDeErro.GERENTE_SO_NO_CAIXA);
 
-        dispositivo.Atualizar(request.Nome!, request.Ativo, request.Gerente);
+        dispositivo.Atualizar(request.Nome!, request.Ativo, nivel);
         await unitOfWork.Commit();
     }
 }

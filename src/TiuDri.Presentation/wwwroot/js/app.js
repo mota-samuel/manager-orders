@@ -13,8 +13,8 @@ import { tocarAviso, toast } from './ui.js';
 const rotas = [
   { padrao: /^\/$/, nome: 'painel', view: painel },
   { padrao: /^\/comanda\/(\d+)$/, nome: 'painel', view: comanda },
-  // gerente: só o computador do caixa ou aparelho que o caixa liberou (o servidor também bloqueia).
-  { padrao: /^\/comanda\/(\d+)\/fechar$/, nome: 'painel', view: fechar, gerente: true },
+  // caixa/gerente: o computador do caixa ou aparelho que ele liberou (o servidor também bloqueia).
+  { padrao: /^\/comanda\/(\d+)\/fechar$/, nome: 'painel', view: fechar, caixa: true },
   { padrao: /^\/historico$/, nome: 'historico', view: historico, gerente: true },
   { padrao: /^\/cardapio$/, nome: 'cardapio', view: cardapio, gerente: true },
   { padrao: /^\/config$/, nome: 'config', view: config, gerente: true },
@@ -27,13 +27,17 @@ let usuario = null;
 
 export const usuarioAtual = () => usuario;
 export const ehGerente = () => !!usuario?.gerente;
+/** Pode receber e fechar conta (nível caixa ou gerente). */
+export const ehCaixa = () => !!(usuario?.caixa || usuario?.gerente);
 
 async function navegar() {
   if (!usuario) return;
   const caminho = location.hash.replace(/^#/, '') || '/';
   let rota = rotas.find(r => r.padrao.test(caminho)) || rotas[0];
-  if (rota.gerente && !ehGerente()) {
-    toast('Esta tela é só para o gerente. Peça para liberar este aparelho no computador do caixa.', 'aviso', 6000);
+  if ((rota.gerente && !ehGerente()) || (rota.caixa && !ehCaixa())) {
+    toast(rota.caixa
+      ? 'Receber e fechar conta é só para o caixa. Peça para liberar este aparelho no computador do caixa.'
+      : 'Esta tela é só para o gerente. Peça para liberar este aparelho no computador do caixa.', 'aviso', 6000);
     history.replaceState(null, '', '#/');
     rota = rotas[0];
   }
@@ -42,9 +46,13 @@ async function navegar() {
   // Ao sair de uma tela, ela pode limpar o que ficou pela metade (ex.: comanda aberta sem nenhum item).
   if (atual && (atual.view !== rota.view || atual.params.join() !== params.join())) atual.view.aoSair?.(...atual.params);
   atual = { view: rota.view, params };
-  encher(app, h('div', { class: 'carregando-tela' }, 'Carregando…'));
+  // Cada tela desenha num contêiner próprio. Ao trocar de tela o antigo sai da página, e o que ainda
+  // estava pendurado nele (relógio do painel, resposta atrasada da API) vê raiz.isConnected = false
+  // e não desenha por cima da tela nova.
+  const tela = h('div', { class: 'tela' }, h('div', { class: 'carregando-tela' }, 'Carregando…'));
+  encher(app, tela);
   window.scrollTo(0, 0);
-  await rota.view.render(app, ...params);
+  await rota.view.render(tela, ...params);
 }
 
 /** Recebe avisos do servidor e atualiza a tela aberta (pedido lançado em outro aparelho, etc.). */

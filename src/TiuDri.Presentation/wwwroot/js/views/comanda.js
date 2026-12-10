@@ -1,6 +1,6 @@
 import { api, tentar } from '../api.js';
 import { chipsIngredientes, idsTirados, descontoTotal, textoRetirada, listaAdicionais, idsRepetidos, textoAdicional } from '../ingredientes.js';
-import { ehGerente } from '../app.js';
+import { ehCaixa } from '../app.js';
 import { seletorConsumo, etiquetaConsumo, ROTULO_CONSUMO } from '../consumo.js';
 import { h, moeda, hora, dataHora, janela, campo, confirmar, perguntar, toast, avisarImpressao, ocupado, encher, lerValor, valorParaCampo } from '../ui.js';
 
@@ -88,12 +88,12 @@ async function desenhar(c) {
         h('button', { class: 'btn', onclick: e => imprimir(e.currentTarget, 'preconta') }, 'Pré-conta'),
         h('button', { class: 'btn', onclick: e => imprimir(e.currentTarget, 'reimprimir') }, 'Reimprimir pedido'),
         // Pagamento só no caixa: o garçom vê o aviso em vez do botão.
-        ehGerente()
+        ehCaixa()
           ? h('button', { class: 'btn sucesso', onclick: () => irFechar(pendentes, c) }, '💰 Fechar conta')
           : h('div', { class: 'aviso-caixa' }, '💰 Pagamento no caixa'),
         c.parciais.length ? null : h('button', { class: 'btn perigo-leve', onclick: () => cancelarComanda(c) }, 'Cancelar comanda')))
     : h('div', { class: 'barra-acoes' },
-      c.status === 'Fechada' && ehGerente()
+      c.status === 'Fechada' && ehCaixa()
         ? h('button', { class: 'btn', onclick: e => imprimir(e.currentTarget, 'comprovante') }, '🖨 Reimprimir comprovante')
         : null,
       h('a', { class: 'btn', href: '#/' }, 'Voltar aos pedidos')));

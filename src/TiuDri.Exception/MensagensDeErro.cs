@@ -12,7 +12,9 @@ public static class MensagensDeErro
     public const string NOME_MUITO_LONGO = "O nome deve ter no máximo {0} caracteres.";
     public const string APARELHO_NAO_ENCONTRADO = "Aparelho não encontrado.";
     public const string SO_GERENTE = "Esta tela é só para o gerente. Peça para liberar este aparelho no computador do caixa (Config. → Aparelhos e pessoas).";
-    public const string GERENTE_SO_NO_CAIXA = "Só o computador do caixa pode dar ou tirar o acesso de gerente.";
+    public const string GERENTE_SO_NO_CAIXA = "Só o computador do caixa pode mudar o nível de acesso dos aparelhos.";
+    public const string SO_CAIXA = "Receber e fechar conta é só para o caixa. Peça para liberar este aparelho no computador do caixa (Config. → Aparelhos e pessoas).";
+    public const string NIVEL_INVALIDO = "Nível de acesso inválido.";
     public const string NAO_PODE_BLOQUEAR_PROPRIO_APARELHO = "Você não pode bloquear o seu próprio aparelho.";
     public const string NAO_PODE_REMOVER_PROPRIO_APARELHO = "Você não pode remover o seu próprio aparelho.";
 
