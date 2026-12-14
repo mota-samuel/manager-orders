@@ -7,8 +7,11 @@ namespace TiuDri.Infrastructure.DataAccess.Configurations;
 
 public class ConfiguracaoConfiguration : IEntityTypeConfiguration<Configuracao>
 {
-    public void Configure(EntityTypeBuilder<Configuracao> b) =>
+    public void Configure(EntityTypeBuilder<Configuracao> b)
+    {
+        b.Ignore(c => c.PixAtivo).Ignore(c => c.PixChaveParaExibir);
         b.HasData(Configuracao.Padrao());
+    }
 }
 
 public class ImpressoraConfiguration : IEntityTypeConfiguration<Impressora>

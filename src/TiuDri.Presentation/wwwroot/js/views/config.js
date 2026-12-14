@@ -1,6 +1,7 @@
 import { api, tentar } from '../api.js';
 import { h, lerValor, valorParaCampo, janela, campo, confirmar, toast, avisarImpressao, ocupado, dataHora, encher } from '../ui.js';
 import { usuarioAtual } from '../app.js';
+import { mostrarPix } from '../pix.js';
 
 let raiz;
 const TIPOS_IMP = {
@@ -20,13 +21,14 @@ const modeloDe = imp => !imp ? 'epson'
 export async function render(app) { raiz = app; await desenhar(); }
 
 async function desenhar() {
-  const [cfg, impressoras, destinos, aparelhos, celular, rede] = await Promise.all(
-    ['/config', '/impressoras', '/destinos', '/dispositivos', '/config/pedido-celular', '/config/rede'].map(u => tentar(() => api.get(u))));
+  const [cfg, impressoras, destinos, aparelhos, celular, rede, pix] = await Promise.all(
+    ['/config', '/impressoras', '/destinos', '/dispositivos', '/config/pedido-celular', '/config/rede', '/config/pix'].map(u => tentar(() => api.get(u))));
   if (!cfg || !raiz.isConnected) return;
 
   encher(raiz, 
     h('h1', {}, 'Configurações'),
     blocoGeral(cfg),
+    pix ? blocoPix(pix) : null,
     rede ? blocoRede(rede) : null,
     celular ? blocoCelular(celular) : null,
     blocoImpressoras(impressoras),
@@ -56,6 +58,46 @@ function blocoGeral(cfg) {
       campo('Taxa de serviço (%)', taxa, 'Opcional, cobrada só quando marcada no fechamento. 0 = não usa.'),
       campo('Mensagem no rodapé do cupom', rodape)),
     salvar);
+}
+
+const TIPOS_CHAVE = {
+  Celular: { rotulo: 'Celular', exemplo: '(19) 99999-9999' },
+  Cpf: { rotulo: 'CPF', exemplo: '000.000.000-00' },
+  Cnpj: { rotulo: 'CNPJ', exemplo: '00.000.000/0000-00' },
+  Email: { rotulo: 'E-mail', exemplo: 'pix@exemplo.com' },
+  Aleatoria: { rotulo: 'Chave aleatória', exemplo: '123e4567-e89b-12d3-a456-426614174000' },
+};
+
+/** Pix: QR Code com o valor na tela de fechamento e na pré-conta impressa. */
+function blocoPix(p) {
+  const tipo = h('select', {}, Object.entries(TIPOS_CHAVE).map(([id, t]) =>
+    h('option', { value: id, selected: (p.tipo ?? 'Celular') === id }, t.rotulo)));
+  const chave = h('input', { type: 'text', value: p.chaveParaExibir ?? '', maxlength: 77 });
+  const nome = h('input', { type: 'text', value: p.nome ?? '', maxlength: 25, placeholder: 'Como aparece no banco' });
+  const cidade = h('input', { type: 'text', value: p.cidade ?? '', maxlength: 15, placeholder: 'Ex.: Campinas' });
+  const exemplo = () => { chave.placeholder = TIPOS_CHAVE[tipo.value].exemplo; };
+  tipo.addEventListener('change', exemplo);
+  exemplo();
+  const salvar = h('button', { class: 'btn primario', onclick: () => ocupado(salvar, async () => {
+    const r = await tentar(() => api.put('/config/pix', { tipo: tipo.value, chave: chave.value, nome: nome.value, cidade: cidade.value }));
+    if (!r) return;
+    toast(r.ativo ? 'Pix salvo. Faça o teste de R$ 0,01 com o seu celular.' : 'Pix desligado.');
+    desenhar();
+  }) }, 'Salvar');
+  const testar = p.ativo
+    ? h('button', { class: 'btn', onclick: () => mostrarPix(0.01, null, { confirmar: false }) }, 'Testar com R$ 0,01')
+    : null;
+  return h('section', { class: 'painel-bloco' },
+    h('h2', {}, '⚡ Pix'),
+    h('p', { class: 'sutil' }, 'Com a chave cadastrada, a tela de fechar conta mostra o QR Code com o valor ao tocar em Pix, ',
+      'e a pré-conta impressa sai com o QR Code do que falta pagar. O cliente só confirma no app do banco. ',
+      'O sistema não recebe aviso do banco: confira no app se o Pix caiu.'),
+    h('div', { class: 'form-grade' },
+      campo('Tipo de chave', tipo),
+      campo('Chave Pix', chave, 'Deixe vazio para desligar o Pix.'),
+      campo('Nome do recebedor', nome, 'Até 25 letras, sem acento. Aparece para o cliente ao pagar.'),
+      campo('Cidade', cidade, 'Até 15 letras.')),
+    h('div', { class: 'acoes-linha' }, testar, salvar));
 }
 
 /** Pedido pelo celular: QR Code em cada mesa, cliente pede e o atendente confere. */

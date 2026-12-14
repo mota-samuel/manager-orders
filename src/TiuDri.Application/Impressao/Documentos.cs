@@ -245,6 +245,29 @@ public static class Documentos
                 c.Colunado($"{p.Pessoas} {(p.Pessoas == 1 ? "pessoa paga" : "pessoas pagam")}", Moeda.F(p.Valor), negrito: true);
     }
 
+    /// <summary>
+    /// QR Code do Pix com o valor que falta. Conta dividida: um QR por valor diferente
+    /// (100,00 por 3 = um QR de 33,33 para 2 pessoas e um de 33,34 para 1).
+    /// </summary>
+    private static void PixParaPagar(Cupom c, Comanda comanda, Configuracao cfg, decimal valor, int? pessoas)
+    {
+        if (!cfg.PixAtivo || valor <= 0) return;
+        var partes = pessoas is > 1 ? TiuDri.Domain.Comum.Divisao.Dividir(valor, pessoas.Value) : [new ParteDaDivisao(1, valor)];
+        if (partes.Count == 0) return;
+        var identificacao = $"COMANDA{comanda.Id}";
+        c.Separador();
+        c.Centro("PAGUE COM PIX", Tamanho.Alto, true);
+        foreach (var p in partes)
+        {
+            var rotulo = pessoas is not > 1 ? "Valor" : partes.Count == 1 ? "Cada um" : p.Pessoas == 1 ? "1 pessoa" : $"{p.Pessoas} pessoas (cada)";
+            c.Centro($"{rotulo}: {Moeda.F(p.Valor)}", negrito: true);
+            c.QrCode(cfg.PixCopiaECola(p.Valor, identificacao)!);
+        }
+        c.Centro("Abra o app do banco, Pix > Ler QR Code.");
+        c.Centro($"Chave: {cfg.PixChaveParaExibir}");
+        c.Centro(cfg.PixNome!);
+    }
+
     public static Cupom PreConta(Comanda comanda, Configuracao cfg, string atendente, DateTime agora, int colunas, int? pessoas = null)
     {
         var c = new Cupom(colunas);
@@ -253,6 +276,7 @@ public static class Documentos
         Totais(c, comanda.Subtotal, comanda.TaxaServico, comanda.Desconto, comanda.Total);
         JaPago(c, comanda, "FALTA PAGAR");
         Divisao(c, comanda.Restante, pessoas);
+        PixParaPagar(c, comanda, cfg, comanda.Restante, pessoas);
         c.Separador();
         c.Centro("NÃO É DOCUMENTO FISCAL");
         return c;

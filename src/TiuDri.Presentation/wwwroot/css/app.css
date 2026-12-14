@@ -437,3 +437,11 @@ details.adicionais[open] summary { border-bottom: 1px dashed var(--borda); margi
 .titulo-comanda h1 .etiqueta.consumo { font-size: .9rem; padding: .15rem .55rem; }
 .det.consumo { font-weight: 800; color: #1a4fa0; }
 .etiqueta.caixa { background: #e3f3e7; color: var(--verde); margin-left: .4rem; }
+
+/* Pix: QR Code com o valor */
+.pix { display: grid; justify-items: center; gap: .5rem; text-align: center; }
+.pix-valor { font-size: 2rem; font-weight: 800; color: var(--verde); }
+.pix-qr { width: min(300px, 75vw); background: #fff; padding: .5rem; border-radius: 12px; }
+.pix-qr svg { width: 100%; height: auto; display: block; }
+.pix-recebedor { font-weight: 700; margin: 0; }
+.pix .aviso { margin: .3rem 0 0; }

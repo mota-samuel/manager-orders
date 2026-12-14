@@ -197,6 +197,21 @@ endereço), o cliente só vê o cardápio e a conta da própria mesa, não mexe 
 atendente ajustar) e nada vai para a cozinha sem um atendente conferir. Dica: se o roteador permitir, use uma
 **rede de convidados** para os clientes, separada da rede do caixa, com acesso ao IP do PC liberado.
 
+### 6. Pix com QR Code e valor
+Em **Config. → ⚡ Pix**, escolha o tipo de chave, digite a chave, o nome do recebedor e a cidade
+(como estão no banco) e salve. Depois toque em **Testar com R$ 0,01** e pague com o seu celular para
+conferir se o nome e a conta estão certos.
+
+- **Fechar conta:** ao tocar em **Pix**, aparece o QR Code com o valor. O cliente escaneia, o valor já
+  vem preenchido; quando o Pix cair no app do banco, toque em **Pix recebido**. O botão
+  **Copiar código Pix** serve para mandar o "copia e cola" pelo WhatsApp (ex.: retirada).
+- **Pré-conta impressa:** sai com o QR Code do que falta pagar. Conta dividida por pessoas: um QR
+  por valor (ex.: 2 pessoas pagam R$ 33,33 e 1 paga R$ 33,34).
+- É um **Pix estático** gerado pelo próprio sistema (padrão BR Code do Banco Central): sem banco, sem
+  tarifa, funciona sem internet. O sistema **não** recebe aviso do pagamento: o caixa confere no app.
+- A taxa de serviço só entra no fechamento; a pré-conta (e o QR dela) não inclui a taxa.
+- Para desligar, apague a chave e salve.
+
 ### Backup
 Todos os dados ficam em `C:\TiuDriLanches\dados\`. Para fazer backup, pare o serviço
 (ou feche o programa) e copie a pasta `dados` inteira.

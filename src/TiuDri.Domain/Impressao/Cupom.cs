@@ -8,7 +8,8 @@ public enum Alinhamento { Esquerda, Centro, Direita }
 /// <summary>Normal; Alto = altura dupla; Grande = altura e largura duplas (metade das colunas).</summary>
 public enum Tamanho { Normal, Alto, Grande }
 
-public record LinhaCupom(string Texto, Alinhamento Alinhamento, Tamanho Tamanho, bool Negrito);
+/// <param name="QrCode">Quando preenchido, a linha é um QR Code com este conteúdo (o texto fica vazio).</param>
+public record LinhaCupom(string Texto, Alinhamento Alinhamento, Tamanho Tamanho, bool Negrito, string? QrCode = null);
 
 /// <summary>
 /// Monta um cupom independente da impressora. Quebra as linhas conforme a largura
@@ -32,6 +33,9 @@ public class Cupom(int colunas = 48)
         => Texto(texto, Alinhamento.Centro, tam, negrito);
 
     public Cupom Separador(char c = '-') { Linhas.Add(new(new string(c, Colunas), Alinhamento.Esquerda, Tamanho.Normal, false)); return this; }
+
+    /// <summary>QR Code centralizado (a impressora recebe como imagem).</summary>
+    public Cupom QrCode(string conteudo) { Linhas.Add(new("", Alinhamento.Centro, Tamanho.Normal, false, conteudo)); return this; }
 
     public Cupom Vazia() { Linhas.Add(new("", Alinhamento.Esquerda, Tamanho.Normal, false)); return this; }
 
@@ -81,6 +85,7 @@ public class Cupom(int colunas = 48)
         var sb = new StringBuilder();
         foreach (var l in Linhas)
         {
+            if (l.QrCode is not null) { sb.AppendLine($"[QR CODE: {l.QrCode}]"); continue; }
             var largura = l.Tamanho == Tamanho.Grande ? Colunas / 2 : Colunas;
             var t = l.Alinhamento switch
             {

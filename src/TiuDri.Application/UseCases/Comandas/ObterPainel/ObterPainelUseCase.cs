@@ -11,6 +11,6 @@ public class ObterPainelUseCase(IComandaRepository comandas, IConfiguracaoReposi
         var pendentes = await chamados.Pendentes();
         return new ResponsePainelJson(cfg.QuantidadeMesas, cfg.TaxaServicoPercentual,
             abertas.OrderBy(c => c.AbertaEm).Select(c => c.ParaResumo()).ToList(),
-            pendentes.Select(c => c.ParaResposta()).ToList(), cfg.PedidoPeloCelular);
+            pendentes.Select(c => c.ParaResposta()).ToList(), cfg.PedidoPeloCelular, cfg.PixAtivo);
     }
 }

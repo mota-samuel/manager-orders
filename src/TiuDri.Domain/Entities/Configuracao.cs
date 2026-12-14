@@ -30,6 +30,15 @@ public class Configuracao : Entidade
     /// <summary>Chave dos códigos das mesas. Trocar invalida todos os cartões impressos.</summary>
     public string? ChaveQrCode { get; private set; }
 
+    // Pix: QR Code com o valor na tela de fechamento e na pré-conta.
+    public TipoChavePix? PixTipo { get; private set; }
+    /// <summary>Chave já no formato do Pix (celular com +55, CPF/CNPJ só números).</summary>
+    public string? PixChave { get; private set; }
+    /// <summary>Nome do recebedor como está no banco (sem acento, até 25 letras).</summary>
+    public string? PixNome { get; private set; }
+    public string? PixCidade { get; private set; }
+    public bool PixAtivo => PixChave is not null;
+
     private Configuracao() { }
 
     public static Configuracao Padrao() => new() { Id = IdUnico };
@@ -66,6 +75,28 @@ public class Configuracao : Entidade
         EnderecoCardapio = end;
         GarantirChaveQrCode();
     }
+
+    /// <summary>Chave vazia desliga o Pix.</summary>
+    public void AtualizarPix(TipoChavePix tipo, string? chave, string? nome, string? cidade)
+    {
+        if (string.IsNullOrWhiteSpace(chave))
+        {
+            PixTipo = null; PixChave = null; PixNome = null; PixCidade = null;
+            return;
+        }
+        var chaveNormal = Pix.NormalizarChave(tipo, chave);
+        var nomeLimpo = Pix.Limpar(nome ?? "", Pix.TamanhoMaximoNome);
+        var cidadeLimpa = Pix.Limpar(cidade ?? "", Pix.TamanhoMaximoCidade);
+        if (nomeLimpo.Length == 0 || cidadeLimpa.Length == 0)
+            throw new RegraDeNegocioException(MensagensDeErro.PIX_NOME_CIDADE_OBRIGATORIOS);
+        (PixTipo, PixChave, PixNome, PixCidade) = (tipo, chaveNormal, nomeLimpo, cidadeLimpa);
+    }
+
+    /// <summary>Texto do QR Code do Pix com o valor; nulo se o Pix não está configurado.</summary>
+    public string? PixCopiaECola(decimal valor, string? identificacao = null) =>
+        PixChave is null || valor <= 0 ? null : Pix.CopiaECola(PixChave, PixNome!, PixCidade!, valor, identificacao);
+
+    public string? PixChaveParaExibir => PixChave is null ? null : Pix.ChaveParaExibir(PixTipo ?? TipoChavePix.Aleatoria, PixChave);
 
     public string GarantirChaveQrCode() => ChaveQrCode ??= TokenMesa.NovaChave();
 

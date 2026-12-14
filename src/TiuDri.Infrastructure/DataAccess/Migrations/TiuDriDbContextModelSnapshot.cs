@@ -189,6 +189,18 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                     b.Property<bool>("PedidoPeloCelular")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("PixChave")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PixCidade")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PixNome")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("PixTipo")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("QuantidadeMesas")
                         .HasColumnType("INTEGER");
 

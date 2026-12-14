@@ -15,6 +15,10 @@ public static class MensagensDeErro
     public const string GERENTE_SO_NO_CAIXA = "Só o computador do caixa pode mudar o nível de acesso dos aparelhos.";
     public const string SO_CAIXA = "Receber e fechar conta é só para o caixa. Peça para liberar este aparelho no computador do caixa (Config. → Aparelhos e pessoas).";
     public const string NIVEL_INVALIDO = "Nível de acesso inválido.";
+    public const string CHAVE_PIX_INVALIDA = "Chave Pix inválida para o tipo escolhido. Celular: DDD + número; CPF: 11 números; CNPJ: 14 números.";
+    public const string PIX_NOME_CIDADE_OBRIGATORIOS = "Informe o nome do recebedor e a cidade, como estão no banco.";
+    public const string VALOR_PIX_INVALIDO = "O valor do Pix precisa ser maior que zero.";
+    public const string PIX_NAO_CONFIGURADO = "Pix não configurado. Cadastre a chave em Config. → Pix.";
     public const string NAO_PODE_BLOQUEAR_PROPRIO_APARELHO = "Você não pode bloquear o seu próprio aparelho.";
     public const string NAO_PODE_REMOVER_PROPRIO_APARELHO = "Você não pode remover o seu próprio aparelho.";
 

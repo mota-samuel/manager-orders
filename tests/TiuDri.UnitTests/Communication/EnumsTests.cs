@@ -19,6 +19,7 @@ public class EnumsTests
         { typeof(Com.TipoDocumento), typeof(Dom.TipoDocumento) },
         { typeof(Com.FormaConsumo), typeof(Dom.FormaConsumo) },
         { typeof(Com.NivelAcesso), typeof(Dom.NivelAcesso) },
+        { typeof(Com.TipoChavePix), typeof(Dom.TipoChavePix) },
     };
 
     [Theory]

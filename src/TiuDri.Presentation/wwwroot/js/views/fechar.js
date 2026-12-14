@@ -1,6 +1,7 @@
 import { api, tentar } from '../api.js';
 import { h, moeda, lerValor, valorParaCampo, campo, toast, avisarImpressao, ocupado, encher, temTeclado } from '../ui.js';
 import { etiquetaConsumo } from '../consumo.js';
+import { mostrarPix } from '../pix.js';
 
 const FORMAS = [
   { id: 'Dinheiro', rotulo: '💵 Dinheiro', tecla: 'D' },
@@ -169,9 +170,14 @@ export async function render(app, id) {
     if (temTeclado()) { valor.focus(); valor.select(); }
   };
 
-  const adicionar = forma => {
+  const adicionar = async forma => {
     const v = lerValor(valor.value);
     if (!(v > 0)) { toast('Informe o valor recebido.', 'aviso'); valor.focus(); return; }
+    // Pix configurado: mostra o QR Code com o valor; só entra no pagamento quando o caixa confirmar.
+    if (forma === 'Pix' && painel.pixAtivo) {
+      if (centavos(v) > centavos(calcular().falta)) { toast(`O Pix não pode passar do que falta (${moeda(calcular().falta)}).`, 'aviso'); return; }
+      if (!await mostrarPix(v, c.id)) return;
+    }
     receber(forma, v);
   };
 
