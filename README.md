@@ -205,11 +205,9 @@ conferir se o nome e a conta estão certos.
 - **Fechar conta:** ao tocar em **Pix**, o QR Code com o valor sai impresso (na impressora do comprovante) e aparece na tela; o sistema fica aguardando. O cliente escaneia, o valor já
   vem preenchido; quando o Pix cair no app do banco, toque em **Pix recebido**. O botão
   **Copiar código Pix** serve para mandar o "copia e cola" pelo WhatsApp (ex.: retirada).
-- **Pré-conta impressa:** sai com o QR Code do que falta pagar. Conta dividida por pessoas: um QR
-  por valor (ex.: 2 pessoas pagam R$ 33,33 e 1 paga R$ 33,34).
+- **Pré-conta:** sai sem Pix (só a conferência dos itens e do total).
 - É um **Pix estático** gerado pelo próprio sistema (padrão BR Code do Banco Central): sem banco, sem
   tarifa, funciona sem internet. O sistema **não** recebe aviso do pagamento: o caixa confere no app.
-- A taxa de serviço só entra no fechamento; a pré-conta (e o QR dela) não inclui a taxa.
 - Para desligar, apague a chave e salve.
 
 ### Backup

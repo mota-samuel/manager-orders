@@ -68,7 +68,7 @@ const TIPOS_CHAVE = {
   Aleatoria: { rotulo: 'Chave aleatória', exemplo: '123e4567-e89b-12d3-a456-426614174000' },
 };
 
-/** Pix: QR Code com o valor na tela de fechamento e na pré-conta impressa. */
+/** Pix: QR Code com o valor no fechamento (impresso e na tela). */
 function blocoPix(p) {
   const tipo = h('select', {}, Object.entries(TIPOS_CHAVE).map(([id, t]) =>
     h('option', { value: id, selected: (p.tipo ?? 'Celular') === id }, t.rotulo)));
@@ -89,8 +89,8 @@ function blocoPix(p) {
     : null;
   return h('section', { class: 'painel-bloco' },
     h('h2', {}, '⚡ Pix'),
-    h('p', { class: 'sutil' }, 'Com a chave cadastrada, a tela de fechar conta mostra o QR Code com o valor ao tocar em Pix, ',
-      'e a pré-conta impressa sai com o QR Code do que falta pagar. O cliente só confirma no app do banco. ',
+    h('p', { class: 'sutil' }, 'Com a chave cadastrada, ao tocar em Pix no fechamento da conta, o QR Code com o valor sai impresso ',
+      'e aparece na tela. O cliente só confirma no app do banco. ',
       'O sistema não recebe aviso do banco: confira no app se o Pix caiu.'),
     h('div', { class: 'form-grade' },
       campo('Tipo de chave', tipo),

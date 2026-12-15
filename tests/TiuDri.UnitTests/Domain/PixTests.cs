@@ -85,46 +85,16 @@ public class PixTests
     }
 
     [Fact]
-    public void Pre_conta_sai_com_o_qr_do_que_falta()
+    public void Pre_conta_nao_sai_com_pix_mesmo_configurado()
     {
         var c = Criar.ComandaMesa();
         c.AdicionarItem(Criar.XSalada(), new OpcoesDoItem(2, null, [], []), "Ana", Agora);
         c.Salvar();
-
-        var cupom = Documentos.PreConta(c, ComPix(), "Ana", Agora, 48);
-
-        var qr = Assert.Single(cupom.Linhas, l => l.QrCode is not null);
-        Assert.Equal("540539.80", Valor(qr.QrCode!));
-        Assert.Contains(cupom.Linhas, l => l.Texto.Contains("PAGUE COM PIX"));
-        Assert.Contains(cupom.Linhas, l => l.Texto.Contains("(19) 99999-0000"));
-    }
-
-    [Fact]
-    public void Conta_dividida_sai_um_qr_por_valor()
-    {
-        var c = Criar.ComandaMesa();
-        c.AdicionarItem(Criar.Refrigerante(), new OpcoesDoItem(5, null, [], []), "Ana", Agora);   // R$ 30,00
-        c.AdicionarItem(Criar.Refrigerante(), new OpcoesDoItem(1, null, [], [], 0, false), "Ana", Agora);
-        c.Salvar();
-        // R$ 36,00 por 5 pessoas = 7,20 cada: um QR só.
-        var cupom = Documentos.PreConta(c, ComPix(), "Ana", Agora, 48, pessoas: 5);
-        var qr = Assert.Single(cupom.Linhas, l => l.QrCode is not null);
-        Assert.Equal("54047.20", Valor(qr.QrCode!));
-
-        // R$ 36,00 por 7 = 5,14 (5 pessoas) e 5,15 (2 pessoas): dois QR.
-        cupom = Documentos.PreConta(c, ComPix(), "Ana", Agora, 48, pessoas: 7);
-        Assert.Equal(["54045.14", "54045.15"], cupom.Linhas.Where(l => l.QrCode is not null).Select(l => Valor(l.QrCode!)));
-        Assert.Contains(cupom.Linhas, l => l.Texto.Contains("2 pessoas (cada): R$ 5,15"));
-    }
-
-    [Fact]
-    public void Sem_pix_configurado_a_pre_conta_fica_como_antes()
-    {
-        var c = Criar.ComandaMesa();
-        c.AdicionarItem(Criar.XSalada(), new OpcoesDoItem(1, null, [], []), "Ana", Agora);
-        c.Salvar();
-        var cupom = Documentos.PreConta(c, Configuracao.Padrao(), "Ana", Agora, 48);
-        Assert.DoesNotContain(cupom.Linhas, l => l.QrCode is not null || l.Texto.Contains("PIX"));
+        foreach (var pessoas in new int?[] { null, 3 })
+        {
+            var cupom = Documentos.PreConta(c, ComPix(), "Ana", Agora, 48, pessoas);
+            Assert.DoesNotContain(cupom.Linhas, l => l.QrCode is not null || l.Texto.Contains("PIX"));
+        }
     }
 
     [Fact]
