@@ -6,6 +6,7 @@ namespace TiuDri.Infrastructure.DataAccess;
 public class TiuDriDbContext(DbContextOptions<TiuDriDbContext> options) : DbContext(options)
 {
     public DbSet<Dispositivo> Dispositivos => Set<Dispositivo>();
+    public DbSet<Pessoa> Pessoas => Set<Pessoa>();
     public DbSet<Categoria> Categorias => Set<Categoria>();
     public DbSet<Produto> Produtos => Set<Produto>();
     public DbSet<Ingrediente> Ingredientes => Set<Ingrediente>();

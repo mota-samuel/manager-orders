@@ -54,11 +54,11 @@ public class PedidoPeloCelularTests
     }
 
     [Fact]
-    public void Ligar_exige_codigo_da_equipe_valido()
+    public void Ligar_valida_codigo_e_endereco()
     {
         var cfg = Configuracao.Padrao();
-        Assert.Equal(MensagensDeErro.CODIGO_EQUIPE_OBRIGATORIO,
-            Assert.Throws<RegraDeNegocioException>(() => cfg.AtualizarPedidoPeloCelular(true, " ", null, null, null)).Message);
+        cfg.AtualizarPedidoPeloCelular(true, " ", null, null, null);   // sem código: a equipe entra pelo nome (PIN/aprovação)
+        Assert.Null(cfg.CodigoEquipe);
         Assert.Equal(MensagensDeErro.CODIGO_EQUIPE_INVALIDO,
             Assert.Throws<RegraDeNegocioException>(() => cfg.AtualizarPedidoPeloCelular(true, "12a4", null, null, null)).Message);
         Assert.Equal(MensagensDeErro.ENDERECO_CARDAPIO_INVALIDO,

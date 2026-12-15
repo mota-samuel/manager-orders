@@ -37,6 +37,7 @@ public static class DependencyInjectionExtension
     {
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IDispositivoRepository, DispositivoRepository>();
+        services.AddScoped<IPessoaRepository, PessoaRepository>();
         services.AddScoped<ICategoriaRepository, CategoriaRepository>();
         services.AddScoped<IProdutoRepository, ProdutoRepository>();
         services.AddScoped<IIngredienteRepository, IngredienteRepository>();

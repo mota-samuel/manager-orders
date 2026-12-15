@@ -447,3 +447,31 @@ details.adicionais[open] summary { border-bottom: 1px dashed var(--borda); margi
 .pix .aviso { margin: .3rem 0 0; }
 .pix-aguardando { font-weight: 700; color: #7a5300; background: #fff1c7; border-radius: 8px; padding: .35rem .8rem; }
 .pix-botoes { justify-content: center; }
+
+/* ---------- Entrada (escolher o nome, PIN, aprovação) */
+.lista-nomes { display: flex; flex-direction: column; gap: .5rem; max-height: 46vh; overflow-y: auto; padding: .15rem; }
+.btn.nome-pessoa { min-height: 54px; font-size: 1.1rem; font-weight: 700; justify-content: center; }
+.registro .campo-pin { font-size: 2rem; letter-spacing: .5em; text-indent: .5em; max-width: 220px; margin: 0 auto; }
+.aviso-registro { background: #fff3dc; color: #7a3d00; border-radius: 10px; padding: .55rem .75rem; font-size: .95rem; }
+.btn-link { appearance: none; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; padding: .4rem; opacity: .9; }
+.nome-livre { display: flex; flex-direction: column; gap: .6rem; margin-top: .4rem; padding-top: .8rem; border-top: 1px solid rgba(255,255,255,.25); }
+.girando { width: 42px; height: 42px; margin: .3rem auto; border-radius: 50%; border: 4px solid rgba(255,255,255,.3);
+  border-top-color: var(--amarelo); animation: gira 1s linear infinite; }
+
+/* Usuário no topo: toca para sair / trocar. No celular fica só o ícone. */
+button.usuario { appearance: none; border: 0; background: none; color: inherit; font: inherit; font-size: .9rem; cursor: pointer;
+  padding: .35rem .5rem; border-radius: 999px; }
+button.usuario:hover { background: rgba(255,255,255,.12); }
+@media (max-width: 640px) {
+  .topo button.usuario { display: inline-block; order: 5; margin-left: 0; font-size: 1.1rem; padding: .3rem .4rem; }
+  .usuario-nome { display: none; }
+}
+
+/* Pedidos de acesso (caixa e gerentes) */
+.pedidos-acesso { position: sticky; top: 62px; z-index: 9; max-width: 1100px; margin: 0 auto; padding: 0 1rem; }
+.pedidos-acesso:empty { display: none; }
+.pedido-acesso { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; justify-content: space-between;
+  background: #fffbe8; border: 2px solid var(--amarelo); border-radius: var(--raio); padding: .6rem .8rem; margin-top: .6rem;
+  box-shadow: var(--sombra); animation: aparece .2s; }
+.pedido-acesso .acoes-linha .btn { min-width: 92px; }
+@media (max-width: 640px) { .pedidos-acesso { top: 48px; padding: 0 .75rem; } }

@@ -295,6 +295,13 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime?>("AprovadoEm")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AprovadoPor")
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("Ativo")
                         .HasColumnType("INTEGER");
 
@@ -312,14 +319,28 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("PedidoEm")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("PessoaId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Situacao")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Token")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UltimoAcesso")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("UserAgent")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PessoaId");
 
                     b.HasIndex("Token")
                         .IsUnique();
@@ -496,6 +517,49 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                     b.ToTable("Pagamentos", (string)null);
                 });
 
+            modelBuilder.Entity("TiuDri.Domain.Entities.Pessoa", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Ativa")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("BloqueadaAte")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CriadaEm")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Nivel")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PinHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PinSalt")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Telefone")
+                        .HasMaxLength(11)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TentativasErradas")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Pessoas");
+                });
+
             modelBuilder.Entity("TiuDri.Domain.Entities.Produto", b =>
                 {
                     b.Property<int>("Id")
@@ -609,6 +673,16 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Impressora");
+                });
+
+            modelBuilder.Entity("TiuDri.Domain.Entities.Dispositivo", b =>
+                {
+                    b.HasOne("TiuDri.Domain.Entities.Pessoa", "Pessoa")
+                        .WithMany()
+                        .HasForeignKey("PessoaId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Pessoa");
                 });
 
             modelBuilder.Entity("TiuDri.Domain.Entities.ItemComanda", b =>

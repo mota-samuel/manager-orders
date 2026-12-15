@@ -13,4 +13,9 @@ public static class CookieAparelho
             Expires = DateTimeOffset.UtcNow.AddYears(5),
             IsEssential = true,
         });
+
+    public static string? Ler(HttpRequest request) =>
+        request.Cookies.TryGetValue(Nome, out var token) && !string.IsNullOrEmpty(token) ? token : null;
+
+    public static void Apagar(HttpResponse response) => response.Cookies.Delete(Nome);
 }

@@ -1,34 +1,44 @@
 using TiuDri.API.Seguranca;
 using TiuDri.Communication.Responses;
+using TiuDri.Domain.Enums;
 using TiuDri.Domain.Repositories;
+using TiuDri.Domain.Services.Relogio;
 using TiuDri.Domain.Services.UsuarioLogado;
 using TiuDri.Exception;
 
 namespace TiuDri.API.Middleware;
 
 /// <summary>
-/// "Login" por aparelho: toda rota /api (menos o cadastro) exige o cookie do aparelho.
+/// "Login" por aparelho: toda rota /api (menos a entrada) exige o cookie de um aparelho ativo e aprovado.
 /// O aparelho encontrado fica disponível para os casos de uso via <see cref="IUsuarioLogado"/>.
 /// </summary>
 public class IdentificacaoAparelhoMiddleware(RequestDelegate next)
 {
     private static readonly PathString Api = "/api";
     private static readonly PathString Registrar = "/api/registrar";
+    /// <summary>Escolher o nome, digitar o PIN, esperar a aprovação, sair.</summary>
+    private static readonly PathString Acesso = "/api/acesso";
     /// <summary>Rotas do cliente (QR Code da mesa): protegidas pelo código da mesa, não pelo aparelho.</summary>
     private static readonly PathString Publico = "/api/publico";
+    /// <summary>O último acesso não precisa de precisão: grava no máximo uma vez a cada tanto.</summary>
+    private static readonly TimeSpan IntervaloUltimoAcesso = TimeSpan.FromMinutes(5);
 
-    public async Task InvokeAsync(HttpContext ctx, IDispositivoRepository dispositivos, IUsuarioLogado usuario)
+    public async Task InvokeAsync(HttpContext ctx, IDispositivoRepository dispositivos, IUsuarioLogado usuario, IRelogio relogio)
     {
-        if (!ctx.Request.Path.StartsWithSegments(Api) || ctx.Request.Path.StartsWithSegments(Registrar)
-            || ctx.Request.Path.StartsWithSegments(Publico))
+        var caminho = ctx.Request.Path;
+        if (!caminho.StartsWithSegments(Api) || caminho.StartsWithSegments(Registrar)
+            || caminho.StartsWithSegments(Acesso) || caminho.StartsWithSegments(Publico))
         {
             await next(ctx);
             return;
         }
 
-        if (ctx.Request.Cookies.TryGetValue(CookieAparelho.Nome, out var token) && !string.IsNullOrEmpty(token)
-            && await dispositivos.PorToken(token) is { Ativo: true } dispositivo)
+        if (CookieAparelho.Ler(ctx.Request) is { } token
+            && await dispositivos.PorToken(token) is { Ativo: true, Situacao: SituacaoAparelho.Aprovado } dispositivo)
         {
+            var agora = relogio.Agora;
+            if (dispositivo.UltimoAcesso is not { } ultimo || agora - ultimo > IntervaloUltimoAcesso)
+                await dispositivos.MarcarAcesso(dispositivo.Id, agora);
             ((UsuarioLogado)usuario).Definir(dispositivo, AcessoLocal.Eh(ctx));
             await next(ctx);
             return;

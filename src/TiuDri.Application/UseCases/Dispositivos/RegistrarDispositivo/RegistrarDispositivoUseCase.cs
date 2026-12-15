@@ -4,7 +4,7 @@ namespace TiuDri.Application.UseCases.Dispositivos.RegistrarDispositivo;
 
 public record ResultadoRegistroDispositivo(ResponseDispositivoJson Dispositivo, string Token);
 
-/// <summary>Primeiro acesso: guarda o nome e gera o código que identifica o aparelho dali em diante.</summary>
+/// <summary>Primeiro acesso no computador do caixa: guarda o nome e gera o código que identifica o aparelho dali em diante.</summary>
 public class RegistrarDispositivoUseCase(IDispositivoRepository repositorio, IConfiguracaoRepository configuracoes,
     IUnitOfWork unitOfWork, IRelogio relogio)
     : IRegistrarDispositivoUseCase
@@ -12,9 +12,10 @@ public class RegistrarDispositivoUseCase(IDispositivoRepository repositorio, ICo
     public async Task<ResultadoRegistroDispositivo> Execute(RequestRegistrarDispositivoJson request, string? ip, string? userAgent, bool acessoLocal = false)
     {
         new RegistrarDispositivoValidator().ValidarOuLancar(request);
-        // Clientes usam o mesmo Wi-Fi: com código definido, só a equipe cadastra aparelho (o próprio PC do caixa não precisa).
-        if (!acessoLocal && !(await configuracoes.Obter()).CodigoEquipeConfere(request.CodigoEquipe))
-            throw new RegraDeNegocioException(MensagensDeErro.CODIGO_EQUIPE_ERRADO);
+        // Celulares da rede escolhem o nome numa lista de pessoas cadastradas (com PIN ou aprovação do caixa).
+        // Digitar um nome qualquer só no próprio computador do caixa.
+        if (!acessoLocal) throw new AcessoNegadoException(MensagensDeErro.REGISTRO_SO_NO_CAIXA);
+        _ = configuracoes;
 
         var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
         var dispositivo = Dispositivo.Registrar(request.Nome!, token, ip, userAgent, relogio.Agora);
@@ -24,6 +25,5 @@ public class RegistrarDispositivoUseCase(IDispositivoRepository repositorio, ICo
         return new(new ResponseDispositivoJson(dispositivo.Id, dispositivo.Nome, acessoLocal, acessoLocal, acessoLocal), token);
     }
 
-    public async Task<ResponseInfoRegistroJson> Info(bool acessoLocal) =>
-        new(!acessoLocal && (await configuracoes.Obter()).CodigoEquipe is not null);
+    public Task<ResponseInfoRegistroJson> Info(bool acessoLocal) => Task.FromResult(new ResponseInfoRegistroJson(false));
 }

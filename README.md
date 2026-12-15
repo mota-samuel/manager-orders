@@ -36,7 +36,7 @@ O sistema roda num computador da lanchonete. Os aparelhos acessam pelo navegador
 | **Adicional em dobro (2 ovos, 2 salsichas)** | Cada adicional tem − / + (até 10). Cobra por unidade (2 × Ovo R$ 3,50 = R$ 7,00) e a cozinha recebe **"COM: +2x Ovo"**. Vale para o garçom e para o pedido pelo QR Code. Pedidos antigos continuam com 1 unidade. |
 | **Histórico** | Contas fechadas/canceladas por dia, total vendido e total por forma de pagamento. 2ª via do comprovante. |
 | **Cardápio** | Categorias, produtos, preços, ingredientes (retiráveis) e adicionais (pagos). |
-| **Config.** | Nome no cupom, quantidade de mesas, taxa de serviço, **endereço do sistema na rede** (tiudri.local e IP), impressoras, **qual impressora imprime cada documento** e aparelhos/pessoas. |
+| **Config.** | Nome no cupom, quantidade de mesas, taxa de serviço, **endereço do sistema na rede** (tiudri.local e IP), impressoras, **qual impressora imprime cada documento** pessoas e aparelhos. |
 
 ### Regras importantes
 - **Várias comandas por mesa:** ex.: "Mesa 5 - João" e "Mesa 5 - Maria".
@@ -58,28 +58,49 @@ O sistema roda num computador da lanchonete. Os aparelhos acessam pelo navegador
 - Preço do item é guardado no pedido: mudar o cardápio não altera pedidos antigos.
 - Todos os registros guardam **quem** fez (nome do aparelho) e **quando**.
 
-### "Login" por aparelho
-No primeiro acesso, a pessoa informa o nome. O aparelho recebe um código guardado no navegador
-(cookie) e passa a ser reconhecido nos próximos acessos. O IP do primeiro acesso é registrado
-para consulta. Em **Config. → Aparelhos e pessoas** dá para renomear, bloquear ou remover aparelhos.
+### Entrada: pessoas, PIN e aprovação do caixa
+1. No **computador do caixa**, cadastre a equipe em **Config. → Pessoas** (nome, telefone e nível).
+   Caixa e gerente recebem um **PIN de 4 números**.
+2. No celular, a pessoa abre o sistema e **toca no próprio nome**:
+   - **Equipe**: o celular fica em *Aguardando aprovação* e aparece um aviso no topo da tela do
+     computador do caixa (e dos celulares de gerente): *"🔔 Léo quer entrar — Android · 19:05 —
+     Recusar / Aprovar"*. Aprovado, o celular entra sozinho. Sem resposta, o pedido expira em 10 minutos.
+   - **Caixa e gerente**: digitam o PIN e entram na hora, sem depender de ninguém (🔒 ao lado do nome).
+     Esqueceu o PIN? Dá para pedir aprovação também. **5 PINs errados bloqueiam o nome por 5 minutos**;
+     trocar o PIN no caixa desbloqueia.
+3. O **computador do caixa** (`localhost`) entra direto, sem PIN nem aprovação.
 
-> Por que não usar só o IP? O roteador muda o IP dos aparelhos de tempos em tempos; o sistema
-> "esqueceria" quem é a pessoa. O código no navegador não muda. E o endereço MAC não serve:
-> o navegador não o envia ao servidor, os celulares usam um MAC aleatório por rede e ele pode
-> ser copiado facilmente.
+O aparelho fica lembrado pelo navegador (cookie), então só se escolhe o nome de novo ao trocar de
+celular, limpar os dados do navegador ou mudar o endereço do sistema. Tocando no 👤 do topo:
+**Sair / trocar de usuário**.
+
+Quem aprova o quê: pedido de **gerente** só o computador do caixa aprova; **equipe e caixa**, o
+computador do caixa ou um gerente. Celular de gerente cadastra e altera pessoas da **equipe**;
+caixa e gerente só se cadastram ou alteram no computador do caixa.
+
+Em **Config. → Pessoas → Editar**: mudar nível ou PIN, **desativar** (bloqueia todos os aparelhos
+dela), **desconectar aparelhos** (celular perdido: ela entra de novo escolhendo o nome) ou remover.
+Em **Config. → Aparelhos** aparece o último acesso de cada aparelho e quem aprovou. Aparelhos de
+antes do cadastro de pessoas continuam funcionando; em *Editar*, ligue cada um à pessoa certa.
+
+> **Proteja o computador do caixa com senha do Windows**: ele tem acesso total sem PIN.
+> E deixe o **IP do PC fixo** (reserva de DHCP no roteador): o cookie é guardado por endereço,
+> então se o IP mudar todos os celulares precisam escolher o nome de novo.
+
+> Por que não usar o IP ou o MAC? O roteador muda o IP dos aparelhos de tempos em tempos, e o
+> navegador não envia o MAC ao servidor (os celulares ainda usam um MAC aleatório por rede).
+> O número do celular também não chega ao servidor: por isso a pessoa escolhe o nome.
 
 ### Níveis de acesso
 | Quem | O que acessa |
 |------|--------------|
-| **Equipe** (todo aparelho novo) | Só a tela de **Pedidos**: abrir comanda, lançar/alterar itens, enviar para a cozinha, reimprimir pedido, pré-conta, cancelar, atender chamado |
+| **Equipe** | Só a tela de **Pedidos**: abrir comanda, lançar/alterar itens, enviar para a cozinha, reimprimir pedido, pré-conta, cancelar, atender chamado |
 | **Caixa** | Pedidos + **receber e fechar conta** (conta inteira ou por itens) e reimprimir comprovante |
-| **Gerente** | Tudo: o do caixa + histórico, cardápio, configurações, impressoras, QR Codes, aparelhos |
+| **Gerente** | Tudo: o do caixa + histórico, cardápio, configurações, impressoras, QR Codes, pessoas e aparelhos |
 | **Computador do caixa** (`localhost`) | Sempre gerente |
 
-Para mudar o nível de um aparelho: no **computador do caixa**, abra **Config. → Aparelhos e
-pessoas → Editar** e escolha **Equipe**, **Caixa** ou **Gerente**. Só o computador do caixa pode
-mudar o nível (um celular gerente não consegue promover outro). As regras valem também na API
-(resposta 403), não apenas escondendo botões.
+O nível é da pessoa (**Config. → Pessoas**) e vale para todos os aparelhos dela. As regras valem
+também na API (resposta 403), não apenas escondendo botões.
 
 ### Documentos impressos e para onde vão
 Cada tipo de documento pode sair numa impressora diferente (e com N cópias):
@@ -178,10 +199,10 @@ Pode rodar de novo sem duplicar nada. Depois, ajuste pela tela **Cardápio**.
 
 ### 5. Pedido pelo celular (QR Code nas mesas)
 
-1. Em **Config. → Pedido pelo celular**, defina o **código da equipe** (4 a 8 números), o nome e a senha
-   do **Wi-Fi dos clientes**, marque *Clientes podem pedir pelo celular* e salve.
-   - Os clientes usam o mesmo Wi-Fi, então a partir daqui **cadastrar um celular da equipe pede esse código**.
-     O computador do caixa não precisa dele.
+1. Em **Config. → Pedido pelo celular**, informe o nome e a senha do **Wi-Fi dos clientes**, marque
+   *Clientes podem pedir pelo celular* e salve.
+   - Os clientes usam o mesmo Wi-Fi, mas não conseguem entrar como equipe: só aparecem nomes cadastrados,
+     e cada aparelho novo precisa do PIN ou da aprovação do caixa.
 2. Deixe o **IP do PC do caixa fixo** (reserva de DHCP no roteador). O endereço vai *dentro* do QR Code;
    se o IP mudar, os cartões param de funcionar. O sistema mostra os endereços que encontrou e você pode
    escolher um no campo *Endereço do sistema na rede*.

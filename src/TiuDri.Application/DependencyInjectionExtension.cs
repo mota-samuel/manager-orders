@@ -53,6 +53,16 @@ public static class DependencyInjectionExtension
         services.AddScoped<TiuDri.Application.UseCases.Comandas.ReimprimirPedido.IReimprimirPedidoUseCase, TiuDri.Application.UseCases.Comandas.ReimprimirPedido.ReimprimirPedidoUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Comandas.ImprimirPreConta.IImprimirPreContaUseCase, TiuDri.Application.UseCases.Comandas.ImprimirPreConta.ImprimirPreContaUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Comandas.FecharComanda.IFecharComandaUseCase, TiuDri.Application.UseCases.Comandas.FecharComanda.FecharComandaUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Acesso.IInfoAcessoUseCase, TiuDri.Application.UseCases.Acesso.InfoAcessoUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Acesso.IEntrarUseCase, TiuDri.Application.UseCases.Acesso.EntrarUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Acesso.ISituacaoAcessoUseCase, TiuDri.Application.UseCases.Acesso.SituacaoAcessoUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Acesso.ISairUseCase, TiuDri.Application.UseCases.Acesso.SairUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Acesso.IListarPedidosAcessoUseCase, TiuDri.Application.UseCases.Acesso.ListarPedidosAcessoUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Acesso.IResponderPedidoAcessoUseCase, TiuDri.Application.UseCases.Acesso.ResponderPedidoAcessoUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Pessoas.IListarPessoasUseCase, TiuDri.Application.UseCases.Pessoas.ListarPessoasUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Pessoas.ISalvarPessoaUseCase, TiuDri.Application.UseCases.Pessoas.SalvarPessoaUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Pessoas.IRemoverPessoaUseCase, TiuDri.Application.UseCases.Pessoas.RemoverPessoaUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Pessoas.IDesconectarPessoaUseCase, TiuDri.Application.UseCases.Pessoas.DesconectarPessoaUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Pix.IObterPixUseCase, TiuDri.Application.UseCases.Pix.ObterPixUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Pix.IAtualizarPixUseCase, TiuDri.Application.UseCases.Pix.AtualizarPixUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Pix.IGerarCobrancaPixUseCase, TiuDri.Application.UseCases.Pix.GerarCobrancaPixUseCase>();

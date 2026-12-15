@@ -62,7 +62,8 @@ public class Configuracao : Entidade
         var codigo = string.IsNullOrWhiteSpace(codigoEquipe) ? null : codigoEquipe.Trim();
         if (codigo is not null && (codigo.Length is < 4 or > 8 || !codigo.All(char.IsAsciiDigit)))
             throw new RegraDeNegocioException(MensagensDeErro.CODIGO_EQUIPE_INVALIDO);
-        if (ativo && codigo is null) throw new RegraDeNegocioException(MensagensDeErro.CODIGO_EQUIPE_OBRIGATORIO);
+        // O código da equipe protegia o cadastro de celulares; hoje a equipe entra pelo nome (PIN ou aprovação),
+        // então ele é opcional e fica só por compatibilidade.
 
         var end = Guarda.TextoOpcional(endereco, 120)?.TrimEnd('/');
         if (end is not null && !(Uri.TryCreate(end, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https"))

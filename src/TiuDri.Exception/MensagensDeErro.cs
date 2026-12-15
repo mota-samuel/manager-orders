@@ -11,9 +11,9 @@ public static class MensagensDeErro
     public const string NOME_OBRIGATORIO = "Informe o nome.";
     public const string NOME_MUITO_LONGO = "O nome deve ter no máximo {0} caracteres.";
     public const string APARELHO_NAO_ENCONTRADO = "Aparelho não encontrado.";
-    public const string SO_GERENTE = "Esta tela é só para o gerente. Peça para liberar este aparelho no computador do caixa (Config. → Aparelhos e pessoas).";
+    public const string SO_GERENTE = "Esta tela é só para o gerente. Peça para mudar o seu nível no computador do caixa (Config. → Pessoas).";
     public const string GERENTE_SO_NO_CAIXA = "Só o computador do caixa pode mudar o nível de acesso dos aparelhos.";
-    public const string SO_CAIXA = "Receber e fechar conta é só para o caixa. Peça para liberar este aparelho no computador do caixa (Config. → Aparelhos e pessoas).";
+    public const string SO_CAIXA = "Receber e fechar conta é só para o caixa. Peça para mudar o seu nível no computador do caixa (Config. → Pessoas).";
     public const string NIVEL_INVALIDO = "Nível de acesso inválido.";
     public const string CHAVE_PIX_INVALIDA = "Chave Pix inválida para o tipo escolhido. Celular: DDD + número; CPF: 11 números; CNPJ: 14 números.";
     public const string PIX_NOME_CIDADE_OBRIGATORIOS = "Informe o nome do recebedor e a cidade, como estão no banco.";
@@ -86,7 +86,6 @@ public static class MensagensDeErro
 
     // Pedido pelo celular
     public const string CODIGO_EQUIPE_INVALIDO = "O código da equipe deve ter de 4 a 8 números.";
-    public const string CODIGO_EQUIPE_OBRIGATORIO = "Defina o código da equipe antes de ligar o pedido pelo celular: os clientes vão usar o mesmo Wi-Fi.";
     public const string CODIGO_EQUIPE_ERRADO = "Código da equipe incorreto. Peça ao responsável.";
     public const string ENDERECO_CARDAPIO_INVALIDO = "Endereço inválido. Exemplo: http://192.168.0.10:5000";
     public const string MESA_QR_INVALIDA = "Este QR Code não é mais válido. Chame um atendente.";
@@ -96,4 +95,17 @@ public static class MensagensDeErro
     public const string MUITOS_PEDIDOS_AGUARDANDO = "Seus pedidos anteriores ainda estão aguardando o atendente. Aguarde um instante.";
     public const string TIPO_CHAMADO_INVALIDO = "Chamado inválido.";
     public const string CHAMADO_NAO_ENCONTRADO = "Chamado não encontrado.";
+
+    // Pessoas e acesso
+    public const string PESSOA_NAO_ENCONTRADA = "Pessoa não encontrada.";
+    public const string PIN_INVALIDO = "O PIN deve ter 4 números.";
+    public const string PIN_OBRIGATORIO = "Caixa e gerente precisam de um PIN de 4 números para entrar sem aprovação.";
+    public const string PIN_ERRADO = "PIN incorreto. Restam {0} tentativa(s).";
+    public const string PIN_BLOQUEADO = "Muitas tentativas erradas. Este nome está bloqueado por alguns minutos; tente de novo mais tarde ou peça aprovação.";
+    public const string TELEFONE_INVALIDO = "Telefone inválido. Use o DDD + número, ex.: (19) 99999-0000.";
+    public const string PEDIDO_ACESSO_NAO_PENDENTE = "Este pedido de acesso já foi respondido ou expirou.";
+    public const string SO_CAIXA_APROVA_GERENTE = "Acesso de gerente só pode ser aprovado no computador do caixa.";
+    public const string PESSOAS_CAIXA_GERENTE_SO_NO_CAIXA = "Caixa e gerente só podem ser cadastrados ou alterados no computador do caixa.";
+    public const string REGISTRO_SO_NO_CAIXA = "Escolha o seu nome na lista. Se não estiver lá, peça ao caixa para cadastrar você.";
+    public const string NAO_PODE_DESATIVAR_A_SI_MESMO = "Você não pode desativar a si mesmo.";
 }

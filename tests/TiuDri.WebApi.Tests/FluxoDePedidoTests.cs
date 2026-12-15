@@ -216,13 +216,29 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
         Assert.Equal(30m, item.GetProperty("total").GetDecimal());   // 32 − 8 + 2×3
     }
 
-    private async Task<(HttpClient Http, int Id)> Celular(string nome)
+    private const string Pin = "4321";
+
+    /// <summary>Caixa cadastra a pessoa; o celular escolhe o nome e entra (PIN ou aprovação do caixa).</summary>
+    private async Task<(HttpClient Http, int Id, int PessoaId)> Celular(string nome, string nivel = "Equipe")
+    {
+        var caixa = await ClienteIdentificado("Caixa");
+        var pessoaId = (await Json(await caixa.PostAsJsonAsync("/api/pessoas",
+            new { nome, telefone = "(19) 98888-7777", nivel, pin = nivel == "Equipe" ? null : Pin }))).GetProperty("id").GetInt32();
+        var http = Remoto();
+        var r = await Json(await http.PostAsJsonAsync("/api/acesso/entrar", new { pessoaId, pin = nivel == "Equipe" ? null : Pin }));
+        if (r.GetProperty("situacao").GetString() == "Pendente")
+        {
+            var pedido = (await Json(await caixa.GetAsync("/api/acessos/pendentes"))).EnumerateArray().Last(p => p.GetProperty("nome").GetString() == nome);
+            (await caixa.PostAsync($"/api/acessos/{pedido.GetProperty("id").GetInt32()}/aprovar", null)).EnsureSuccessStatusCode();
+        }
+        return (http, (await Json(await http.GetAsync("/api/eu"))).GetProperty("id").GetInt32(), pessoaId);
+    }
+
+    private HttpClient Remoto()
     {
         var http = factory.CreateClient();
         http.DefaultRequestHeaders.Add(TiuDriApiFactory.Remoto, "1");
-        var r = await http.PostAsJsonAsync("/api/registrar", new { nome, codigoEquipe = "2580" });
-        r.EnsureSuccessStatusCode();
-        return (http, (await Json(r)).GetProperty("id").GetInt32());
+        return http;
     }
 
     [Fact]
@@ -230,10 +246,8 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
     {
         var caixa = await ClienteIdentificado("Caixa");
         Assert.True((await Json(await caixa.GetAsync("/api/eu"))).GetProperty("gerente").GetBoolean());
-        // Garante o código da equipe (celulares da rede precisam dele para se registrar).
-        (await caixa.PutAsJsonAsync("/api/config/pedido-celular", new { ativo = false, codigoEquipe = "2580" })).EnsureSuccessStatusCode();
 
-        var (garcom, garcomId) = await Celular("Garçom Léo");
+        var (garcom, garcomId, leoId) = await Celular("Garçom Léo");
         var eu = await Json(await garcom.GetAsync("/api/eu"));
         Assert.False(eu.GetProperty("gerente").GetBoolean());
 
@@ -243,18 +257,19 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
         var id = (await Json(await garcom.PostAsJsonAsync("/api/comandas", new { tipo = "Balcao", cliente = "Bia" }))).GetProperty("id").GetInt32();
 
         // Gerência: bloqueada no servidor, não só escondida na tela.
-        foreach (var rota in new[] { "/api/historico", "/api/config", "/api/produtos", "/api/impressoras", "/api/dispositivos", "/api/mesas/qrcodes" })
+        foreach (var rota in new[] { "/api/historico", "/api/config", "/api/produtos", "/api/impressoras", "/api/dispositivos", "/api/mesas/qrcodes", "/api/pessoas", "/api/acessos/pendentes" })
             Assert.Equal(HttpStatusCode.Forbidden, (await garcom.GetAsync(rota)).StatusCode);
         var fechar = await garcom.PostAsJsonAsync($"/api/comandas/{id}/fechar", new { desconto = 0, taxaServico = 0, pagamentos = Array.Empty<object>() });
         Assert.Equal(HttpStatusCode.Forbidden, fechar.StatusCode);
         Assert.Contains("caixa", await fechar.Content.ReadAsStringAsync());
-        Assert.Equal(HttpStatusCode.Forbidden, (await garcom.PutAsJsonAsync($"/api/dispositivos/{garcomId}", new { nome = "Léo", ativo = true, nivel = "Gerente" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await garcom.PutAsJsonAsync($"/api/pessoas/{leoId}", new { nome = "Léo", nivel = "Gerente", pin = "1111" })).StatusCode);
 
-        // Nível caixa: recebe e fecha conta, mas o resto continua fechado.
-        Assert.Equal(HttpStatusCode.NoContent, (await caixa.PutAsJsonAsync($"/api/dispositivos/{garcomId}", new { nome = "Léo", ativo = true, nivel = "Caixa" })).StatusCode);
+        // Nível caixa (no cadastro da pessoa): recebe e fecha conta, mas o resto continua fechado.
+        await Json(await caixa.PutAsJsonAsync($"/api/pessoas/{leoId}", new { nome = "Léo", nivel = "Caixa", ativa = true, pin = Pin }));
         eu = await Json(await garcom.GetAsync("/api/eu"));
         Assert.True(eu.GetProperty("caixa").GetBoolean());
         Assert.False(eu.GetProperty("gerente").GetBoolean());
+        Assert.Equal("Léo", eu.GetProperty("nome").GetString());   // o aparelho segue o nome da pessoa
         fechar = await garcom.PostAsJsonAsync($"/api/comandas/{id}/fechar", new { desconto = 0, taxaServico = 0, pagamentos = Array.Empty<object>() });
         Assert.NotEqual(HttpStatusCode.Forbidden, fechar.StatusCode);   // passa da permissão (a comanda vazia é recusada pela regra)
         Assert.Equal(HttpStatusCode.Forbidden, (await garcom.GetAsync("/api/historico")).StatusCode);
@@ -262,15 +277,96 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
         Assert.Contains(lista.EnumerateArray(), d => d.GetProperty("id").GetInt32() == garcomId && d.GetProperty("nivel").GetString() == "Caixa");
 
         // Nível gerente: o celular acessa tudo.
-        Assert.Equal(HttpStatusCode.NoContent, (await caixa.PutAsJsonAsync($"/api/dispositivos/{garcomId}", new { nome = "Léo", ativo = true, nivel = "Gerente" })).StatusCode);
+        await Json(await caixa.PutAsJsonAsync($"/api/pessoas/{leoId}", new { nome = "Léo", nivel = "Gerente", ativa = true }));
         Assert.True((await Json(await garcom.GetAsync("/api/eu"))).GetProperty("gerente").GetBoolean());
         Assert.Equal(HttpStatusCode.OK, (await garcom.GetAsync("/api/historico")).StatusCode);
 
-        // Mas um celular gerente não promove outros: isso é só no caixa.
-        var (_, outroId) = await Celular("Garçonete Ivi");
-        var promover = await garcom.PutAsJsonAsync($"/api/dispositivos/{outroId}", new { nome = "Ivi", ativo = true, nivel = "Caixa" });
+        // Mas um celular gerente não promove outros nem cria caixa/gerente: isso é só no caixa.
+        var (_, _, iviId) = await Celular("Garçonete Ivi");
+        var promover = await garcom.PutAsJsonAsync($"/api/pessoas/{iviId}", new { nome = "Ivi", nivel = "Caixa", ativa = true, pin = "1234" });
         Assert.Equal(HttpStatusCode.Forbidden, promover.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await garcom.PostAsJsonAsync("/api/pessoas", new { nome = "Zé", nivel = "Gerente", pin = "1234" })).StatusCode);
+        // Equipe ele cadastra.
+        await Json(await garcom.PostAsJsonAsync("/api/pessoas", new { nome = "Zé", nivel = "Equipe" }));
         await caixa.DeleteAsync($"/api/comandas/{id}");
+    }
+
+    [Fact]
+    public async Task Aparelho_novo_entra_com_pin_ou_aprovacao_do_caixa()
+    {
+        var caixa = await ClienteIdentificado("Caixa");
+
+        // Celular não se cadastra mais digitando um nome qualquer.
+        Assert.Equal(HttpStatusCode.Forbidden, (await Remoto().PostAsJsonAsync("/api/registrar", new { nome = "Intruso" })).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity,
+            (await caixa.PostAsJsonAsync("/api/pessoas", new { nome = "Sem PIN", nivel = "Caixa" })).StatusCode);   // caixa precisa de PIN
+
+        var duda = (await Json(await caixa.PostAsJsonAsync("/api/pessoas", new { nome = "Duda Gerente", nivel = "Gerente", pin = "2468" }))).GetProperty("id").GetInt32();
+        var bia = (await Json(await caixa.PostAsJsonAsync("/api/pessoas", new { nome = "Bia Equipe", nivel = "Equipe", telefone = "19 97777-6666" }))).GetProperty("id").GetInt32();
+
+        // A lista da tela de entrada: nomes e quem tem PIN (sem telefone).
+        var info = await Json(await Remoto().GetAsync("/api/acesso"));
+        Assert.False(info.GetProperty("local").GetBoolean());
+        var pessoas = info.GetProperty("pessoas").EnumerateArray().ToList();
+        Assert.True(pessoas.Single(p => p.GetProperty("id").GetInt32() == duda).GetProperty("temPin").GetBoolean());
+        Assert.False(pessoas.Single(p => p.GetProperty("id").GetInt32() == bia).GetProperty("temPin").GetBoolean());
+        Assert.DoesNotContain("97777", info.GetRawText());
+
+        // Equipe: fica esperando; até aprovar, nada além da tela de espera.
+        var celBia = Remoto();
+        var r = await Json(await celBia.PostAsJsonAsync("/api/acesso/entrar", new { pessoaId = bia }));
+        Assert.Equal("Pendente", r.GetProperty("situacao").GetString());
+        Assert.Equal(HttpStatusCode.Unauthorized, (await celBia.GetAsync("/api/painel")).StatusCode);
+        var pedido = (await Json(await caixa.GetAsync("/api/acessos/pendentes"))).EnumerateArray().Single(p => p.GetProperty("nome").GetString() == "Bia Equipe");
+        Assert.True(pedido.GetProperty("podeAprovar").GetBoolean());
+
+        // Gerente pelo PIN: entra na hora. PIN errado conta tentativa.
+        var celDuda = Remoto();
+        var errado = await celDuda.PostAsJsonAsync("/api/acesso/entrar", new { pessoaId = duda, pin = "0000" });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, errado.StatusCode);
+        Assert.Contains("Restam 4", await errado.Content.ReadAsStringAsync());
+        Assert.Equal("Aprovado", (await Json(await celDuda.PostAsJsonAsync("/api/acesso/entrar", new { pessoaId = duda, pin = "2468" }))).GetProperty("situacao").GetString());
+        Assert.True((await Json(await celDuda.GetAsync("/api/eu"))).GetProperty("gerente").GetBoolean());
+
+        // O gerente aprova a equipe pelo celular.
+        Assert.Equal(HttpStatusCode.NoContent, (await celDuda.PostAsync($"/api/acessos/{pedido.GetProperty("id").GetInt32()}/aprovar", null)).StatusCode);
+        Assert.Equal("Aprovado", (await Json(await celBia.GetAsync("/api/acesso/situacao"))).GetProperty("situacao").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await celBia.GetAsync("/api/painel")).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await caixa.PostAsync($"/api/acessos/{pedido.GetProperty("id").GetInt32()}/aprovar", null)).StatusCode);
+
+        // Mas pedido de gerente sem PIN só o computador do caixa aprova.
+        var outroCel = Remoto();
+        await Json(await outroCel.PostAsJsonAsync("/api/acesso/entrar", new { pessoaId = duda }));
+        var pedidoGerente = (await Json(await celDuda.GetAsync("/api/acessos/pendentes"))).EnumerateArray().Single(p => p.GetProperty("nome").GetString() == "Duda Gerente");
+        Assert.False(pedidoGerente.GetProperty("podeAprovar").GetBoolean());
+        Assert.Equal(HttpStatusCode.Forbidden, (await celDuda.PostAsync($"/api/acessos/{pedidoGerente.GetProperty("id").GetInt32()}/aprovar", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await caixa.PostAsync($"/api/acessos/{pedidoGerente.GetProperty("id").GetInt32()}/recusar", null)).StatusCode);
+        Assert.Equal("Recusado", (await Json(await outroCel.GetAsync("/api/acesso/situacao"))).GetProperty("situacao").GetString());
+        Assert.Equal(HttpStatusCode.Unauthorized, (await outroCel.GetAsync("/api/eu")).StatusCode);
+
+        // 5 PINs errados bloqueiam o nome por alguns minutos, mesmo acertando depois.
+        var chute = Remoto();
+        for (var i = 0; i < 4; i++) await chute.PostAsJsonAsync("/api/acesso/entrar", new { pessoaId = duda, pin = $"111{i}" });
+        var quinto = await chute.PostAsJsonAsync("/api/acesso/entrar", new { pessoaId = duda, pin = "1119" });
+        Assert.Contains("bloqueado", await quinto.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await chute.PostAsJsonAsync("/api/acesso/entrar", new { pessoaId = duda, pin = "2468" })).StatusCode);
+        // Trocar o PIN no caixa desbloqueia.
+        await Json(await caixa.PutAsJsonAsync($"/api/pessoas/{duda}", new { nome = "Duda Gerente", nivel = "Gerente", ativa = true, pin = "1357" }));
+        Assert.Equal("Aprovado", (await Json(await chute.PostAsJsonAsync("/api/acesso/entrar", new { pessoaId = duda, pin = "1357" }))).GetProperty("situacao").GetString());
+
+        // Desconectar: os aparelhos da pessoa saem (menos o de quem clicou).
+        var desc = await Json(await celDuda.PostAsync($"/api/pessoas/{duda}/desconectar", null));
+        Assert.True(desc.GetProperty("aparelhos").GetInt32() >= 1);
+        Assert.Equal(HttpStatusCode.OK, (await celDuda.GetAsync("/api/eu")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await chute.GetAsync("/api/eu")).StatusCode);
+
+        // Desativar a pessoa bloqueia os aparelhos dela; sair esquece o aparelho.
+        await Json(await caixa.PutAsJsonAsync($"/api/pessoas/{bia}", new { nome = "Bia Equipe", nivel = "Equipe", ativa = false }));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await celBia.GetAsync("/api/eu")).StatusCode);
+        Assert.DoesNotContain((await Json(await Remoto().GetAsync("/api/acesso"))).GetProperty("pessoas").EnumerateArray(),
+            p => p.GetProperty("id").GetInt32() == bia);
+        (await celDuda.PostAsync("/api/acesso/sair", null)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await celDuda.GetAsync("/api/eu")).StatusCode);
     }
 
     [Fact]
@@ -308,7 +404,7 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
         await Json(await http.PostAsJsonAsync($"/api/comandas/{id}/itens", new { produtoId, quantidade = 2 }));
 
         // Celular da equipe não cobra: é do caixa.
-        var (garcom, _) = await Celular("Garçom Pix");
+        var (garcom, _, _) = await Celular("Garçom Pix");
         Assert.Equal(HttpStatusCode.Forbidden, (await garcom.PostAsJsonAsync($"/api/comandas/{id}/pix", new { valor = 25 })).StatusCode);
 
         await Json(await http.PutAsJsonAsync("/api/config/pix", new { tipo = "Celular", chave = "" }));
@@ -391,9 +487,7 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
         }));
         var produtoId = produto.GetProperty("id").GetInt32();
 
-        var semCodigo = await http.PutAsJsonAsync("/api/config/pedido-celular", new { ativo = true });
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, semCodigo.StatusCode);
-        (await http.PutAsJsonAsync("/api/config/pedido-celular", new { ativo = true, codigoEquipe = "2580", wifiNome = "Loja" }))
+        (await http.PutAsJsonAsync("/api/config/pedido-celular", new { ativo = true, wifiNome = "Loja" }))
             .EnsureSuccessStatusCode();
 
         var qrs = await Json(await http.GetAsync("/api/mesas/qrcodes"));
