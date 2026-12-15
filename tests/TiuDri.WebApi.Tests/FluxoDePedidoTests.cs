@@ -274,6 +274,35 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
     }
 
     [Fact]
+    public async Task Pagamento_com_pix_imprime_o_qr_com_o_valor()
+    {
+        var http = await ClienteIdentificado("Duda");
+        await Json(await http.PutAsJsonAsync("/api/config/pix", new { tipo = "Celular", chave = "(19) 99999-0000", nome = "Tiu Dri", cidade = "Campinas" }));
+        var categoria = await Json(await http.PostAsJsonAsync("/api/categorias", new { nome = "Pix", ordem = 9 }));
+        var produtoId = (await Json(await http.PostAsJsonAsync("/api/produtos", new
+        {
+            nome = "Misto", preco = 12.5, categoriaId = categoria.GetProperty("id").GetInt32(), ativo = true,
+        }))).GetProperty("id").GetInt32();
+        var id = (await Json(await http.PostAsJsonAsync("/api/comandas", new { tipo = "Balcao", cliente = "Pixel" }))).GetProperty("id").GetInt32();
+        await Json(await http.PostAsJsonAsync($"/api/comandas/{id}/itens", new { produtoId, quantidade = 2 }));
+
+        var r = await Json(await http.PostAsync($"/api/comandas/{id}/pix?valor=25", null));
+        Assert.Equal("Impresso", r.GetProperty("impressao").GetProperty("status").GetString());
+        Assert.Equal(25m, r.GetProperty("cobranca").GetProperty("valor").GetDecimal());
+        Assert.Contains("540525.00", r.GetProperty("cobranca").GetProperty("copiaECola").GetString());
+        Assert.StartsWith("<svg", r.GetProperty("cobranca").GetProperty("svg").GetString()!.TrimStart());
+        var cupom = Directory.GetFiles(Path.Combine(factory.Pasta, "impressoes")).Select(File.ReadAllText).Last(t => t.Contains("PAGAMENTO COM PIX"));
+        Assert.Contains("Pixel", cupom);
+
+        // Celular da equipe não cobra: é do caixa.
+        var (garcom, _) = await Celular("Garçom Pix");
+        Assert.Equal(HttpStatusCode.Forbidden, (await garcom.PostAsync($"/api/comandas/{id}/pix?valor=25", null)).StatusCode);
+
+        await Json(await http.PutAsJsonAsync("/api/config/pix", new { tipo = "Celular", chave = "" }));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await http.PostAsync($"/api/comandas/{id}/pix?valor=25", null)).StatusCode);
+    }
+
+    [Fact]
     public async Task Informa_os_enderecos_da_rede()
     {
         var http = await ClienteIdentificado("Edu");

@@ -268,6 +268,23 @@ public static class Documentos
         c.Centro(cfg.PixNome!);
     }
 
+    /// <summary>Cupom do pagamento com Pix: o valor em destaque e o QR Code para o cliente escanear.</summary>
+    public static Cupom CobrancaPix(Comanda comanda, Configuracao cfg, decimal valor, string atendente, DateTime agora, int colunas)
+    {
+        var c = new Cupom(colunas);
+        CabecalhoConta(c, comanda, cfg, agora, atendente);
+        c.Centro("PAGAMENTO COM PIX", Tamanho.Alto, true);
+        c.Centro(Moeda.F(valor), Tamanho.Grande, true);
+        c.QrCode(cfg.PixCopiaECola(valor, $"COMANDA{comanda.Id}")!);
+        c.Centro("Abra o app do banco, Pix > Ler QR Code.");
+        c.Centro("O valor já vem preenchido.");
+        c.Centro($"Chave: {cfg.PixChaveParaExibir}");
+        c.Centro(cfg.PixNome!);
+        c.Separador();
+        c.Centro("NÃO É DOCUMENTO FISCAL");
+        return c;
+    }
+
     public static Cupom PreConta(Comanda comanda, Configuracao cfg, string atendente, DateTime agora, int colunas, int? pessoas = null)
     {
         var c = new Cupom(colunas);

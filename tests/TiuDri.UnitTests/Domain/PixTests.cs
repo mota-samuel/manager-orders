@@ -127,6 +127,18 @@ public class PixTests
         Assert.DoesNotContain(cupom.Linhas, l => l.QrCode is not null || l.Texto.Contains("PIX"));
     }
 
+    [Fact]
+    public void Cupom_do_pagamento_com_pix_tem_valor_e_qr()
+    {
+        var c = Criar.ComandaMesa(5);
+        var cupom = Documentos.CobrancaPix(c, ComPix(), 12.5m, "Ana", Agora, 32);
+
+        var texto = cupom.ParaTexto();
+        Assert.Contains("PAGAMENTO COM PIX", texto);
+        Assert.Contains("Mesa 5", texto);
+        Assert.Equal("540512.50", Valor(Assert.Single(cupom.Linhas, l => l.QrCode is not null).QrCode!));
+    }
+
     [Theory]
     [InlineData(48, 576)]
     [InlineData(32, 384)]

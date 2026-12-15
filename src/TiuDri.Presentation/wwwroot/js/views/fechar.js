@@ -176,7 +176,7 @@ export async function render(app, id) {
     // Pix configurado: mostra o QR Code com o valor; só entra no pagamento quando o caixa confirmar.
     if (forma === 'Pix' && painel.pixAtivo) {
       if (centavos(v) > centavos(calcular().falta)) { toast(`O Pix não pode passar do que falta (${moeda(calcular().falta)}).`, 'aviso'); return; }
-      if (!await mostrarPix(v, c.id)) return;
+      if (!await mostrarPix(v, c.id, { imprimir: true })) return;
     }
     receber(forma, v);
   };

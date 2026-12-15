@@ -7,3 +7,5 @@ public record ResponsePixConfigJson(bool Ativo, TipoChavePix? Tipo, string? Chav
 
 /// <summary>Cobrança Pix com valor: o texto "copia e cola" e o QR Code (SVG) para mostrar na tela.</summary>
 public record ResponsePixCobrancaJson(decimal Valor, string CopiaECola, string Svg, string ChaveParaExibir, string Nome);
+
+public record ResponsePixComImpressaoJson(ResponsePixCobrancaJson Cobranca, ResponseImpressaoJson Impressao);

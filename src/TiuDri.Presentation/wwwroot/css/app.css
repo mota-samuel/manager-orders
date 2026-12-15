@@ -445,3 +445,5 @@ details.adicionais[open] summary { border-bottom: 1px dashed var(--borda); margi
 .pix-qr svg { width: 100%; height: auto; display: block; }
 .pix-recebedor { font-weight: 700; margin: 0; }
 .pix .aviso { margin: .3rem 0 0; }
+.pix-aguardando { font-weight: 700; color: #7a5300; background: #fff1c7; border-radius: 8px; padding: .35rem .8rem; }
+.pix-botoes { justify-content: center; }

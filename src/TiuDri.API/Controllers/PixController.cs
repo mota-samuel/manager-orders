@@ -23,4 +23,10 @@ public class PixController : ControllerBase
     [HttpGet("pix")]
     public async Task<IActionResult> Cobranca([FromServices] IGerarCobrancaPixUseCase useCase, [FromQuery] decimal valor, [FromQuery] int? comanda) =>
         Ok(await useCase.Execute(valor, comanda));
+
+    /// <summary>Pagamento com Pix no fechamento: imprime o cupom com o QR e devolve o QR para a tela.</summary>
+    [SoCaixa]
+    [HttpPost("comandas/{id:int}/pix")]
+    public async Task<IActionResult> Imprimir([FromServices] IImprimirCobrancaPixUseCase useCase, int id, [FromQuery] decimal valor) =>
+        Ok(await useCase.Execute(id, valor));
 }

@@ -202,7 +202,7 @@ Em **Config. → ⚡ Pix**, escolha o tipo de chave, digite a chave, o nome do r
 (como estão no banco) e salve. Depois toque em **Testar com R$ 0,01** e pague com o seu celular para
 conferir se o nome e a conta estão certos.
 
-- **Fechar conta:** ao tocar em **Pix**, aparece o QR Code com o valor. O cliente escaneia, o valor já
+- **Fechar conta:** ao tocar em **Pix**, o QR Code com o valor sai impresso (na impressora do comprovante) e aparece na tela; o sistema fica aguardando. O cliente escaneia, o valor já
   vem preenchido; quando o Pix cair no app do banco, toque em **Pix recebido**. O botão
   **Copiar código Pix** serve para mandar o "copia e cola" pelo WhatsApp (ex.: retirada).
 - **Pré-conta impressa:** sai com o QR Code do que falta pagar. Conta dividida por pessoas: um QR

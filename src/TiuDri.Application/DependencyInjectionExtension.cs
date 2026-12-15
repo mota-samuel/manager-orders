@@ -56,6 +56,7 @@ public static class DependencyInjectionExtension
         services.AddScoped<TiuDri.Application.UseCases.Pix.IObterPixUseCase, TiuDri.Application.UseCases.Pix.ObterPixUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Pix.IAtualizarPixUseCase, TiuDri.Application.UseCases.Pix.AtualizarPixUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Pix.IGerarCobrancaPixUseCase, TiuDri.Application.UseCases.Pix.GerarCobrancaPixUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Pix.IImprimirCobrancaPixUseCase, TiuDri.Application.UseCases.Pix.ImprimirCobrancaPixUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Mesas.ObterPedidoCelular.IObterPedidoCelularUseCase, TiuDri.Application.UseCases.Mesas.ObterPedidoCelular.ObterPedidoCelularUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Mesas.AtualizarPedidoCelular.IAtualizarPedidoCelularUseCase, TiuDri.Application.UseCases.Mesas.AtualizarPedidoCelular.AtualizarPedidoCelularUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Mesas.ObterQrCodes.IObterQrCodesUseCase, TiuDri.Application.UseCases.Mesas.ObterQrCodes.ObterQrCodesUseCase>();

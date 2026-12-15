@@ -5,6 +5,7 @@ namespace TiuDri.Application.UseCases.Pix;
 public interface IObterPixUseCase { Task<ResponsePixConfigJson> Execute(); }
 public interface IAtualizarPixUseCase { Task<ResponsePixConfigJson> Execute(RequestPixJson request); }
 public interface IGerarCobrancaPixUseCase { Task<ResponsePixCobrancaJson> Execute(decimal valor, int? comandaId); }
+public interface IImprimirCobrancaPixUseCase { Task<ResponsePixComImpressaoJson> Execute(int comandaId, decimal valor); }
 
 public class ObterPixUseCase(IConfiguracaoRepository configuracoes) : IObterPixUseCase
 {
@@ -36,5 +37,18 @@ public class GerarCobrancaPixUseCase(IConfiguracaoRepository configuracoes, IGer
         var texto = c.PixCopiaECola(valor, comandaId is null ? null : $"COMANDA{comandaId}")
             ?? throw new RegraDeNegocioException(MensagensDeErro.VALOR_PIX_INVALIDO);
         return new(valor, texto, qr.Svg(texto), c.PixChaveParaExibir!, c.PixNome!);
+    }
+}
+
+/// <summary>Pagamento com Pix no fechamento: imprime o QR com o valor e devolve o mesmo QR para a tela.</summary>
+public class ImprimirCobrancaPixUseCase(IComandaRepository comandas, IGerarCobrancaPixUseCase gerar, IImpressorDeComanda impressor)
+    : IImprimirCobrancaPixUseCase
+{
+    public async Task<ResponsePixComImpressaoJson> Execute(int comandaId, decimal valor)
+    {
+        var comanda = await comandas.PorId(comandaId) ?? throw new NotFoundException(MensagensDeErro.COMANDA_NAO_ENCONTRADA);
+        if (comanda.Status != StatusComanda.Aberta) throw new RegraDeNegocioException(MensagensDeErro.COMANDA_NAO_ESTA_ABERTA);
+        var cobranca = await gerar.Execute(valor, comandaId);   // valida Pix configurado e valor
+        return new(cobranca, await impressor.CobrancaPix(comanda, cobranca.Valor));
     }
 }
