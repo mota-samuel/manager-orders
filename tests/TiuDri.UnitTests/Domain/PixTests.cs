@@ -98,15 +98,30 @@ public class PixTests
     }
 
     [Fact]
-    public void Cupom_do_pagamento_com_pix_tem_valor_e_qr()
+    public void Cupom_do_pix_tem_a_conta_e_o_qr_juntos()
     {
         var c = Criar.ComandaMesa(5);
-        var cupom = Documentos.CobrancaPix(c, ComPix(), 12.5m, "Ana", Agora, 32);
+        c.AdicionarItem(Criar.XSalada(), new OpcoesDoItem(2, null, [], []), "Ana", Agora);   // 2 x 19,90
+        c.Salvar();
+
+        // Conta de 39,80 + 3,98 de taxa − 1,78 de desconto = 42,00, toda no Pix.
+        var cupom = Documentos.CobrancaPix(c, ComPix(), 42m, c.ItensEmAberto, 3.98m, 1.78m, "Ana", Agora, 32);
 
         var texto = cupom.ParaTexto();
-        Assert.Contains("PAGAMENTO COM PIX", texto);
         Assert.Contains("Mesa 5", texto);
-        Assert.Equal("540512.50", Valor(Assert.Single(cupom.Linhas, l => l.QrCode is not null).QrCode!));
+        Assert.Contains("2x X-Salada", texto);
+        Assert.Contains("Taxa de serviço", texto);
+        Assert.Contains("Desconto", texto);
+        Assert.Contains("PAGAMENTO COM PIX", texto);
+        Assert.DoesNotContain("Valor no Pix", texto);   // o Pix paga tudo
+        Assert.Contains("Obrigado", texto);             // rodapé do comprovante
+        Assert.Equal("540542.00", Valor(Assert.Single(cupom.Linhas, l => l.QrCode is not null).QrCode!));
+        // A conta vem antes do QR.
+        Assert.True(texto.IndexOf("2x X-Salada") < texto.IndexOf("[QR CODE"));
+
+        // Parte no Pix, parte em dinheiro: o cupom mostra quanto vai no Pix.
+        texto = Documentos.CobrancaPix(c, ComPix(), 20m, c.ItensEmAberto, 0, 0, "Ana", Agora, 32).ParaTexto();
+        Assert.Contains("Valor no Pix", texto);
     }
 
     [Theory]

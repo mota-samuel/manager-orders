@@ -15,6 +15,6 @@ public class FecharComandaUseCase(
         await unitOfWork.Commit();
         notificador.Publicar(Eventos.Comandas);
 
-        return new(comanda.ParaResposta(), await impressor.Comprovante(comanda));
+        return new(comanda.ParaResposta(), request.Imprimir ? await impressor.Comprovante(comanda) : null);
     }
 }

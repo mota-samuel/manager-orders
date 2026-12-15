@@ -5,7 +5,7 @@ namespace TiuDri.Application.UseCases.Pix;
 public interface IObterPixUseCase { Task<ResponsePixConfigJson> Execute(); }
 public interface IAtualizarPixUseCase { Task<ResponsePixConfigJson> Execute(RequestPixJson request); }
 public interface IGerarCobrancaPixUseCase { Task<ResponsePixCobrancaJson> Execute(decimal valor, int? comandaId); }
-public interface IImprimirCobrancaPixUseCase { Task<ResponsePixComImpressaoJson> Execute(int comandaId, decimal valor); }
+public interface IImprimirCobrancaPixUseCase { Task<ResponsePixComImpressaoJson> Execute(int comandaId, RequestCobrancaPixJson request); }
 
 public class ObterPixUseCase(IConfiguracaoRepository configuracoes) : IObterPixUseCase
 {
@@ -44,11 +44,14 @@ public class GerarCobrancaPixUseCase(IConfiguracaoRepository configuracoes, IGer
 public class ImprimirCobrancaPixUseCase(IComandaRepository comandas, IGerarCobrancaPixUseCase gerar, IImpressorDeComanda impressor)
     : IImprimirCobrancaPixUseCase
 {
-    public async Task<ResponsePixComImpressaoJson> Execute(int comandaId, decimal valor)
+    public async Task<ResponsePixComImpressaoJson> Execute(int comandaId, RequestCobrancaPixJson request)
     {
         var comanda = await comandas.PorId(comandaId) ?? throw new NotFoundException(MensagensDeErro.COMANDA_NAO_ENCONTRADA);
         if (comanda.Status != StatusComanda.Aberta) throw new RegraDeNegocioException(MensagensDeErro.COMANDA_NAO_ESTA_ABERTA);
-        var cobranca = await gerar.Execute(valor, comandaId);   // valida Pix configurado e valor
-        return new(cobranca, await impressor.CobrancaPix(comanda, cobranca.Valor));
+        var cobranca = await gerar.Execute(request.Valor, comandaId);   // valida Pix configurado e valor
+        // A conta inteira (o que está em aberto) ou só os itens marcados no "por itens".
+        var itens = comanda.ItensEmAberto.Where(i => request.ItemIds is null || request.ItemIds.Contains(i.Id)).OrderBy(i => i.Id).ToList();
+        return new(cobranca, await impressor.CobrancaPix(comanda, cobranca.Valor, itens,
+            Math.Max(0, request.TaxaServico), Math.Max(0, request.Desconto)));
     }
 }

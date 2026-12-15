@@ -67,12 +67,12 @@ public class ImpressorDeComanda(
             Documentos.PreConta(comanda, cfg, Atendente, relogio.Agora, colunas, pessoas));
     }
 
-    public async Task<ResponseImpressaoJson> CobrancaPix(Comanda comanda, decimal valor)
+    public async Task<ResponseImpressaoJson> CobrancaPix(Comanda comanda, decimal valor, IEnumerable<ItemComanda> itens, decimal taxa, decimal desconto)
     {
         var colunas = await impressao.ColunasPara(TipoDocumento.ComprovanteFechamento);
         var cfg = await configuracoes.Obter();
         return await impressao.Imprimir(TipoDocumento.ComprovanteFechamento,
-            Documentos.CobrancaPix(comanda, cfg, valor, Atendente, relogio.Agora, colunas));
+            Documentos.CobrancaPix(comanda, cfg, valor, itens, taxa, desconto, Atendente, relogio.Agora, colunas));
     }
 
     public async Task<ResponseImpressaoJson> Comprovante(Comanda comanda, bool reimpressao = false)

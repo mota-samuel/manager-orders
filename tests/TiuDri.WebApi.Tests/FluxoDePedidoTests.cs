@@ -286,20 +286,33 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
         var id = (await Json(await http.PostAsJsonAsync("/api/comandas", new { tipo = "Balcao", cliente = "Pixel" }))).GetProperty("id").GetInt32();
         await Json(await http.PostAsJsonAsync($"/api/comandas/{id}/itens", new { produtoId, quantidade = 2 }));
 
-        var r = await Json(await http.PostAsync($"/api/comandas/{id}/pix?valor=25", null));
+        var r = await Json(await http.PostAsJsonAsync($"/api/comandas/{id}/pix", new { valor = 25 }));
         Assert.Equal("Impresso", r.GetProperty("impressao").GetProperty("status").GetString());
         Assert.Equal(25m, r.GetProperty("cobranca").GetProperty("valor").GetDecimal());
         Assert.Contains("540525.00", r.GetProperty("cobranca").GetProperty("copiaECola").GetString());
         Assert.StartsWith("<svg", r.GetProperty("cobranca").GetProperty("svg").GetString()!.TrimStart());
         var cupom = Directory.GetFiles(Path.Combine(factory.Pasta, "impressoes")).Select(File.ReadAllText).Last(t => t.Contains("PAGAMENTO COM PIX"));
         Assert.Contains("Pixel", cupom);
+        Assert.Contains("2x Misto", cupom);   // a conta sai junto com o QR
+
+        // Fechar sem imprimir: a conta já saiu no cupom do Pix.
+        await Json(await http.PostAsync($"/api/comandas/{id}/enviar", null));
+        var antes = Directory.GetFiles(Path.Combine(factory.Pasta, "impressoes")).Length;
+        var fechado = await Json(await http.PostAsJsonAsync($"/api/comandas/{id}/fechar", new
+        {
+            desconto = 0, taxaServico = 0, pagamentos = new[] { new { forma = "Pix", valor = 25 } }, imprimir = false,
+        }));
+        Assert.Equal(JsonValueKind.Null, fechado.GetProperty("impressao").ValueKind);
+        Assert.Equal(antes, Directory.GetFiles(Path.Combine(factory.Pasta, "impressoes")).Length);
+        id = (await Json(await http.PostAsJsonAsync("/api/comandas", new { tipo = "Balcao", cliente = "Pixel 2" }))).GetProperty("id").GetInt32();
+        await Json(await http.PostAsJsonAsync($"/api/comandas/{id}/itens", new { produtoId, quantidade = 2 }));
 
         // Celular da equipe não cobra: é do caixa.
         var (garcom, _) = await Celular("Garçom Pix");
-        Assert.Equal(HttpStatusCode.Forbidden, (await garcom.PostAsync($"/api/comandas/{id}/pix?valor=25", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await garcom.PostAsJsonAsync($"/api/comandas/{id}/pix", new { valor = 25 })).StatusCode);
 
         await Json(await http.PutAsJsonAsync("/api/config/pix", new { tipo = "Celular", chave = "" }));
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await http.PostAsync($"/api/comandas/{id}/pix?valor=25", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await http.PostAsJsonAsync($"/api/comandas/{id}/pix", new { valor = 25 })).StatusCode);
     }
 
     [Fact]

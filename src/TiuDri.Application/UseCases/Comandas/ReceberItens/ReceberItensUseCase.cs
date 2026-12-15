@@ -16,6 +16,7 @@ public class ReceberItensUseCase(
         await unitOfWork.Commit();
         notificador.Publicar(Eventos.Comandas);
 
-        return new(comanda.ParaResposta(), parcial.ParaResposta(), await impressor.ComprovanteParcial(comanda, parcial));
+        return new(comanda.ParaResposta(), parcial.ParaResposta(),
+            request.Imprimir ? await impressor.ComprovanteParcial(comanda, parcial) : null);
     }
 }

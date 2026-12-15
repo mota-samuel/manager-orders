@@ -3,12 +3,13 @@ import { h, moeda, janela, toast, avisarImpressao, ocupado } from './ui.js';
 
 /**
  * Mostra o QR Code do Pix com o valor para o cliente escanear.
- * Com `imprimir` (e a comanda), o QR também sai impresso na impressora do comprovante.
+ * Com `imprimir` (e a comanda), sai impresso um cupom com a conta e o QR juntos, na impressora do comprovante.
+ * `conta` = { itemIds (nulo = conta inteira), taxaServico, desconto }, como na tela de fechamento.
  * Com `confirmar`, devolve true quando o caixa toca em "Pix recebido" (false se voltar).
  */
-export async function mostrarPix(valor, comandaId, { confirmar = true, imprimir = false } = {}) {
-  const v = String(Math.round(valor * 100) / 100);
-  const imprimirCupom = () => tentar(() => api.post(`/comandas/${comandaId}/pix?valor=${v}`));
+export async function mostrarPix(valor, comandaId, { confirmar = true, imprimir = false, conta = {} } = {}) {
+  const v = Math.round(valor * 100) / 100;
+  const imprimirCupom = () => tentar(() => api.post(`/comandas/${comandaId}/pix`, { valor: v, ...conta }));
   let r;
   if (imprimir && comandaId) {
     const resp = await imprimirCupom();
@@ -16,7 +17,7 @@ export async function mostrarPix(valor, comandaId, { confirmar = true, imprimir 
     avisarImpressao(resp.impressao);
     r = resp.cobranca;
   } else {
-    const q = new URLSearchParams({ valor: v });
+    const q = new URLSearchParams({ valor: String(v) });
     if (comandaId) q.set('comanda', comandaId);
     r = await tentar(() => api.get(`/pix?${q}`));
   }
@@ -34,7 +35,7 @@ export async function mostrarPix(valor, comandaId, { confirmar = true, imprimir 
       if (x) avisarImpressao(x.impressao);
     }) }, '🖨 Imprimir de novo');
     const j = janela('Pagar com Pix', h('div', { class: 'pix' },
-      imprimir && comandaId ? h('div', { class: 'pix-aguardando' }, '🖨 QR Code impresso. Aguardando o pagamento…') : null,
+      imprimir && comandaId ? h('div', { class: 'pix-aguardando' }, '🖨 Conta e QR Code impressos. Aguardando o pagamento…') : null,
       h('div', { class: 'pix-valor' }, moeda(r.valor)),
       qr,
       h('p', { class: 'sutil' }, 'Cliente: abra o app do banco, Pix → Ler QR Code. O valor já vem preenchido.'),

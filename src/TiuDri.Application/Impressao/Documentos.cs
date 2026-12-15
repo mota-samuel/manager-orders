@@ -245,11 +245,22 @@ public static class Documentos
                 c.Colunado($"{p.Pessoas} {(p.Pessoas == 1 ? "pessoa paga" : "pessoas pagam")}", Moeda.F(p.Valor), negrito: true);
     }
 
-    /// <summary>Cupom do pagamento com Pix: o valor em destaque e o QR Code para o cliente escanear.</summary>
-    public static Cupom CobrancaPix(Comanda comanda, Configuracao cfg, decimal valor, string atendente, DateTime agora, int colunas)
+    /// <summary>
+    /// Cupom do pagamento com Pix: a conta (itens, taxa, desconto, total) e, logo abaixo, o valor do Pix
+    /// em destaque e o QR Code. Substitui o comprovante: depois de confirmado, não sai mais nada.
+    /// </summary>
+    public static Cupom CobrancaPix(Comanda comanda, Configuracao cfg, decimal valor, IEnumerable<ItemComanda> itens,
+        decimal taxa, decimal desconto, string atendente, DateTime agora, int colunas)
     {
         var c = new Cupom(colunas);
-        CabecalhoConta(c, comanda, cfg, agora, atendente);
+        var lista = itens.ToList();
+        Conta(c, comanda, cfg, agora, atendente, lista);
+        var subtotal = lista.Sum(i => i.Total);
+        var total = subtotal + taxa - desconto;
+        Totais(c, subtotal, taxa, desconto, total);
+        c.Separador();
+        // Parte em Pix e parte em outra forma: deixa claro quanto vai no Pix.
+        if (valor < total) c.Colunado("Valor no Pix", Moeda.N(valor), negrito: true);
         c.Centro("PAGAMENTO COM PIX", Tamanho.Alto, true);
         c.Centro(Moeda.F(valor), Tamanho.Grande, true);
         c.QrCode(cfg.PixCopiaECola(valor, $"COMANDA{comanda.Id}")!);
@@ -257,8 +268,7 @@ public static class Documentos
         c.Centro("O valor já vem preenchido.");
         c.Centro($"Chave: {cfg.PixChaveParaExibir}");
         c.Centro(cfg.PixNome!);
-        c.Separador();
-        c.Centro("NÃO É DOCUMENTO FISCAL");
+        Rodape(c, cfg);
         return c;
     }
 

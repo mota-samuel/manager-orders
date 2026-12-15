@@ -14,6 +14,6 @@ public interface IImpressorDeComanda
     Task<ResponseImpressaoJson> TrocaDeMesa(Comanda comanda, MudancaDeLocal mudanca);
     Task<ResponseImpressaoJson> ComprovanteParcial(Comanda comanda, RecebimentoParcial parcial);
     Task<ResponseImpressaoJson> Comprovante(Comanda comanda, bool reimpressao = false);
-    /// <summary>QR Code do Pix com o valor, na impressora do comprovante (o cliente paga pelo papel).</summary>
-    Task<ResponseImpressaoJson> CobrancaPix(Comanda comanda, decimal valor);
+    /// <summary>A conta e o QR Code do Pix com o valor num cupom só, na impressora do comprovante.</summary>
+    Task<ResponseImpressaoJson> CobrancaPix(Comanda comanda, decimal valor, IEnumerable<ItemComanda> itens, decimal taxa, decimal desconto);
 }

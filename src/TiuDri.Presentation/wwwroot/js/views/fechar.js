@@ -176,7 +176,13 @@ export async function render(app, id) {
     // Pix configurado: mostra o QR Code com o valor; só entra no pagamento quando o caixa confirmar.
     if (forma === 'Pix' && painel.pixAtivo) {
       if (centavos(v) > centavos(calcular().falta)) { toast(`O Pix não pode passar do que falta (${moeda(calcular().falta)}).`, 'aviso'); return; }
-      if (!await mostrarPix(v, c.id, { imprimir: true })) return;
+      const k = calcular();
+      const conta = { itemIds: modo === 'itens' ? [...selecionados] : null, taxaServico: k.taxa, desconto: k.desc };
+      if (!await mostrarPix(v, c.id, { imprimir: true, conta })) return;
+      // A conta já saiu impressa junto com o QR: no fim não imprime de novo.
+      pagamentos.push({ forma, valor: v, contaImpressa: true });
+      atualizar();
+      return;
     }
     receber(forma, v);
   };
@@ -188,7 +194,11 @@ export async function render(app, id) {
 
   const concluir = () => ocupado(confirmar, async () => {
     const k = calcular();
-    const corpo = { desconto: k.desc, taxaServico: k.taxa, pagamentos };
+    const corpo = {
+      desconto: k.desc, taxaServico: k.taxa,
+      pagamentos: pagamentos.map(p => ({ forma: p.forma, valor: p.valor })),
+      imprimir: !pagamentos.some(p => p.contaImpressa),
+    };
     if (modo === 'conta') {
       const r = await tentar(() => api.post(`/comandas/${c.id}/fechar`, corpo));
       if (!r) return;
