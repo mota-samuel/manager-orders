@@ -197,6 +197,15 @@ Com o sistema aberto, clique com o botão direito em `scripts\importar-cardapio.
 Ele cadastra categorias, lanches (com ingredientes retiráveis), adicionais, porções e bebidas do cardápio 2026.
 Pode rodar de novo sem duplicar nada. Depois, ajuste pela tela **Cardápio**.
 
+**Adicional novo em todos os lanches de uma vez** (ex.: criou "Cebola" em Cardápio → Adicionais):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\habilitar-adicional.ps1 -Adicional "Cebola"
+```
+
+Entram os produtos com ingredientes (lanches e cachorros-quentes); porções e bebidas ficam de fora.
+Mostra a lista e pede confirmação. Para escolher categorias: `-Categorias "Lanches de Frango","Cachorro-Quente"`.
+
 ### 5. Pedido pelo celular (QR Code nas mesas)
 
 1. Em **Config. → Pedido pelo celular**, informe o nome e a senha do **Wi-Fi dos clientes**, marque
