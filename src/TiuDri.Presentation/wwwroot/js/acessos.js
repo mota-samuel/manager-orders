@@ -1,4 +1,4 @@
-// Aviso no topo para o caixa e os gerentes: "Léo quer entrar neste aparelho" → Aprovar / Recusar.
+// Aviso no topo para quem entrou como caixa ou gerente: "Léo quer entrar neste aparelho" → Aprovar / Recusar.
 import { api, tentar } from './api.js';
 import { h, encher, hora, tocarAviso, ocupado, toast } from './ui.js';
 
@@ -44,6 +44,7 @@ export async function atualizarPedidosDeAcesso({ tocar = false } = {}) {
         h('div', { class: 'sutil' }, `${aparelho(p.userAgent)} · pediu às ${hora(p.pedidoEm)}`)),
       p.podeAprovar
         ? h('div', { class: 'acoes-linha' }, recusar, aprovar)
-        : h('small', { class: 'sutil' }, 'Gerente só é aprovado no computador do caixa.'));
+        : h('small', { class: 'sutil' }, p.nivel === 'Gerente'
+          ? 'Gerente só é aprovado por um gerente no computador do caixa.' : 'Caixa só é aprovado por um gerente.'));
   }));
 }

@@ -10,11 +10,13 @@
   Pode rodar mais de uma vez: o que já existe (mesmo nome) é mantido e não é duplicado.
   Para mudar algo depois, use a tela Cardápio do sistema.
 
-  Usa a API do sistema (as mesmas regras das telas). O script aparece em
-  Config. → Aparelhos e pessoas como "Importação do cardápio"; pode remover depois.
+  Usa a API do sistema (as mesmas regras das telas): pede o nome e o PIN de um gerente
+  (ou passe -Gerente "Nome" -Pin 1234). Numa instalação nova, abra o sistema antes e cadastre o primeiro gerente.
 #>
 param(
-    [string]$Url = "http://localhost:5000"
+    [string]$Url = "http://localhost:5000",
+    [string]$Gerente,
+    [string]$Pin
 )
 
 $ErrorActionPreference = "Stop"
@@ -168,9 +170,30 @@ function Chamar([string]$metodo, [string]$caminho, $dados) {
     } catch {
         $detalhe = $_.ErrorDetails.Message
         if (-not $detalhe) { $detalhe = $_.Exception.Message }
+        try { $j = $detalhe | ConvertFrom-Json; if ($j.erro) { $detalhe = $j.erro } } catch { }
         throw "Erro em $metodo $caminho : $detalhe"
     }
 }
+
+
+# Entra como um gerente cadastrado (nome + PIN), igual à tela. No fim, sai: não sobra aparelho na lista.
+function EntrarComoGerente {
+    $info = Chamar "GET" "/api/acesso" $null
+    if ($info.precisaPrimeiroGerente) { throw "Nenhum gerente cadastrado. Abra o sistema neste computador e cadastre o primeiro gerente." }
+    if (-not $script:Gerente) { $script:Gerente = Read-Host "Nome do gerente" }
+    $pessoa = @($info.pessoas | ForEach-Object { $_ }) |
+        Where-Object { $_.nome.Trim().ToLowerInvariant() -eq $script:Gerente.Trim().ToLowerInvariant() } | Select-Object -First 1
+    if (-not $pessoa) { throw "Não encontrei '$($script:Gerente)' entre as pessoas cadastradas." }
+    if (-not $pessoa.temPin) { throw "'$($pessoa.nome)' não tem PIN: use um gerente." }
+    if (-not $script:Pin) {
+        $seguro = Read-Host "PIN de $($pessoa.nome)" -AsSecureString
+        $script:Pin = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($seguro))
+    }
+    $null = Chamar "POST" "/api/acesso/entrar" @{ pessoaId = $pessoa.id; pin = $script:Pin }
+    if (-not (Chamar "GET" "/api/eu" $null).gerente) { throw "'$($pessoa.nome)' não é gerente." }
+}
+
+function Sair { try { $null = Chamar "POST" "/api/acesso/sair" $null } catch { } }
 
 function Chave([string]$nome) { return (SemQtd $nome).Trim().ToLowerInvariant() }
 
@@ -204,7 +227,7 @@ function Ids($mapa, $nomes) {
 
 try {
     Write-Host "Conectando em $Url ..."
-    $null = Chamar "POST" "/api/registrar" @{ nome = "Importação do cardápio" }
+    EntrarComoGerente
 
     $criados = @{ categorias = 0; ingredientes = 0; valoresTroca = 0; adicionais = 0; produtos = 0 }
 
@@ -293,7 +316,9 @@ try {
 } catch {
     Write-Host ""
     Write-Host "Não foi possível importar: $_" -ForegroundColor Red
-    Write-Host "O sistema está aberto em $Url ?"
+    Write-Host "O sistema está aberto em $Url ? O nome e o PIN do gerente estão certos?"
+} finally {
+    Sair
 }
 
 if ($Host.Name -eq "ConsoleHost") { Read-Host "Aperte Enter para fechar" | Out-Null }

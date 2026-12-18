@@ -1,8 +1,9 @@
 ﻿<#
   Libera um adicional (ex.: Cebola) em todos os lanches de uma vez.
 
-  Como usar (com o sistema rodando, no computador do caixa):
+  Como usar (com o sistema rodando):
     powershell -ExecutionPolicy Bypass -File .\habilitar-adicional.ps1 -Adicional "Cebola"
+  Pede o nome e o PIN de um gerente (ou passe -Gerente "Nome" -Pin 1234).
 
   Quais produtos entram: os que têm ingredientes no cadastro (lanches e cachorros-quentes).
   Porções e bebidas ficam de fora. Para escolher pelas categorias:
@@ -15,6 +16,8 @@ param(
     [Parameter(Mandatory = $true)][string]$Adicional,
     [string[]]$Categorias = @(),
     [string]$Url = "http://localhost:5000",
+    [string]$Gerente,
+    [string]$Pin,
     [switch]$SemConfirmar
 )
 
@@ -34,9 +37,30 @@ function Chamar([string]$metodo, [string]$caminho, $dados) {
     } catch {
         $detalhe = $_.ErrorDetails.Message
         if (-not $detalhe) { $detalhe = $_.Exception.Message }
+        try { $j = $detalhe | ConvertFrom-Json; if ($j.erro) { $detalhe = $j.erro } } catch { }
         throw "Erro em $metodo $caminho : $detalhe"
     }
 }
+
+
+# Entra como um gerente cadastrado (nome + PIN), igual à tela. No fim, sai: não sobra aparelho na lista.
+function EntrarComoGerente {
+    $info = Chamar "GET" "/api/acesso" $null
+    if ($info.precisaPrimeiroGerente) { throw "Nenhum gerente cadastrado. Abra o sistema neste computador e cadastre o primeiro gerente." }
+    if (-not $script:Gerente) { $script:Gerente = Read-Host "Nome do gerente" }
+    $pessoa = @($info.pessoas | ForEach-Object { $_ }) |
+        Where-Object { $_.nome.Trim().ToLowerInvariant() -eq $script:Gerente.Trim().ToLowerInvariant() } | Select-Object -First 1
+    if (-not $pessoa) { throw "Não encontrei '$($script:Gerente)' entre as pessoas cadastradas." }
+    if (-not $pessoa.temPin) { throw "'$($pessoa.nome)' não tem PIN: use um gerente." }
+    if (-not $script:Pin) {
+        $seguro = Read-Host "PIN de $($pessoa.nome)" -AsSecureString
+        $script:Pin = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($seguro))
+    }
+    $null = Chamar "POST" "/api/acesso/entrar" @{ pessoaId = $pessoa.id; pin = $script:Pin }
+    if (-not (Chamar "GET" "/api/eu" $null).gerente) { throw "'$($pessoa.nome)' não é gerente." }
+}
+
+function Sair { try { $null = Chamar "POST" "/api/acesso/sair" $null } catch { } }
 
 # Invoke-RestMethod pode devolver a lista JSON como um objeto só: abre item a item.
 function Lista([string]$caminho) { return @(Chamar "GET" $caminho $null | ForEach-Object { $_ }) }
@@ -45,8 +69,7 @@ function Igual([string]$a, [string]$b) { return $a.Trim().ToLowerInvariant() -eq
 
 try {
     Write-Host "Conectando em $Url ..."
-    # Precisa rodar no computador do caixa (localhost entra direto com acesso de gerente).
-    $null = Chamar "POST" "/api/registrar" @{ nome = "Script de adicionais" }
+    EntrarComoGerente
 
     $adic = (Lista "/api/adicionais") | Where-Object { Igual $_.nome $Adicional } | Select-Object -First 1
     if (-not $adic) { throw "Não encontrei o adicional '$Adicional'. Confira o nome em Cardápio → Adicionais." }
@@ -89,11 +112,12 @@ try {
             Write-Host "Pronto! '$($adic.nome)' liberado em $($faltando.Count) produto(s)." -ForegroundColor Green
         }
     }
-    Write-Host "O aparelho 'Script de adicionais' aparece em Config. → Aparelhos; pode remover."
 } catch {
     Write-Host ""
     Write-Host "Não foi possível concluir: $_" -ForegroundColor Red
-    Write-Host "O sistema está aberto em $Url ? Rode no computador do caixa."
+    Write-Host "O sistema está aberto em $Url ? O nome e o PIN do gerente estão certos?"
+} finally {
+    Sair
 }
 
 if ($Host.Name -eq "ConsoleHost" -and -not $SemConfirmar) { Read-Host "Aperte Enter para fechar" | Out-Null }

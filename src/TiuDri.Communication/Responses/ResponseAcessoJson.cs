@@ -5,8 +5,9 @@ namespace TiuDri.Communication.Responses;
 /// <summary>Nome na lista da tela de entrada.</summary>
 public record ResponsePessoaAcessoJson(int Id, string Nome, bool TemPin);
 
-/// <param name="Local">É o computador do caixa (entra direto).</param>
-public record ResponseInfoAcessoJson(bool Local, List<ResponsePessoaAcessoJson> Pessoas);
+/// <param name="Local">É o computador do caixa (a equipe entra direto; caixa e gerente com PIN).</param>
+/// <param name="PrecisaPrimeiroGerente">Computador do caixa sem nenhum gerente com PIN: cadastrar o primeiro.</param>
+public record ResponseInfoAcessoJson(bool Local, List<ResponsePessoaAcessoJson> Pessoas, bool PrecisaPrimeiroGerente = false);
 
 /// <param name="Situacao">Nenhum, Pendente, Aprovado, Recusado ou Expirado.</param>
 public record ResponseSituacaoAcessoJson(string Situacao, string? Nome = null);

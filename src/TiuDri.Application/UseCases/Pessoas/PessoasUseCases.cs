@@ -11,11 +11,11 @@ internal static class RegrasPessoas
     /// <summary>Gerente no celular cadastra e altera a equipe; caixa e gerente, só no computador do caixa.</summary>
     public static void ConferirPermissao(IUsuarioLogado usuario, params NivelAcesso[] niveis)
     {
-        if (!usuario.Local && niveis.Any(n => n != NivelAcesso.Equipe))
+        if (!usuario.GerenteNoCaixa && niveis.Any(n => n != NivelAcesso.Equipe))
             throw new AcessoNegadoException(MensagensDeErro.PESSOAS_CAIXA_GERENTE_SO_NO_CAIXA);
     }
 
-    public static bool EhEu(IUsuarioLogado usuario, int pessoaId) => !usuario.Local && usuario.Obter().PessoaId == pessoaId;
+    public static bool EhEu(IUsuarioLogado usuario, int pessoaId) => usuario.Obter().PessoaId == pessoaId;
 }
 
 public class ListarPessoasUseCase(IPessoaRepository pessoas, IDispositivoRepository dispositivos, IRelogio relogio) : IListarPessoasUseCase

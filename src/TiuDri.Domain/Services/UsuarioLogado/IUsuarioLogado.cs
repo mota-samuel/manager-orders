@@ -10,9 +10,12 @@ public interface IUsuarioLogado
     /// <summary>A requisição veio do próprio computador do sistema (o caixa).</summary>
     bool Local { get; }
 
-    /// <summary>Pode usar as telas de gerência: é o computador do sistema ou um aparelho de nível gerente.</summary>
+    /// <summary>Pode usar as telas de gerência: entrou como pessoa de nível gerente (com PIN ou aprovação).</summary>
     bool Gerente { get; }
 
-    /// <summary>Pode receber e fechar conta: nível caixa ou gerente (o computador do sistema sempre pode).</summary>
+    /// <summary>Pode receber e fechar conta: nível caixa ou gerente.</summary>
     bool Caixa { get; }
+
+    /// <summary>Gerente logado no próprio computador do sistema: só ele mexe em caixa/gerente e aprova gerente.</summary>
+    bool GerenteNoCaixa => Local && Gerente;
 }

@@ -276,7 +276,7 @@ function blocoPessoas(pessoas) {
     h('h2', {}, 'Pessoas'),
     h('p', { class: 'sutil' }, 'Quem pode usar o sistema. Num aparelho novo a pessoa escolhe o nome: ',
       h('strong', {}, 'Equipe'), ' espera você aprovar (aviso no topo da tela); ', h('strong', {}, 'Caixa'), ' e ',
-      h('strong', {}, 'Gerente'), ' também podem entrar com o PIN de 4 números. Este computador entra sempre, sem aprovação.'),
+      h('strong', {}, 'Gerente'), ' entram com o PIN de 4 números, inclusive neste computador (aqui a equipe entra direto, só com a tela de pedidos).'),
     pessoas.length
       ? h('div', { class: 'tabela' }, pessoas.map(p => h('div', { class: 'tabela-linha' + (p.ativa ? '' : ' inativo') },
         h('div', {},
@@ -293,7 +293,7 @@ function blocoPessoas(pessoas) {
 }
 
 function editarPessoa(p) {
-  const noCaixa = !!usuarioAtual()?.local;
+  const noCaixa = !!(usuarioAtual()?.local && usuarioAtual()?.gerente);
   const nome = h('input', { type: 'text', value: p?.nome ?? '', maxlength: 40 });
   const telefone = h('input', { type: 'tel', value: telefoneParaExibir(p?.telefone), placeholder: '(19) 99999-0000', maxlength: 20, autocomplete: 'off' });
   const ativa = h('input', { type: 'checkbox', checked: p?.ativa ?? true });
@@ -311,7 +311,7 @@ function editarPessoa(p) {
   const marcar = () => {
     botoesNivel.forEach((b, k) => b.classList.toggle('ativo', Object.keys(NIVEIS)[k] === nivel));
     descricao.textContent = !noCaixa && (travado || nivel === 'Equipe')
-      ? 'Caixa e gerente só são cadastrados ou alterados no computador do caixa.' : NIVEIS[nivel].texto;
+      ? 'Caixa e gerente só são cadastrados ou alterados por um gerente no computador do caixa.' : NIVEIS[nivel].texto;
     campoPin.hidden = nivel === 'Equipe';
   };
   marcar();
@@ -375,7 +375,7 @@ function editarAparelho(a, ehEu, pessoas) {
   if (a.pessoaId) pessoa.firstChild.remove();   // ligado a uma pessoa não volta a "nenhuma"
   const ativo = h('input', { type: 'checkbox', checked: a.ativo, disabled: ehEu });
   // Só o computador do caixa muda o nível de acesso.
-  const noCaixa = !!usuarioAtual()?.local;
+  const noCaixa = !!(usuarioAtual()?.local && usuarioAtual()?.gerente);
   let nivel = a.nivel ?? 'Equipe';
   const descricao = h('small', { class: 'sutil' });
   const botoesNivel = Object.entries(NIVEIS).map(([id, n]) => h('button', {
@@ -383,7 +383,7 @@ function editarAparelho(a, ehEu, pessoas) {
   }, n.rotulo));
   const marcarNivel = () => {
     botoesNivel.forEach((b, k) => b.classList.toggle('ativo', Object.keys(NIVEIS)[k] === nivel));
-    descricao.textContent = noCaixa ? NIVEIS[nivel].texto : 'Só o computador do caixa pode mudar o nível de acesso.';
+    descricao.textContent = noCaixa ? NIVEIS[nivel].texto : 'Só um gerente no computador do caixa pode mudar o nível de acesso.';
   };
   marcarNivel();
   const salvar = h('button', { class: 'btn primario', onclick: () => ocupado(salvar, async () => {

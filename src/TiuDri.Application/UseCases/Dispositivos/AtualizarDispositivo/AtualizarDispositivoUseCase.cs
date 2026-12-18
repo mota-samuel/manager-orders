@@ -14,7 +14,7 @@ public class AtualizarDispositivoUseCase(IDispositivoRepository repositorio, IPe
         {
             // Aparelho de uma pessoa: nome e nível vêm do cadastro dela.
             var pessoa = await pessoas.PorId(pid) ?? throw new NotFoundException(MensagensDeErro.PESSOA_NAO_ENCONTRADA);
-            if (pid != dispositivo.PessoaId && pessoa.Nivel != NivelAcesso.Equipe && !usuario.Local)
+            if (pid != dispositivo.PessoaId && pessoa.Nivel != NivelAcesso.Equipe && !usuario.GerenteNoCaixa)
                 throw new AcessoNegadoException(MensagensDeErro.GERENTE_SO_NO_CAIXA);
             dispositivo.Vincular(pessoa);
             dispositivo.Ativar(request.Ativo && pessoa.Ativa);
@@ -24,7 +24,7 @@ public class AtualizarDispositivoUseCase(IDispositivoRepository repositorio, IPe
             new AtualizarDispositivoValidator().ValidarOuLancar(request);
             // Mudar o nível de acesso é decisão do computador do caixa: um aparelho gerente não promove outros.
             var nivel = request.Nivel.ParaDominio();
-            if (nivel is { } n && n != dispositivo.Nivel && !usuario.Local)
+            if (nivel is { } n && n != dispositivo.Nivel && !usuario.GerenteNoCaixa)
                 throw new AcessoNegadoException(MensagensDeErro.GERENTE_SO_NO_CAIXA);
             dispositivo.Atualizar(request.Nome!, request.Ativo, nivel);
         }

@@ -19,7 +19,6 @@ public static class DependencyInjectionExtension
 
     private static void AddUseCases(IServiceCollection services)
     {
-        services.AddScoped<TiuDri.Application.UseCases.Dispositivos.RegistrarDispositivo.IRegistrarDispositivoUseCase, TiuDri.Application.UseCases.Dispositivos.RegistrarDispositivo.RegistrarDispositivoUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Dispositivos.ObterDispositivoAtual.IObterDispositivoAtualUseCase, TiuDri.Application.UseCases.Dispositivos.ObterDispositivoAtual.ObterDispositivoAtualUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Dispositivos.ListarDispositivos.IListarDispositivosUseCase, TiuDri.Application.UseCases.Dispositivos.ListarDispositivos.ListarDispositivosUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Dispositivos.AtualizarDispositivo.IAtualizarDispositivoUseCase, TiuDri.Application.UseCases.Dispositivos.AtualizarDispositivo.AtualizarDispositivoUseCase>();
@@ -54,6 +53,7 @@ public static class DependencyInjectionExtension
         services.AddScoped<TiuDri.Application.UseCases.Comandas.ImprimirPreConta.IImprimirPreContaUseCase, TiuDri.Application.UseCases.Comandas.ImprimirPreConta.ImprimirPreContaUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Comandas.FecharComanda.IFecharComandaUseCase, TiuDri.Application.UseCases.Comandas.FecharComanda.FecharComandaUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Acesso.IInfoAcessoUseCase, TiuDri.Application.UseCases.Acesso.InfoAcessoUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Acesso.IPrimeiroGerenteUseCase, TiuDri.Application.UseCases.Acesso.PrimeiroGerenteUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Acesso.IEntrarUseCase, TiuDri.Application.UseCases.Acesso.EntrarUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Acesso.ISituacaoAcessoUseCase, TiuDri.Application.UseCases.Acesso.SituacaoAcessoUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Acesso.ISairUseCase, TiuDri.Application.UseCases.Acesso.SairUseCase>();

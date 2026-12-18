@@ -59,32 +59,34 @@ O sistema roda num computador da lanchonete. Os aparelhos acessam pelo navegador
 - Todos os registros guardam **quem** fez (nome do aparelho) e **quando**.
 
 ### Entrada: pessoas, PIN e aprovação do caixa
-1. No **computador do caixa**, cadastre a equipe em **Config. → Pessoas** (nome, telefone e nível).
-   Caixa e gerente recebem um **PIN de 4 números**.
+1. **Primeira vez**: ao abrir o sistema no computador do caixa, ele pede para cadastrar o **primeiro
+   gerente** (nome + PIN de 4 números). Entrando com ele, cadastre a equipe em **Config. → Pessoas**
+   (nome, telefone e nível). Caixa e gerente recebem um **PIN de 4 números**.
 2. No celular, a pessoa abre o sistema e **toca no próprio nome**:
-   - **Equipe**: o celular fica em *Aguardando aprovação* e aparece um aviso no topo da tela do
-     computador do caixa (e dos celulares de gerente): *"🔔 Léo quer entrar — Android · 19:05 —
+   - **Equipe**: o celular fica em *Aguardando aprovação* e aparece um aviso no topo da tela de quem
+     entrou como caixa ou gerente (no computador ou no celular): *"🔔 Léo quer entrar — Android · 19:05 —
      Recusar / Aprovar"*. Aprovado, o celular entra sozinho. Sem resposta, o pedido expira em 10 minutos.
    - **Caixa e gerente**: digitam o PIN e entram na hora, sem depender de ninguém (🔒 ao lado do nome).
      Esqueceu o PIN? Dá para pedir aprovação também. **5 PINs errados bloqueiam o nome por 5 minutos**;
      trocar o PIN no caixa desbloqueia.
-3. O **computador do caixa** (`localhost`) entra direto, sem PIN nem aprovação.
+3. O **computador do caixa** (`localhost`) também escolhe o nome: **gerente e caixa só com o PIN**;
+   alguém da equipe entra direto, mas fica só com a tela de Pedidos. Ou seja, o computador só tem
+   acesso de gerente depois de escolher um gerente e digitar o PIN. Ao terminar, use **👤 → Sair**.
 
 O aparelho fica lembrado pelo navegador (cookie), então só se escolhe o nome de novo ao trocar de
 celular, limpar os dados do navegador ou mudar o endereço do sistema. Tocando no 👤 do topo:
 **Sair / trocar de usuário**.
 
-Quem aprova o quê: pedido de **gerente** só o computador do caixa aprova; **equipe e caixa**, o
-computador do caixa ou um gerente. Celular de gerente cadastra e altera pessoas da **equipe**;
-caixa e gerente só se cadastram ou alteram no computador do caixa.
+Quem aprova o quê: **equipe**, quem entrou como caixa ou gerente; **caixa**, um gerente; **gerente**,
+só um gerente logado no computador do caixa. Gerente no celular cadastra e altera pessoas da
+**equipe**; caixa e gerente só se cadastram ou alteram por um gerente no computador do caixa.
 
 Em **Config. → Pessoas → Editar**: mudar nível ou PIN, **desativar** (bloqueia todos os aparelhos
 dela), **desconectar aparelhos** (celular perdido: ela entra de novo escolhendo o nome) ou remover.
 Em **Config. → Aparelhos** aparece o último acesso de cada aparelho e quem aprovou. Aparelhos de
 antes do cadastro de pessoas continuam funcionando; em *Editar*, ligue cada um à pessoa certa.
 
-> **Proteja o computador do caixa com senha do Windows**: ele tem acesso total sem PIN.
-> E deixe o **IP do PC fixo** (reserva de DHCP no roteador): o cookie é guardado por endereço,
+> Deixe o **IP do PC fixo** (reserva de DHCP no roteador): o cookie é guardado por endereço,
 > então se o IP mudar todos os celulares precisam escolher o nome de novo.
 
 > Por que não usar o IP ou o MAC? O roteador muda o IP dos aparelhos de tempos em tempos, e o
@@ -97,7 +99,7 @@ antes do cadastro de pessoas continuam funcionando; em *Editar*, ligue cada um �
 | **Equipe** | Só a tela de **Pedidos**: abrir comanda, lançar/alterar itens, enviar para a cozinha, reimprimir pedido, pré-conta, cancelar, atender chamado |
 | **Caixa** | Pedidos + **receber e fechar conta** (conta inteira ou por itens) e reimprimir comprovante |
 | **Gerente** | Tudo: o do caixa + histórico, cardápio, configurações, impressoras, QR Codes, pessoas e aparelhos |
-| **Computador do caixa** (`localhost`) | Sempre gerente |
+| **Computador do caixa** (`localhost`) | O nível de quem entrou nele (gerente e caixa com PIN) |
 
 O nível é da pessoa (**Config. → Pessoas**) e vale para todos os aparelhos dela. As regras valem
 também na API (resposta 403), não apenas escondendo botões.
@@ -195,7 +197,8 @@ Se a impressora for trocada por uma **de rede**, use o tipo "Rede (IP)" com `IP:
 ### 4. Cadastrar o cardápio
 Com o sistema aberto, clique com o botão direito em `scripts\importar-cardapio.ps1` → **Executar com o PowerShell**.
 Ele cadastra categorias, lanches (com ingredientes retiráveis), adicionais, porções e bebidas do cardápio 2026.
-Pode rodar de novo sem duplicar nada. Depois, ajuste pela tela **Cardápio**.
+Pede o nome e o PIN de um gerente (ou passe `-Gerente "Nome" -Pin 1234`); numa instalação nova,
+cadastre antes o primeiro gerente abrindo o sistema. Pode rodar de novo sem duplicar nada. Depois, ajuste pela tela **Cardápio**.
 
 **Adicional novo em todos os lanches de uma vez** (ex.: criou "Cebola" em Cardápio → Adicionais):
 
@@ -204,7 +207,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\habilitar-adicional.ps1 -Adic
 ```
 
 Entram os produtos com ingredientes (lanches e cachorros-quentes); porções e bebidas ficam de fora.
-Mostra a lista e pede confirmação. Para escolher categorias: `-Categorias "Lanches de Frango","Cachorro-Quente"`.
+Pede o nome e o PIN de um gerente, mostra a lista e pede confirmação. Para escolher categorias: `-Categorias "Lanches de Frango","Cachorro-Quente"`.
 
 ### 5. Pedido pelo celular (QR Code nas mesas)
 

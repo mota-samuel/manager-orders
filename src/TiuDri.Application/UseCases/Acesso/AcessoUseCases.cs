@@ -5,6 +5,10 @@ namespace TiuDri.Application.UseCases.Acesso;
 public record ResultadoEntrada(ResponseSituacaoAcessoJson Situacao, string Token);
 
 public interface IInfoAcessoUseCase { Task<ResponseInfoAcessoJson> Execute(bool local); }
+public interface IPrimeiroGerenteUseCase
+{
+    Task<ResultadoEntrada> Execute(RequestPessoaJson request, string? tokenAtual, string? ip, string? userAgent, bool local);
+}
 public interface IEntrarUseCase
 {
     Task<ResultadoEntrada> Execute(RequestEntrarJson request, string? tokenAtual, string? ip, string? userAgent, bool local);
@@ -20,22 +24,57 @@ internal static class Aprovadores
     public const string ComputadorDoCaixa = "Computador do caixa";
 
     /// <summary>
-    /// O computador do caixa aprova qualquer um. Um gerente aprova equipe e caixa, mas não outro gerente:
-    /// senão um celular gerente perdido abriria a porta para quem quisesse.
+    /// Equipe: caixa ou gerente aprovam. Caixa: gerente. Gerente: só um gerente no computador do caixa
+    /// (um celular gerente perdido não abre a porta para outros gerentes).
     /// </summary>
-    public static bool PodeAprovar(IUsuarioLogado usuario, Dispositivo pedido) =>
-        usuario.Local || (usuario.Gerente && pedido.Nivel != NivelAcesso.Gerente);
+    public static bool PodeAprovar(IUsuarioLogado usuario, Dispositivo pedido) => pedido.Nivel switch
+    {
+        NivelAcesso.Equipe => usuario.Caixa,
+        NivelAcesso.Caixa => usuario.Gerente,
+        _ => usuario.GerenteNoCaixa,
+    };
 }
 
 /// <summary>Tela de entrada: os nomes cadastrados (sem telefone: a rede é a mesma dos clientes).</summary>
 public class InfoAcessoUseCase(IPessoaRepository pessoas) : IInfoAcessoUseCase
 {
-    public async Task<ResponseInfoAcessoJson> Execute(bool local) =>
-        new(local, (await pessoas.Listar()).Where(p => p.Ativa).Select(p => new ResponsePessoaAcessoJson(p.Id, p.Nome, p.TemPin)).ToList());
+    public async Task<ResponseInfoAcessoJson> Execute(bool local)
+    {
+        var ativas = (await pessoas.Listar()).Where(p => p.Ativa).ToList();
+        return new(local, ativas.Select(p => new ResponsePessoaAcessoJson(p.Id, p.Nome, p.TemPin)).ToList(),
+            local && !ativas.Any(EhGerenteComPin));
+    }
+
+    internal static bool EhGerenteComPin(Pessoa p) => p.Ativa && p.Nivel == NivelAcesso.Gerente && p.TemPin;
 }
 
 /// <summary>
-/// Aparelho novo escolhe o nome. Computador do caixa: entra direto. PIN certo (caixa/gerente): entra direto.
+/// Primeira instalação (ou nenhum gerente ativo): no computador do caixa, cadastra o primeiro gerente
+/// com PIN e já entra com ele. Depois disso, gerente só entra escolhendo o nome e digitando o PIN.
+/// </summary>
+public class PrimeiroGerenteUseCase(IPessoaRepository pessoas, IDispositivoRepository dispositivos, IUnitOfWork unitOfWork,
+    IRelogio relogio) : IPrimeiroGerenteUseCase
+{
+    public async Task<ResultadoEntrada> Execute(RequestPessoaJson request, string? tokenAtual, string? ip, string? userAgent, bool local)
+    {
+        if (!local) throw new AcessoNegadoException(MensagensDeErro.PRIMEIRO_GERENTE_SO_NO_CAIXA);
+        if ((await pessoas.Listar()).Any(InfoAcessoUseCase.EhGerenteComPin))
+            throw new RegraDeNegocioException(MensagensDeErro.JA_EXISTE_GERENTE);
+        var agora = relogio.Agora;
+        var gerente = Pessoa.Cadastrar(request.Nome, request.Telefone, NivelAcesso.Gerente, request.Pin, agora);
+        await pessoas.Adicionar(gerente);
+        if (!string.IsNullOrEmpty(tokenAtual) && await dispositivos.PorTokenParaAlterar(tokenAtual) is { } antigo)
+            dispositivos.Remover(antigo);
+        var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
+        var dispositivo = Dispositivo.DaPessoa(gerente, token, ip, userAgent, agora, Aprovadores.PorPin);
+        await dispositivos.Adicionar(dispositivo);
+        await unitOfWork.Commit();
+        return new(SituacaoAcessoUseCase.Descrever(dispositivo, agora), token);
+    }
+}
+
+/// <summary>
+/// Aparelho novo escolhe o nome. PIN certo (caixa/gerente): entra direto. Equipe no computador do caixa: entra direto.
 /// Sem PIN: o aparelho fica pendente até o caixa (ou um gerente) aprovar.
 /// </summary>
 public class EntrarUseCase(IPessoaRepository pessoas, IDispositivoRepository dispositivos, IUnitOfWork unitOfWork,
@@ -48,7 +87,8 @@ public class EntrarUseCase(IPessoaRepository pessoas, IDispositivoRepository dis
         var agora = relogio.Agora;
 
         string? aprovadoPor = null;
-        if (local) aprovadoPor = Aprovadores.ComputadorDoCaixa;
+        // No computador do caixa a equipe entra direto (só a tela de pedidos); caixa e gerente, só com PIN.
+        if (local && pessoa.Nivel == NivelAcesso.Equipe) aprovadoPor = Aprovadores.ComputadorDoCaixa;
         else if (!string.IsNullOrWhiteSpace(request.Pin) && pessoa.TemPin)
         {
             switch (pessoa.ConferirPin(request.Pin, agora))
@@ -122,8 +162,9 @@ public class ResponderPedidoAcessoUseCase(IDispositivoRepository dispositivos, I
     public async Task Execute(int id, bool aprovar)
     {
         var d = await dispositivos.PorId(id) ?? throw new NotFoundException(MensagensDeErro.APARELHO_NAO_ENCONTRADO);
-        if (!Aprovadores.PodeAprovar(usuario, d)) throw new AcessoNegadoException(MensagensDeErro.SO_CAIXA_APROVA_GERENTE);
-        if (aprovar) d.Aprovar(usuario.Local ? Aprovadores.ComputadorDoCaixa : usuario.Obter().Nome, relogio.Agora);
+        if (!Aprovadores.PodeAprovar(usuario, d))
+            throw new AcessoNegadoException(d.Nivel == NivelAcesso.Gerente ? MensagensDeErro.SO_CAIXA_APROVA_GERENTE : MensagensDeErro.SO_GERENTE_APROVA);
+        if (aprovar) d.Aprovar(usuario.Obter().Nome, relogio.Agora);
         else d.Recusar();
         await unitOfWork.Commit();
         notificador.Publicar(Eventos.Acessos);   // some o aviso nos outros aparelhos que podiam aprovar

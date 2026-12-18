@@ -37,8 +37,8 @@ async function navegar() {
   let rota = rotas.find(r => r.padrao.test(caminho)) || rotas[0];
   if ((rota.gerente && !ehGerente()) || (rota.caixa && !ehCaixa())) {
     toast(rota.caixa
-      ? 'Receber e fechar conta é só para o caixa. Peça para mudar o seu nível no computador do caixa (Config. → Pessoas).'
-      : 'Esta tela é só para o gerente. Peça para mudar o seu nível no computador do caixa (Config. → Pessoas).', 'aviso', 6000);
+      ? 'Receber e fechar conta é só para o caixa. Entre com um nome de caixa ou gerente (👤 → Sair / trocar de usuário).'
+      : 'Esta tela é só para o gerente. Entre com o seu nome de gerente e o PIN (👤 → Sair / trocar de usuário).', 'aviso', 6000);
     history.replaceState(null, '', '#/');
     rota = rotas[0];
   }
@@ -66,7 +66,7 @@ function ouvirEventos() {
       const { evento } = JSON.parse(e.data);
       // Cliente pediu ou chamou pelo celular: toca em qualquer tela, para ninguém deixar passar.
       // Aparelho novo pedindo para entrar: aparece para o caixa e para os gerentes aprovarem.
-      if (evento === 'acessos' && ehGerente()) atualizarPedidosDeAcesso({ tocar: true });
+      if (evento === 'acessos' && ehCaixa()) atualizarPedidosDeAcesso({ tocar: true });
       if (evento === 'chamados') {
         tocarAviso();
         navigator.vibrate?.([200, 100, 200]);   // celular do garçom (Android)
@@ -74,7 +74,7 @@ function ouvirEventos() {
       }
       atual?.view.aoEvento?.(evento, ...atual.params);
     };
-    fonte.onopen = () => { if (ehGerente()) atualizarPedidosDeAcesso(); };   // o que chegou enquanto estava desconectado
+    fonte.onopen = () => { if (ehCaixa()) atualizarPedidosDeAcesso(); };   // o que chegou enquanto estava desconectado
     fonte.onerror = () => { fonte.close(); setTimeout(conectar, 3000); };
   };
   conectar();
@@ -97,7 +97,7 @@ async function iniciar(u) {
   document.getElementById('topo').hidden = false;
   document.body.classList.remove('tela-registro');
   ouvirEventos();
-  if (u.gerente) atualizarPedidosDeAcesso();
+  if (u.caixa || u.gerente) atualizarPedidosDeAcesso();
   await navegar();
 }
 
@@ -106,16 +106,14 @@ export function mostrarNome(nome) {
   el.replaceChildren('👤 ', Object.assign(document.createElement('span'), { className: 'usuario-nome', textContent: nome }));
 }
 
-const NIVEL = u => u.local ? 'Computador do caixa (acesso total)' : u.gerente ? 'Gerente' : u.caixa ? 'Caixa' : 'Equipe (tela de pedidos)';
+const NIVEL = u => u.gerente ? 'Gerente' : u.caixa ? 'Caixa' : 'Equipe (tela de pedidos)';
 
 /** Quem está usando o aparelho e "Sair / trocar de usuário" (celular emprestado, troca de turno). */
 document.getElementById('usuario').addEventListener('click', () => {
   if (!usuario) return;
   const sair = async () => {
     j.fechar();
-    if (!await confirmar('Sair', usuario.local
-      ? 'Sair deste computador? Ele vai pedir o nome de novo (o computador do caixa entra direto, sem aprovação).'
-      : 'Sair deste aparelho? Para entrar de novo, escolha o nome: com PIN (caixa e gerente) ou aprovação do caixa.',
+    if (!await confirmar('Sair', 'Sair deste aparelho? Para entrar de novo, escolha o nome: caixa e gerente com o PIN, equipe com aprovação do caixa.',
     { textoSim: 'Sair', perigo: true })) return;
     try { await api.post('/acesso/sair'); } catch { /* sem conexão: recarrega igual */ }
     location.reload();

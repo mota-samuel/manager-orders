@@ -7,10 +7,21 @@ namespace TiuDri.WebApi.Tests;
 /// <summary>Testa o fluxo completo pela API: cadastro, pedido, cozinha, alteração, fechamento.</summary>
 public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDriApiFactory>
 {
+    private const string GerenteDosTestes = "Gerente dos testes";
+    private const string PinGerente = "9753";
+
     private async Task<HttpClient> ClienteIdentificado(string nome = "Ana")
     {
+        // O computador do caixa também entra como pessoa: aqui, o gerente dos testes com PIN.
         var http = factory.CreateClient();
-        (await http.PostAsJsonAsync("/api/registrar", new { nome })).EnsureSuccessStatusCode();
+        var info = await Json(await http.GetAsync("/api/acesso"));
+        if (info.GetProperty("precisaPrimeiroGerente").GetBoolean())
+            await Json(await http.PostAsJsonAsync("/api/acesso/primeiro-gerente", new { nome = GerenteDosTestes, pin = PinGerente }));
+        else
+        {
+            var id = info.GetProperty("pessoas").EnumerateArray().Single(p => p.GetProperty("nome").GetString() == GerenteDosTestes).GetProperty("id").GetInt32();
+            await Json(await http.PostAsJsonAsync("/api/acesso/entrar", new { pessoaId = id, pin = PinGerente }));
+        }
         // Cupons de teste vão para a pasta temporária, não para a pasta do projeto.
         (await http.PutAsJsonAsync("/api/impressoras/1", new
         {
@@ -296,8 +307,16 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
     {
         var caixa = await ClienteIdentificado("Caixa");
 
-        // Celular não se cadastra mais digitando um nome qualquer.
-        Assert.Equal(HttpStatusCode.Forbidden, (await Remoto().PostAsJsonAsync("/api/registrar", new { nome = "Intruso" })).StatusCode);
+        // Ninguém entra digitando um nome qualquer, nem no computador do caixa.
+        Assert.False((await factory.CreateClient().PostAsJsonAsync("/api/registrar", new { nome = "Intruso" })).IsSuccessStatusCode);
+        // O computador do caixa sem ninguém logado não acessa nada.
+        Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().GetAsync("/api/painel")).StatusCode);
+        // Primeiro gerente: só uma vez e só no computador do caixa.
+        Assert.False((await Json(await factory.CreateClient().GetAsync("/api/acesso"))).GetProperty("precisaPrimeiroGerente").GetBoolean());
+        Assert.Equal(HttpStatusCode.UnprocessableEntity,
+            (await factory.CreateClient().PostAsJsonAsync("/api/acesso/primeiro-gerente", new { nome = "Outro", pin = "1111" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await Remoto().PostAsJsonAsync("/api/acesso/primeiro-gerente", new { nome = "Outro", pin = "1111" })).StatusCode);
         Assert.Equal(HttpStatusCode.UnprocessableEntity,
             (await caixa.PostAsJsonAsync("/api/pessoas", new { nome = "Sem PIN", nivel = "Caixa" })).StatusCode);   // caixa precisa de PIN
 
@@ -319,6 +338,20 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
         Assert.Equal(HttpStatusCode.Unauthorized, (await celBia.GetAsync("/api/painel")).StatusCode);
         var pedido = (await Json(await caixa.GetAsync("/api/acessos/pendentes"))).EnumerateArray().Single(p => p.GetProperty("nome").GetString() == "Bia Equipe");
         Assert.True(pedido.GetProperty("podeAprovar").GetBoolean());
+
+        // No computador do caixa a equipe entra direto, mas continua só com a tela de pedidos.
+        var pcEquipe = factory.CreateClient();
+        Assert.Equal("Aprovado", (await Json(await pcEquipe.PostAsJsonAsync("/api/acesso/entrar", new { pessoaId = bia }))).GetProperty("situacao").GetString());
+        var euPc = await Json(await pcEquipe.GetAsync("/api/eu"));
+        Assert.True(euPc.GetProperty("local").GetBoolean());
+        Assert.False(euPc.GetProperty("gerente").GetBoolean());
+        Assert.False(euPc.GetProperty("caixa").GetBoolean());
+        Assert.Equal(HttpStatusCode.Forbidden, (await pcEquipe.GetAsync("/api/config")).StatusCode);
+        // Gerente no computador do caixa: sem PIN, não entra direto.
+        var pcSemPin = factory.CreateClient();
+        Assert.Equal("Pendente", (await Json(await pcSemPin.PostAsJsonAsync("/api/acesso/entrar", new { pessoaId = duda }))).GetProperty("situacao").GetString());
+        Assert.Equal(HttpStatusCode.Unauthorized, (await pcSemPin.GetAsync("/api/eu")).StatusCode);
+        await pcSemPin.PostAsync("/api/acesso/sair", null);
 
         // Gerente pelo PIN: entra na hora. PIN errado conta tentativa.
         var celDuda = Remoto();

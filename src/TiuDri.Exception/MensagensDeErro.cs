@@ -12,7 +12,7 @@ public static class MensagensDeErro
     public const string NOME_MUITO_LONGO = "O nome deve ter no máximo {0} caracteres.";
     public const string APARELHO_NAO_ENCONTRADO = "Aparelho não encontrado.";
     public const string SO_GERENTE = "Esta tela é só para o gerente. Peça para mudar o seu nível no computador do caixa (Config. → Pessoas).";
-    public const string GERENTE_SO_NO_CAIXA = "Só o computador do caixa pode mudar o nível de acesso dos aparelhos.";
+    public const string GERENTE_SO_NO_CAIXA = "Só um gerente no computador do caixa pode mudar o nível de acesso dos aparelhos.";
     public const string SO_CAIXA = "Receber e fechar conta é só para o caixa. Peça para mudar o seu nível no computador do caixa (Config. → Pessoas).";
     public const string NIVEL_INVALIDO = "Nível de acesso inválido.";
     public const string CHAVE_PIX_INVALIDA = "Chave Pix inválida para o tipo escolhido. Celular: DDD + número; CPF: 11 números; CNPJ: 14 números.";
@@ -104,8 +104,11 @@ public static class MensagensDeErro
     public const string PIN_BLOQUEADO = "Muitas tentativas erradas. Este nome está bloqueado por alguns minutos; tente de novo mais tarde ou peça aprovação.";
     public const string TELEFONE_INVALIDO = "Telefone inválido. Use o DDD + número, ex.: (19) 99999-0000.";
     public const string PEDIDO_ACESSO_NAO_PENDENTE = "Este pedido de acesso já foi respondido ou expirou.";
-    public const string SO_CAIXA_APROVA_GERENTE = "Acesso de gerente só pode ser aprovado no computador do caixa.";
-    public const string PESSOAS_CAIXA_GERENTE_SO_NO_CAIXA = "Caixa e gerente só podem ser cadastrados ou alterados no computador do caixa.";
-    public const string REGISTRO_SO_NO_CAIXA = "Escolha o seu nome na lista. Se não estiver lá, peça ao caixa para cadastrar você.";
+    public const string SO_CAIXA_APROVA_GERENTE = "Acesso de gerente só pode ser aprovado por um gerente no computador do caixa.";
+    public const string SO_GERENTE_APROVA = "Acesso de caixa só pode ser aprovado por um gerente.";
+    public const string PRIMEIRO_GERENTE_SO_NO_CAIXA = "O primeiro gerente é cadastrado no computador do caixa.";
+    public const string JA_EXISTE_GERENTE = "Já existe gerente cadastrado. Escolha o seu nome e digite o PIN.";
+    public const string PESSOAS_CAIXA_GERENTE_SO_NO_CAIXA = "Caixa e gerente só podem ser cadastrados ou alterados por um gerente no computador do caixa.";
+    public const string REGISTRO_SO_NO_CAIXA = "Escolha o seu nome na lista. Se não estiver lá, peça ao gerente para cadastrar você.";
     public const string NAO_PODE_DESATIVAR_A_SI_MESMO = "Você não pode desativar a si mesmo.";
 }
