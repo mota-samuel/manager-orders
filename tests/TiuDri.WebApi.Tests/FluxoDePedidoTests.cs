@@ -41,7 +41,8 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
     [Fact]
     public async Task Sem_identificacao_retorna_401()
     {
-        var r = await factory.CreateClient().GetAsync("/api/painel");
+        // Celular sem cookie (o computador do caixa entra como "Caixa"; ver os testes de acesso).
+        var r = await Remoto().GetAsync("/api/painel");
         Assert.Equal(HttpStatusCode.Unauthorized, r.StatusCode);
     }
 
@@ -309,8 +310,22 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
 
         // Ninguém entra digitando um nome qualquer, nem no computador do caixa.
         Assert.False((await factory.CreateClient().PostAsJsonAsync("/api/registrar", new { nome = "Intruso" })).IsSuccessStatusCode);
-        // O computador do caixa sem ninguém logado não acessa nada.
-        Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().GetAsync("/api/painel")).StatusCode);
+        // O computador do caixa sem ninguém logado entra como "Caixa": recebe e fecha conta, mas não é gerente.
+        var pcLivre = factory.CreateClient();
+        var euLivre = await Json(await pcLivre.GetAsync("/api/eu"));
+        Assert.Equal("Caixa", euLivre.GetProperty("nome").GetString());
+        Assert.True(euLivre.GetProperty("caixa").GetBoolean());
+        Assert.False(euLivre.GetProperty("gerente").GetBoolean());
+        Assert.Equal(HttpStatusCode.OK, (await pcLivre.GetAsync("/api/painel")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await pcLivre.GetAsync("/api/acessos/pendentes")).StatusCode);
+        foreach (var rota in new[] { "/api/config", "/api/historico", "/api/pessoas", "/api/dispositivos" })
+            Assert.Equal(HttpStatusCode.Forbidden, (await pcLivre.GetAsync(rota)).StatusCode);
+        // O token reservado do computador do caixa não serve num celular.
+        var falso = Remoto();
+        falso.DefaultRequestHeaders.Add("Cookie", "tiudri_aparelho=computador-do-caixa");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await falso.GetAsync("/api/eu")).StatusCode);
+        await falso.PostAsync("/api/acesso/sair", null);   // e não apaga o "Caixa"
+        Assert.Equal("Caixa", (await Json(await pcLivre.GetAsync("/api/eu"))).GetProperty("nome").GetString());
         // Primeiro gerente: só uma vez e só no computador do caixa.
         Assert.False((await Json(await factory.CreateClient().GetAsync("/api/acesso"))).GetProperty("precisaPrimeiroGerente").GetBoolean());
         Assert.Equal(HttpStatusCode.UnprocessableEntity,
@@ -339,18 +354,19 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
         var pedido = (await Json(await caixa.GetAsync("/api/acessos/pendentes"))).EnumerateArray().Single(p => p.GetProperty("nome").GetString() == "Bia Equipe");
         Assert.True(pedido.GetProperty("podeAprovar").GetBoolean());
 
-        // No computador do caixa a equipe entra direto, mas continua só com a tela de pedidos.
+        // No computador do caixa a equipe entra direto (com o nome dela) e continua com acesso de caixa, não gerente.
         var pcEquipe = factory.CreateClient();
         Assert.Equal("Aprovado", (await Json(await pcEquipe.PostAsJsonAsync("/api/acesso/entrar", new { pessoaId = bia }))).GetProperty("situacao").GetString());
         var euPc = await Json(await pcEquipe.GetAsync("/api/eu"));
         Assert.True(euPc.GetProperty("local").GetBoolean());
         Assert.False(euPc.GetProperty("gerente").GetBoolean());
-        Assert.False(euPc.GetProperty("caixa").GetBoolean());
+        Assert.True(euPc.GetProperty("caixa").GetBoolean());
+        Assert.Equal("Bia Equipe", euPc.GetProperty("nome").GetString());
         Assert.Equal(HttpStatusCode.Forbidden, (await pcEquipe.GetAsync("/api/config")).StatusCode);
         // Gerente no computador do caixa: sem PIN, não entra direto.
         var pcSemPin = factory.CreateClient();
         Assert.Equal("Pendente", (await Json(await pcSemPin.PostAsJsonAsync("/api/acesso/entrar", new { pessoaId = duda }))).GetProperty("situacao").GetString());
-        Assert.Equal(HttpStatusCode.Unauthorized, (await pcSemPin.GetAsync("/api/eu")).StatusCode);
+        Assert.False((await Json(await pcSemPin.GetAsync("/api/eu"))).GetProperty("gerente").GetBoolean());   // segue como "Caixa"
         await pcSemPin.PostAsync("/api/acesso/sair", null);
 
         // Gerente pelo PIN: entra na hora. PIN errado conta tentativa.
@@ -529,8 +545,8 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
         var caminho = new Uri(url).AbsolutePath;                               // /m/9/xxxxxxxxxxxx
         var api = "/api/publico/mesas/" + caminho["/m/".Length..];
 
-        // Cliente: sem cookie de aparelho
-        var cliente = factory.CreateClient();
+        // Cliente: celular sem cookie de aparelho
+        var cliente = Remoto();
         Assert.Equal(HttpStatusCode.OK, (await cliente.GetAsync(caminho)).StatusCode);   // tela do cliente
         Assert.Equal(HttpStatusCode.NotFound, (await cliente.GetAsync("/api/publico/mesas/9/000000000000")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.GetAsync("/api/painel")).StatusCode);

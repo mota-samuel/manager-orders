@@ -59,9 +59,9 @@ O sistema roda num computador da lanchonete. Os aparelhos acessam pelo navegador
 - Todos os registros guardam **quem** fez (nome do aparelho) e **quando**.
 
 ### Entrada: pessoas, PIN e aprovação do caixa
-1. **Primeira vez**: ao abrir o sistema no computador do caixa, ele pede para cadastrar o **primeiro
-   gerente** (nome + PIN de 4 números). Entrando com ele, cadastre a equipe em **Config. → Pessoas**
-   (nome, telefone e nível). Caixa e gerente recebem um **PIN de 4 números**.
+1. **Primeira vez**: no computador do caixa, toque em **👤 → Entrar como gerente** e cadastre o
+   **primeiro gerente** (nome + PIN de 4 números). Entrando com ele, cadastre a equipe em
+   **Config. → Pessoas** (nome, telefone e nível). Caixa e gerente recebem um **PIN de 4 números**.
 2. No celular, a pessoa abre o sistema e **toca no próprio nome**:
    - **Equipe**: o celular fica em *Aguardando aprovação* e aparece um aviso no topo da tela de quem
      entrou como caixa ou gerente (no computador ou no celular): *"🔔 Léo quer entrar — Android · 19:05 —
@@ -69,9 +69,9 @@ O sistema roda num computador da lanchonete. Os aparelhos acessam pelo navegador
    - **Caixa e gerente**: digitam o PIN e entram na hora, sem depender de ninguém (🔒 ao lado do nome).
      Esqueceu o PIN? Dá para pedir aprovação também. **5 PINs errados bloqueiam o nome por 5 minutos**;
      trocar o PIN no caixa desbloqueia.
-3. O **computador do caixa** (`localhost`) também escolhe o nome: **gerente e caixa só com o PIN**;
-   alguém da equipe entra direto, mas fica só com a tela de Pedidos. Ou seja, o computador só tem
-   acesso de gerente depois de escolher um gerente e digitar o PIN. Ao terminar, use **👤 → Sair**.
+3. O **computador do caixa** (`localhost`) **abre sem login, como "Caixa"**: pedidos, receber e fechar
+   conta, aprovar a equipe. Para cardápio, histórico e configurações: **👤 → Entrar como gerente**,
+   escolher o nome e digitar o PIN. Ao terminar, **👤 → Sair (voltar ao Caixa)**.
 
 O aparelho fica lembrado pelo navegador (cookie), então só se escolhe o nome de novo ao trocar de
 celular, limpar os dados do navegador ou mudar o endereço do sistema. Tocando no 👤 do topo:
@@ -99,7 +99,7 @@ antes do cadastro de pessoas continuam funcionando; em *Editar*, ligue cada um �
 | **Equipe** | Só a tela de **Pedidos**: abrir comanda, lançar/alterar itens, enviar para a cozinha, reimprimir pedido, pré-conta, cancelar, atender chamado |
 | **Caixa** | Pedidos + **receber e fechar conta** (conta inteira ou por itens) e reimprimir comprovante |
 | **Gerente** | Tudo: o do caixa + histórico, cardápio, configurações, impressoras, QR Codes, pessoas e aparelhos |
-| **Computador do caixa** (`localhost`) | O nível de quem entrou nele (gerente e caixa com PIN) |
+| **Computador do caixa** (`localhost`) | Caixa, sem login; gerente só com nome de gerente + PIN |
 
 O nível é da pessoa (**Config. → Pessoas**) e vale para todos os aparelhos dela. As regras valem
 também na API (resposta 403), não apenas escondendo botões.

@@ -18,9 +18,9 @@ public class UsuarioLogado : IUsuarioLogado
     }
 
     public bool Local { get; private set; }
-    // O nível vem de quem entrou (gerente e caixa entram com PIN). O computador do caixa não é gerente por si só.
+    // Gerente: só quem entrou como gerente (nome + PIN). O computador do caixa é sempre, no mínimo, caixa.
     public bool Gerente => _dispositivo?.Nivel == NivelAcesso.Gerente;
-    public bool Caixa => _dispositivo?.Nivel is NivelAcesso.Caixa or NivelAcesso.Gerente;
+    public bool Caixa => Local || _dispositivo?.Nivel is NivelAcesso.Caixa or NivelAcesso.Gerente;
 
     public Dispositivo Obter() => _dispositivo ?? throw new NaoAutorizadoException(MensagensDeErro.APARELHO_NAO_IDENTIFICADO);
 }

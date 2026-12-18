@@ -1,17 +1,18 @@
 // Entrada num aparelho: escolhe o nome na lista de pessoas cadastradas.
-// Caixa e gerente: PIN de 4 números (também no computador do caixa). Equipe: espera o caixa aprovar;
-// no computador do caixa, entra direto (só a tela de pedidos).
+// Celular: caixa e gerente com PIN de 4 números; equipe espera o caixa aprovar.
+// Computador do caixa: já abre como "Caixa"; aqui só para entrar como gerente (ou caixa) com o PIN.
 import { api, tentar } from '../api.js';
 import { h, ocupado, encher } from '../ui.js';
 
-let raiz, aoEntrar;
+let raiz, aoEntrar, aoVoltar;
 
 const moldura = (...filhos) => h('div', { class: 'registro' },
   h('img', { class: 'logo', src: 'img/logo.webp', alt: 'Tiu Dri Lanches - Irmão bem ti vi', width: 220, height: 220 }),
   ...filhos);
 
-export async function render(app, entrou) {
-  raiz = app; aoEntrar = entrou;
+/** @param voltar no computador do caixa: volta para a tela de antes sem trocar de usuário. */
+export async function render(app, entrou, { voltar } = {}) {
+  raiz = app; aoEntrar = entrou; aoVoltar = voltar;
   // O aparelho já pediu acesso e está esperando (recarregou a página, por exemplo)?
   const s = await tentar(() => api.get('/acesso/situacao'));
   if (s?.situacao === 'Pendente') return aguardar(s.nome);
@@ -27,8 +28,10 @@ async function entrou() {
 async function escolherNome(aviso = null) {
   const info = await tentar(() => api.get('/acesso'));
   if (!info) { encher(raiz, moldura(h('p', {}, 'Sem conexão com o sistema.'))); return; }
-  const { local, pessoas, precisaPrimeiroGerente } = info;
+  const { local, precisaPrimeiroGerente } = info;
   if (precisaPrimeiroGerente) return primeiroGerente();
+  // No computador do caixa a lista é só de quem tem PIN: o resto já está coberto pelo "Caixa".
+  const pessoas = local ? info.pessoas.filter(p => p.temPin) : info.pessoas;
 
   const botoes = pessoas.map(p => h('button', {
     class: 'btn nome-pessoa',
@@ -36,15 +39,18 @@ async function escolherNome(aviso = null) {
   }, p.nome, p.temPin ? h('span', { class: 'cadeado', 'aria-hidden': 'true' }, ' 🔒') : null));
 
   encher(raiz, moldura(
-    h('h1', {}, 'Quem é você?'),
+    h('h1', {}, local ? 'Entrar como gerente' : 'Quem é você?'),
     aviso ? h('p', { class: 'aviso-registro' }, aviso) : null,
     pessoas.length
       ? h('div', { class: 'lista-nomes' }, botoes)
-      : h('p', {}, 'Nenhuma pessoa cadastrada. Peça ao gerente para cadastrar você.'),
+      : h('p', {}, local ? 'Nenhum gerente ou caixa com PIN cadastrado.' : 'Nenhuma pessoa cadastrada. Peça ao gerente para cadastrar você.'),
     h('small', {}, local
-      ? 'Gerente e caixa (🔒) entram com o PIN. Para cadastrar alguém, entre como gerente: Config. → Pessoas.'
-      : 'Não achou seu nome? Peça ao gerente para cadastrar você. Cliente? Use o QR Code da sua mesa.')));
+      ? 'Escolha o seu nome e digite o PIN. Ao terminar, toque em 👤 → Sair para voltar ao Caixa.'
+      : 'Não achou seu nome? Peça ao gerente para cadastrar você. Cliente? Use o QR Code da sua mesa.'),
+    botaoVoltar()));
 }
+
+const botaoVoltar = () => aoVoltar ? h('button', { class: 'btn-link', onclick: () => aoVoltar() }, '← Voltar ao caixa') : null;
 
 /** Primeira instalação: no computador do caixa, cadastra o gerente (com PIN) que vai cuidar do sistema. */
 function primeiroGerente() {
@@ -70,7 +76,8 @@ function primeiroGerente() {
     h('h1', {}, 'Primeiro acesso'),
     h('p', {}, 'Cadastre o gerente. Ele entra com o PIN e cadastra o resto da equipe em Config. → Pessoas.'),
     nome, h('div', { class: 'pins' }, pin, pin2), erro, botao,
-    h('small', {}, 'Guarde o PIN: sem ele, este computador fica só com a tela de pedidos.')));
+    h('small', {}, 'Guarde o PIN: sem ele ninguém acessa cardápio, histórico e configurações.'),
+    botaoVoltar()));
   nome.focus();
 }
 
@@ -101,7 +108,7 @@ function pedirPin(p) {
     h('h1', {}, p.nome),
     h('p', {}, 'Digite o seu PIN de 4 números.'),
     pin, erro, botao,
-    h('button', { class: 'btn-link', onclick: e => pedirAprovacao(e.currentTarget, p) }, 'Esqueci o PIN: pedir aprovação ao caixa'),
+    aoVoltar ? null : h('button', { class: 'btn-link', onclick: e => pedirAprovacao(e.currentTarget, p) }, 'Esqueci o PIN: pedir aprovação ao caixa'),
     h('button', { class: 'btn-link', onclick: () => escolherNome() }, '← Não sou eu')));
   pin.focus();
 }

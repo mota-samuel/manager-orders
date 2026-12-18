@@ -1,5 +1,6 @@
 using TiuDri.API.Seguranca;
 using TiuDri.Communication.Responses;
+using TiuDri.Domain.Entities;
 using TiuDri.Domain.Enums;
 using TiuDri.Domain.Repositories;
 using TiuDri.Domain.Services.Relogio;
@@ -10,6 +11,7 @@ namespace TiuDri.API.Middleware;
 
 /// <summary>
 /// "Login" por aparelho: toda rota /api (menos a entrada) exige o cookie de um aparelho ativo e aprovado.
+/// O computador do sistema sem cookie entra como "Caixa".
 /// O aparelho encontrado fica disponível para os casos de uso via <see cref="IUsuarioLogado"/>.
 /// </summary>
 public class IdentificacaoAparelhoMiddleware(RequestDelegate next)
@@ -32,16 +34,23 @@ public class IdentificacaoAparelhoMiddleware(RequestDelegate next)
             return;
         }
 
-        if (CookieAparelho.Ler(ctx.Request) is { } token
-            && await dispositivos.PorToken(token) is { Ativo: true, Situacao: SituacaoAparelho.Aprovado } dispositivo
-            // No computador do caixa só vale quem entrou como pessoa: o aparelho antigo "por nome"
-            // (que era gerente só por estar no caixa) volta para a tela de escolher o nome e digitar o PIN.
-            && !(dispositivo.PessoaId is null && AcessoLocal.Eh(ctx)))
+        var local = AcessoLocal.Eh(ctx);
+        Dispositivo? dispositivo = null;
+        if (CookieAparelho.Ler(ctx.Request) is { } token && token != Dispositivo.TokenComputadorDoCaixa
+            && await dispositivos.PorToken(token) is { Ativo: true, Situacao: SituacaoAparelho.Aprovado } d
+            // No computador do caixa só vale quem entrou como pessoa (aparelho antigo "por nome" não conta).
+            && !(local && d.PessoaId is null))
+            dispositivo = d;
+
+        // Computador do caixa sem ninguém logado: entra como "Caixa". Gerente, só escolhendo o nome e o PIN.
+        if (dispositivo is null && local) dispositivo = await dispositivos.ComputadorDoCaixa(relogio.Agora);
+
+        if (dispositivo is not null)
         {
             var agora = relogio.Agora;
             if (dispositivo.UltimoAcesso is not { } ultimo || agora - ultimo > IntervaloUltimoAcesso)
                 await dispositivos.MarcarAcesso(dispositivo.Id, agora);
-            ((UsuarioLogado)usuario).Definir(dispositivo, AcessoLocal.Eh(ctx));
+            ((UsuarioLogado)usuario).Definir(dispositivo, local);
             await next(ctx);
             return;
         }

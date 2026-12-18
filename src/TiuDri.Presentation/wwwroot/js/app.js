@@ -38,7 +38,9 @@ async function navegar() {
   if ((rota.gerente && !ehGerente()) || (rota.caixa && !ehCaixa())) {
     toast(rota.caixa
       ? 'Receber e fechar conta é só para o caixa. Entre com um nome de caixa ou gerente (👤 → Sair / trocar de usuário).'
-      : 'Esta tela é só para o gerente. Entre com o seu nome de gerente e o PIN (👤 → Sair / trocar de usuário).', 'aviso', 6000);
+      : usuario.local
+        ? 'Esta tela é só para o gerente. Toque em 👤 → Entrar como gerente e digite o PIN.'
+        : 'Esta tela é só para o gerente. Entre com o seu nome de gerente e o PIN (👤 → Sair / trocar de usuário).', 'aviso', 6000);
     history.replaceState(null, '', '#/');
     rota = rotas[0];
   }
@@ -108,22 +110,37 @@ export function mostrarNome(nome) {
 
 const NIVEL = u => u.gerente ? 'Gerente' : u.caixa ? 'Caixa' : 'Equipe (tela de pedidos)';
 
-/** Quem está usando o aparelho e "Sair / trocar de usuário" (celular emprestado, troca de turno). */
+/** No computador do caixa: escolhe um gerente (ou caixa) e digita o PIN, sem sair do "Caixa" se desistir. */
+function entrarComoGerente() {
+  const antes = usuario;
+  document.getElementById('topo').hidden = true;
+  document.body.classList.add('tela-registro');
+  registro.render(app, async u => { await iniciar(u); }, { voltar: () => iniciar(antes) });
+}
+
+/** Quem está usando o aparelho; "Sair / trocar de usuário" (celular emprestado, troca de turno). */
 document.getElementById('usuario').addEventListener('click', () => {
   if (!usuario) return;
+  // Computador do caixa sem ninguém logado ("Caixa"): não há o que sair, só subir para gerente.
+  const caixaLivre = usuario.local && !usuario.pessoaId;
   const sair = async () => {
     j.fechar();
-    if (!await confirmar('Sair', 'Sair deste aparelho? Para entrar de novo, escolha o nome: caixa e gerente com o PIN, equipe com aprovação do caixa.',
-    { textoSim: 'Sair', perigo: true })) return;
+    const msg = usuario.local
+      ? 'Sair? Este computador volta a ser o "Caixa" (recebe e fecha conta, sem acesso de gerente).'
+      : 'Sair deste aparelho? Para entrar de novo, escolha o nome: caixa e gerente com o PIN, equipe com aprovação do caixa.';
+    if (!await confirmar('Sair', msg, { textoSim: 'Sair', perigo: true })) return;
     try { await api.post('/acesso/sair'); } catch { /* sem conexão: recarrega igual */ }
+    history.replaceState(null, '', '#/');   // a tela de gerente aberta não serve para o "Caixa"
     location.reload();
   };
+  const acoes = [h('button', { class: 'btn', onclick: () => j.fechar() }, 'Fechar')];
+  if (usuario.local && !usuario.gerente)
+    acoes.push(h('button', { class: 'btn primario', onclick: () => { j.fechar(); entrarComoGerente(); } }, '🔒 Entrar como gerente'));
+  if (!caixaLivre) acoes.push(h('button', { class: 'btn perigo', onclick: sair }, usuario.local ? 'Sair (voltar ao Caixa)' : 'Sair / trocar de usuário'));
   const j = janela('Usuário', h('div', {},
     h('p', {}, h('strong', {}, usuario.nome)),
-    h('p', { class: 'sutil' }, 'Nível: ', NIVEL(usuario))), [
-    h('button', { class: 'btn', onclick: () => j.fechar() }, 'Fechar'),
-    h('button', { class: 'btn perigo', onclick: sair }, 'Sair / trocar de usuário'),
-  ]);
+    h('p', { class: 'sutil' }, 'Nível: ', NIVEL(usuario)),
+    caixaLivre ? h('p', { class: 'sutil' }, 'Computador do caixa: abre sem login, com acesso de caixa. Para cardápio, histórico e configurações, entre como gerente com o PIN.') : null), acoes);
 });
 
 quandoNaoIdentificado(mostrarRegistro);

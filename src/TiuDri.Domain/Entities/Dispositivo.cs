@@ -36,6 +36,24 @@ public class Dispositivo : Entidade
 
     private Dispositivo() { }
 
+    /// <summary>
+    /// Token reservado do "Caixa": o computador do sistema sem ninguém logado. Nunca vai em cookie;
+    /// o servidor só o usa para requisições do próprio computador.
+    /// </summary>
+    public const string TokenComputadorDoCaixa = "computador-do-caixa";
+
+    /// <summary>O computador do caixa abre sem login, com acesso de caixa. Gerente só com nome + PIN.</summary>
+    public static Dispositivo ComputadorDoCaixa(DateTime agora) => new()
+    {
+        Token = TokenComputadorDoCaixa,
+        Nome = "Caixa",
+        CriadoEm = agora,
+        Nivel = NivelAcesso.Caixa,
+        Situacao = SituacaoAparelho.Aprovado,
+        AprovadoPor = "Computador do caixa",
+        AprovadoEm = agora,
+    };
+
     /// <summary>Aparelho novo de uma pessoa: entra na hora (PIN ou computador do caixa) ou fica esperando aprovação.</summary>
     public static Dispositivo DaPessoa(Pessoa pessoa, string token, string? ip, string? userAgent, DateTime agora, string? aprovadoPor)
     {

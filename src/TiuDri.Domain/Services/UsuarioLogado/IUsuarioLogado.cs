@@ -13,7 +13,7 @@ public interface IUsuarioLogado
     /// <summary>Pode usar as telas de gerência: entrou como pessoa de nível gerente (com PIN ou aprovação).</summary>
     bool Gerente { get; }
 
-    /// <summary>Pode receber e fechar conta: nível caixa ou gerente.</summary>
+    /// <summary>Pode receber e fechar conta: nível caixa ou gerente (o computador do caixa sempre pode).</summary>
     bool Caixa { get; }
 
     /// <summary>Gerente logado no próprio computador do sistema: só ele mexe em caixa/gerente e aprova gerente.</summary>

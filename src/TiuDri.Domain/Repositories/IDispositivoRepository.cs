@@ -14,6 +14,8 @@ public interface IDispositivoRepository
     Task<List<Dispositivo>> Pendentes();
     Task Adicionar(Dispositivo dispositivo);
     void Remover(Dispositivo dispositivo);
+    /// <summary>O "Caixa" do computador do sistema (cria na primeira vez).</summary>
+    Task<Dispositivo> ComputadorDoCaixa(DateTime agora);
     /// <summary>Grava o último acesso direto no banco (sem carregar o aparelho).</summary>
     Task MarcarAcesso(int id, DateTime agora);
 }
