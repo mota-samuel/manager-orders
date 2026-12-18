@@ -1,5 +1,6 @@
 import { api, tentar } from '../api.js';
-import { h, moeda, hora, janela, campo, ocupado, encher } from '../ui.js';
+import { h, moeda, hora, janela, campo, ocupado, encher, toast } from '../ui.js';
+import { minutos } from '../cozinha.js';
 import { CHAVE_ABRIR_CARDAPIO } from './comanda.js';
 import { seletorConsumo, etiquetaConsumo } from '../consumo.js';
 
@@ -48,6 +49,33 @@ function blocoChamados(dados) {
       h('a', { class: 'btn primario', href: `#/comanda/${c.id}` }, 'Conferir'))));
 }
 
+async function pronto(botao, id) {
+  const r = await ocupado(botao, () => tentar(() => api.post(`/comandas/${id}/pronto`)));
+  if (r) { toast(`Pronto: ${r.identificacao}`); desenhar(); }
+}
+
+/** Tempo médio por lanche, previsão de um pedido novo e a fila da cozinha (com botão Pronto). */
+function blocoCozinha(dados) {
+  const k = dados.cozinha;
+  if (!k) return null;
+  const media = k.minutosPorLanche != null
+    ? h('div', { class: 'cozinha-tempo' },
+        h('span', {}, '⏱ ', h('strong', {}, `${String(k.minutosPorLanche).replace('.', ',')} min`), ' por lanche'),
+        h('span', {}, '🍳 ', h('strong', {}, k.lanchesNaFila), k.lanchesNaFila === 1 ? ' lanche na fila' : ' lanches na fila'),
+        h('span', {}, 'Pedido novo (1 lanche): ', h('strong', {}, `~${minutos(k.previsaoUmLanche)}`)),
+        h('small', { class: 'sutil' }, `média de ${k.pedidosConsiderados} pedido(s) ${k.soDoDia ? 'de hoje' : 'das últimas 2 h'}`))
+    : h('div', { class: 'cozinha-tempo' }, h('small', { class: 'sutil' },
+        '⏱ O tempo médio aparece depois que os primeiros pedidos forem marcados como ✓ Pronto.'));
+  return h('section', { class: 'cozinha' },
+    media,
+    k.fila.map(p => h('div', { class: 'fila-item' },
+      h('a', { class: 'fila-texto', href: `#/comanda/${p.comandaId}` },
+        h('strong', {}, p.identificacao),
+        p.contaFechada ? h('span', { class: 'etiqueta caixa' }, 'PAGO') : null,
+        h('small', { class: 'sutil' }, ` ${p.lanches} ${p.lanches === 1 ? 'lanche' : 'lanches'} · há ${ha(p.enviadoEm)}`)),
+      h('button', { class: 'btn sucesso', onclick: e => pronto(e.currentTarget, p.comandaId) }, '✓ Pronto'))));
+}
+
 async function desenhar() {
   const dados = await tentar(() => api.get('/painel'));
   if (!dados || !raiz.isConnected) return;
@@ -84,6 +112,7 @@ async function desenhar() {
       h('button', { class: 'btn primario', onclick: () => abrirComanda('Balcao') }, '+ Pedido no balcão')),
 
     blocoChamados(dados),
+    blocoCozinha(dados),
 
     h('section', {},
       h('h2', {}, 'Balcão ', h('span', { class: 'contador' }, balcao.length)),

@@ -2,6 +2,7 @@ import { api, tentar } from '../api.js';
 import { h, moeda, lerValor, valorParaCampo, campo, toast, avisarImpressao, ocupado, encher, temTeclado } from '../ui.js';
 import { etiquetaConsumo } from '../consumo.js';
 import { mostrarPix } from '../pix.js';
+import { previsao, minutos, contarLanches } from '../cozinha.js';
 
 const FORMAS = [
   { id: 'Dinheiro', rotulo: '💵 Dinheiro', tecla: 'D' },
@@ -45,6 +46,9 @@ export async function render(app, id) {
   const ativos = c.itens.filter(i => i.status !== 'Cancelado');
   const emAberto = ativos.filter(i => i.parcial == null);
   const pendentes = emAberto.filter(i => i.status === 'Pendente').length;
+  // Previsão para avisar o cliente que pagou antes: (fila + lanches dele) × min por lanche.
+  const lanchesNovos = contarLanches(emAberto.filter(i => i.status === 'Pendente'));
+  const prev = lanchesNovos ? previsao(painel?.cozinha, lanchesNovos) : null;
 
   // 'conta' = fecha tudo o que falta; 'itens' = recebe só os itens marcados (cada um paga o seu).
   let modo = 'conta';
@@ -141,7 +145,8 @@ export async function render(app, id) {
       k.erro ? h('p', { class: 'aviso' }, k.erro) : null,
       // Pagou antes (balcão): o que não foi para a cozinha vai agora, com PAGO no cupom.
       modo === 'conta' && pendentes ? h('p', { class: 'aviso pago-antes' },
-        `🍳 ${pendentes} item(ns) ainda não foram para a cozinha: saem ao confirmar, com PAGO no cupom.`) : null);
+        `🍳 ${pendentes} item(ns) ainda não foram para a cozinha: saem ao confirmar, com PAGO no cupom.`,
+        prev ? h('strong', {}, ` Previsão: ~${minutos(prev)}.`) : null) : null);
     desenharDivisao(k.total);
     encher(lista, ...pagamentos.map((p, idx) => h('div', { class: 'pagamento' },
       h('span', {}, rotuloForma(p.forma)),

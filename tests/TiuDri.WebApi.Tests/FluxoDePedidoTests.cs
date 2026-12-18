@@ -447,6 +447,16 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
         var cozinha = Directory.GetFiles(Path.Combine(factory.Pasta, "impressoes")).Select(File.ReadAllText)
             .Last(t => t.Contains("BAURU PAGO") && t.Contains("Comanda #" + id));
         Assert.Contains("P A G O", cozinha);   // letra grande sai espaçada no arquivo de teste
+
+        // Conta fechada, mas o lanche ainda está na cozinha: aparece na fila e pode ser marcado como pronto.
+        var NaFila = async () => (await Json(await http.GetAsync("/api/cozinha"))).GetProperty("fila").EnumerateArray()
+            .FirstOrDefault(p => p.GetProperty("comandaId").GetInt32() == id);
+        Assert.True((await NaFila()).GetProperty("contaFechada").GetBoolean());
+
+        var pronto = await Json(await http.PostAsync($"/api/comandas/{id}/pronto", null));
+        Assert.All(pronto.GetProperty("itens").EnumerateArray(), i => Assert.NotEqual(JsonValueKind.Null, i.GetProperty("prontoEm").ValueKind));
+        Assert.Equal(JsonValueKind.Undefined, (await NaFila()).ValueKind);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await http.PostAsync($"/api/comandas/{id}/pronto", null)).StatusCode);
     }
 
     [Fact]

@@ -17,6 +17,10 @@ public class ComandaRepository(TiuDriDbContext db) : IComandaRepository
         .Where(c => (c.FechadaEm >= inicio && c.FechadaEm < fim) || (c.CanceladaEm >= inicio && c.CanceladaEm < fim))
         .ToListAsync();
 
+    public Task<List<Comanda>> ComEnviosDesde(DateTime desde) => Completas.AsNoTracking()
+        .Where(c => c.Status != StatusComanda.Cancelada && c.Itens.Any(i => i.EnviadoEm >= desde))
+        .ToListAsync();
+
     public Task<int?> MaiorMesaEmUso() => db.Comandas
         .Where(c => c.Status == StatusComanda.Aberta && c.Mesa != null).MaxAsync(c => c.Mesa);
 

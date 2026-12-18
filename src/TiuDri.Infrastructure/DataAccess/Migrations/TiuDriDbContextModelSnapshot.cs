@@ -472,6 +472,9 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                     b.Property<int>("ProdutoId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime?>("ProntoEm")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Quantidade")
                         .HasColumnType("INTEGER");
 

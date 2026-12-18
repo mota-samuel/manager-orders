@@ -158,6 +158,22 @@ public class Comanda : Entidade
         return pendentes;
     }
 
+    /// <summary>Lanches/porções enviados que ainda não ficaram prontos.</summary>
+    public IEnumerable<ItemComanda> ItensNaCozinha => _itens.Where(i => i.NaCozinha);
+
+    /// <summary>
+    /// O pedido saiu da cozinha: marca como prontos os itens que estavam lá. Vale também para conta já fechada
+    /// (cliente do balcão que pagou antes); devolve quantos itens foram marcados.
+    /// </summary>
+    public int MarcarPronto(DateTime agora)
+    {
+        if (Status == StatusComanda.Cancelada) throw new RegraDeNegocioException(MensagensDeErro.COMANDA_CANCELADA_SEM_COZINHA);
+        var itens = ItensNaCozinha.ToList();
+        if (itens.Count == 0) throw new RegraDeNegocioException(MensagensDeErro.NADA_NA_COZINHA);
+        itens.ForEach(i => i.MarcarPronto(agora));
+        return itens.Count;
+    }
+
     /// <summary>
     /// Fecha a conta cobrando o que ainda está em aberto. Taxa e desconto informados valem para esse restante
     /// (os dos recebimentos parciais já foram cobrados).

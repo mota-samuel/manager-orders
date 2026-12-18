@@ -2,6 +2,7 @@ import { api, tentar } from '../api.js';
 import { chipsIngredientes, idsTirados, descontoTotal, textoRetirada, listaAdicionais, idsRepetidos, textoAdicional } from '../ingredientes.js';
 import { ehCaixa } from '../app.js';
 import { seletorConsumo, etiquetaConsumo, ROTULO_CONSUMO } from '../consumo.js';
+import { previsao, minutos, contarLanches } from '../cozinha.js';
 import { h, moeda, hora, dataHora, janela, campo, confirmar, perguntar, toast, avisarImpressao, ocupado, encher, lerValor, valorParaCampo } from '../ui.js';
 
 /** Painel avisa a comanda recém-aberta de uma mesa para já abrir o cardápio (menos toques para o garçom). */
@@ -42,7 +43,10 @@ export function aoEvento(evento) {
 }
 
 async function desenhar(c) {
-  c ??= await tentar(() => api.get(`/comandas/${comandaId}`));
+  const [dados, cozinha] = await Promise.all([
+    c ?? tentar(() => api.get(`/comandas/${comandaId}`)),
+    api.get('/cozinha').catch(() => null)]);
+  c = dados;
   if (!c || !raiz.isConnected || c.id !== comandaId) return;
   ultima = c;
   const aberta = c.status === 'Aberta';
@@ -77,6 +81,8 @@ async function desenhar(c) {
       h('div', { class: 'linha total' }, h('span', {}, 'Total'), h('span', {}, moeda(c.total))),
       c.jaRecebido > 0 ? h('div', { class: 'linha' }, h('span', {}, `Já pago (${c.parciais.length} parcial${c.parciais.length > 1 ? 'is' : ''})`), h('span', {}, '-' + moeda(c.jaRecebido))) : null,
       c.jaRecebido > 0 && aberta ? h('div', { class: 'linha falta' }, h('span', {}, 'Falta pagar'), h('span', {}, moeda(c.restante))) : null),
+
+    blocoCozinha(c, cozinha),
 
     aberta ? h('div', { class: 'barra-acoes' },
       // Fica presa no rodapé do celular: as duas ações do garçom sempre ao alcance do polegar.
@@ -124,7 +130,10 @@ function linhaItem(c, i, aberta) {
         h('div', { class: 'item-nome' }, `${i.quantidade}x ${i.nomeProduto}`),
         detalhesItem(c, i),
         h('div', { class: 'det sutil' },
-          h('span', { class: `etiqueta ${i.status.toLowerCase()}` }, STATUS_ITEM[i.status]),
+          i.prontoEm
+            ? h('span', { class: 'etiqueta pronto' }, `Pronto ✓ ${hora(i.prontoEm)}`)
+            : h('span', { class: `etiqueta ${i.status.toLowerCase()}` }, STATUS_ITEM[i.status],
+                i.status === 'Enviado' && !i.bebida ? ` · ${minutos(minDesde(i.enviadoEm))}` : ''),
           pago ? h('span', { class: 'etiqueta pago' }, `✓ Pago (parcial ${i.parcial})`) : null,
           i.peloCliente && i.status === 'Pendente' ? h('span', { class: 'etiqueta celular' }, '📱 Pedido pelo cliente · confira') : null,
           ` ${hora(i.lancadoEm)} · ${i.lancadoPor}`,
@@ -438,6 +447,31 @@ async function editarNomeCliente(c) {
   if (r.impressao) avisarImpressao(r.impressao);
   toast(nome ? `Cliente: ${nome}` : 'Nome do cliente removido.');
   desenhar(r.comanda);
+}
+
+const minDesde = d => Math.max(0, Math.floor((Date.now() - new Date(d)) / 60000));
+
+/** Lanches na cozinha (botão Pronto) e previsão para os ainda não enviados: máx(piso, (fila + estes) × min por lanche). */
+function blocoCozinha(c, cozinha) {
+  const naCozinha = c.itens.filter(i => i.status === 'Enviado' && !i.bebida && !i.prontoEm);
+  const novos = c.status === 'Aberta' ? contarLanches(c.itens.filter(i => i.status === 'Pendente')) : 0;
+  const prev = novos ? previsao(cozinha, novos) : null;
+  if (!naCozinha.length && !prev) return null;
+  const qtd = contarLanches(naCozinha);
+  const desde = naCozinha.map(i => i.enviadoEm).sort()[0];
+  return h('div', {},
+    naCozinha.length ? h('div', { class: 'fila-item' },
+      h('span', { class: 'fila-texto' }, h('strong', {}, `🍳 ${qtd} ${qtd === 1 ? 'lanche' : 'lanches'} na cozinha`),
+        h('small', { class: 'sutil' }, ` há ${minutos(minDesde(desde))}`)),
+      h('button', { class: 'btn sucesso', onclick: e => marcarPronto(e.currentTarget, c) }, '✓ Pronto')) : null,
+    prev ? h('div', { class: 'previsao' },
+      `⏱ Se enviar agora: ~${minutos(prev)}`,
+      h('small', { class: 'sutil' }, ` (${cozinha.lanchesNaFila} na fila + ${novos} deste pedido × ${String(cozinha.minutosPorLanche).replace('.', ',')} min)`)) : null);
+}
+
+async function marcarPronto(botao, c) {
+  const r = await ocupado(botao, () => tentar(() => api.post(`/comandas/${c.id}/pronto`)));
+  if (r) { toast('Pedido pronto ✓'); desenhar(r); }
 }
 
 async function editarCabecalho(c) {

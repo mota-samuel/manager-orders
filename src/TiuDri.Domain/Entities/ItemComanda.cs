@@ -45,6 +45,10 @@ public class ItemComanda : Entidade
     public DateTime LancadoEm { get; private set; }
     public string LancadoPor { get; private set; } = "";
     public DateTime? EnviadoEm { get; private set; }
+    /// <summary>Quando avisaram que ficou pronto (o tempo de cozinha é de <see cref="EnviadoEm"/> até aqui).</summary>
+    public DateTime? ProntoEm { get; private set; }
+    /// <summary>Lanche/porção enviado e ainda não pronto (bebida não conta: sai no balcão).</summary>
+    public bool NaCozinha => Status == StatusItem.Enviado && !Bebida && ProntoEm == null;
     public DateTime? CanceladoEm { get; private set; }
     public string? CanceladoPor { get; private set; }
     /// <summary>Número do recebimento parcial que pagou este item; nulo = ainda em aberto.</summary>
@@ -149,6 +153,8 @@ public class ItemComanda : Entidade
         Status = StatusItem.Enviado;
         EnviadoEm = agora;
     }
+
+    internal void MarcarPronto(DateTime agora) => ProntoEm = agora;
 
     internal void SeguirComanda() => Consumo = null;
 

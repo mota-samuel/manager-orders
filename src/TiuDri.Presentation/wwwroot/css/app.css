@@ -480,3 +480,14 @@ button.usuario:hover { background: rgba(255,255,255,.12); }
   box-shadow: var(--sombra); animation: aparece .2s; }
 .pedido-acesso .acoes-linha .btn { min-width: 92px; }
 @media (max-width: 640px) { .pedidos-acesso { top: 48px; padding: 0 .75rem; } }
+
+/* Cozinha: tempo médio por lanche, previsão e fila com "Pronto" */
+.cozinha { display: grid; gap: .45rem; margin-bottom: 1rem; }
+.cozinha-tempo { display: flex; flex-wrap: wrap; gap: .35rem 1rem; align-items: baseline; background: var(--superficie);
+  border: 1px solid var(--borda); border-radius: var(--raio); padding: .6rem .8rem; }
+.cozinha-tempo small { flex-basis: 100%; }
+.fila-item { display: flex; align-items: center; gap: .75rem; background: var(--superficie); border: 1px solid var(--borda);
+  border-left: 5px solid #e08a00; border-radius: var(--raio); padding: .5rem .8rem; }
+.fila-texto { flex: 1; color: inherit; text-decoration: none; }
+.previsao { background: #eef4ff; color: #1a4fa0; border-radius: 10px; padding: .5rem .8rem; margin: .5rem 0; font-weight: 600; }
+.etiqueta.pronto { background: #e3f3e7; color: var(--verde); }

@@ -5,6 +5,7 @@ using TiuDri.Application.UseCases.Comandas.AbrirComanda;
 using TiuDri.Application.UseCases.Comandas.AdicionarItem;
 using TiuDri.Application.UseCases.Comandas.AlterarLocalComanda;
 using TiuDri.Application.UseCases.Comandas.CancelarComanda;
+using TiuDri.Application.UseCases.Comandas.Cozinha;
 using TiuDri.Application.UseCases.Comandas.DescartarComanda;
 using TiuDri.Application.UseCases.Comandas.EditarItem;
 using TiuDri.Application.UseCases.Comandas.EnviarParaCozinha;
@@ -68,6 +69,14 @@ public class ComandasController : ControllerBase
     [HttpPost("comandas/{id:int}/enviar")]
     public async Task<IActionResult> Enviar([FromServices] IEnviarParaCozinhaUseCase useCase, int id) =>
         Ok(await useCase.Execute(id));
+
+    /// <summary>O pedido saiu da cozinha (quem pega no passa-prato marca). Vale também para conta já fechada.</summary>
+    [HttpPost("comandas/{id:int}/pronto")]
+    public async Task<IActionResult> Pronto([FromServices] IMarcarProntoUseCase useCase, int id) => Ok(await useCase.Execute(id));
+
+    /// <summary>Tempo médio por lanche, fila da cozinha e previsão.</summary>
+    [HttpGet("cozinha")]
+    public async Task<IActionResult> Cozinha([FromServices] IObterTempoDeCozinhaUseCase useCase) => Ok(await useCase.Execute());
 
     [HttpPost("comandas/{id:int}/reimprimir")]
     public async Task<IActionResult> Reimprimir([FromServices] IReimprimirPedidoUseCase useCase, int id) =>

@@ -13,7 +13,7 @@ public class ComandaConfiguration : IEntityTypeConfiguration<Comanda>
             .Ignore(c => c.Subtotal).Ignore(c => c.Total).Ignore(c => c.Identificacao)
             .Ignore(c => c.ItensEmAberto).Ignore(c => c.SubtotalEmAberto).Ignore(c => c.JaRecebido).Ignore(c => c.Restante)
             .Ignore(c => c.ItensDoClienteAConferir).Ignore(c => c.Local)
-            .Ignore(c => c.Vazia).Ignore(c => c.UltimoEnvioEm);
+            .Ignore(c => c.Vazia).Ignore(c => c.UltimoEnvioEm).Ignore(c => c.ItensNaCozinha);
 
         b.HasMany(c => c.Itens).WithOne().HasForeignKey(i => i.ComandaId).OnDelete(DeleteBehavior.Cascade);
         b.HasMany(c => c.Pagamentos).WithOne().HasForeignKey(p => p.ComandaId).OnDelete(DeleteBehavior.Cascade);
@@ -53,7 +53,7 @@ public class ItemComandaConfiguration : IEntityTypeConfiguration<ItemComanda>
     public void Configure(EntityTypeBuilder<ItemComanda> b)
     {
         b.ToTable("ItensComanda");
-        b.Ignore(i => i.Total).Ignore(i => i.PrecoUnitarioFinal).Ignore(i => i.ValorAdicionais).Ignore(i => i.TemTroca).Ignore(i => i.Pago).Ignore(i => i.DescontoRetirada);
+        b.Ignore(i => i.Total).Ignore(i => i.PrecoUnitarioFinal).Ignore(i => i.ValorAdicionais).Ignore(i => i.TemTroca).Ignore(i => i.Pago).Ignore(i => i.DescontoRetirada).Ignore(i => i.NaCozinha);
         b.OwnsMany(i => i.Retirados, r => r.ToJson());
         // Adicionais cobrados ficam numa coluna JSON dentro do próprio item.
         b.OwnsMany(i => i.Adicionais, a => a.ToJson());

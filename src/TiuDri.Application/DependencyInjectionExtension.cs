@@ -44,6 +44,8 @@ public static class DependencyInjectionExtension
         services.AddScoped<TiuDri.Application.UseCases.Comandas.ObterHistorico.IObterHistoricoUseCase, TiuDri.Application.UseCases.Comandas.ObterHistorico.ObterHistoricoUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Comandas.AbrirComanda.IAbrirComandaUseCase, TiuDri.Application.UseCases.Comandas.AbrirComanda.AbrirComandaUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Comandas.ObterComanda.IObterComandaUseCase, TiuDri.Application.UseCases.Comandas.ObterComanda.ObterComandaUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Comandas.Cozinha.IObterTempoDeCozinhaUseCase, TiuDri.Application.UseCases.Comandas.Cozinha.ObterTempoDeCozinhaUseCase>();
+        services.AddScoped<TiuDri.Application.UseCases.Comandas.Cozinha.IMarcarProntoUseCase, TiuDri.Application.UseCases.Comandas.Cozinha.MarcarProntoUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Comandas.AlterarLocalComanda.IAlterarLocalComandaUseCase, TiuDri.Application.UseCases.Comandas.AlterarLocalComanda.AlterarLocalComandaUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Comandas.AdicionarItem.IAdicionarItemUseCase, TiuDri.Application.UseCases.Comandas.AdicionarItem.AdicionarItemUseCase>();
         services.AddScoped<TiuDri.Application.UseCases.Comandas.EditarItem.IEditarItemUseCase, TiuDri.Application.UseCases.Comandas.EditarItem.EditarItemUseCase>();
