@@ -89,7 +89,7 @@ async function desenhar(c) {
         h('button', { class: 'btn', onclick: e => imprimir(e.currentTarget, 'reimprimir') }, 'Reimprimir pedido'),
         // Pagamento só no caixa: o garçom vê o aviso em vez do botão.
         ehCaixa()
-          ? h('button', { class: 'btn sucesso', onclick: () => irFechar(pendentes, c) }, '💰 Fechar conta')
+          ? h('button', { class: 'btn sucesso', onclick: () => irFechar() }, '💰 Fechar conta')
           : h('div', { class: 'aviso-caixa' }, '💰 Pagamento no caixa'),
         c.parciais.length ? null : h('button', { class: 'btn perigo-leve', onclick: () => cancelarComanda(c) }, 'Cancelar comanda')))
     : h('div', { class: 'barra-acoes' },
@@ -412,12 +412,8 @@ async function imprimir(botao, acao) {
   if (r) avisarImpressao(r.impressao);
 }
 
-function irFechar(pendentes, c) {
-  // Com itens não enviados ainda dá para receber "por itens" os que já estão na cozinha.
-  if (pendentes && !c.itens.some(i => i.status === 'Enviado' && i.parcial == null)) {
-    toast('Envie para a cozinha (ou remova) os itens não enviados antes de fechar.', 'aviso', 5000);
-    return;
-  }
+function irFechar() {
+  // Itens ainda não enviados podem ser pagos antes (balcão): vão para a cozinha ao fechar, com PAGO no cupom.
   location.hash = `#/comanda/${comandaId}/fechar`;
 }
 

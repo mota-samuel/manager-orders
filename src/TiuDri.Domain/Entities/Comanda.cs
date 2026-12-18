@@ -161,20 +161,26 @@ public class Comanda : Entidade
     /// <summary>
     /// Fecha a conta cobrando o que ainda está em aberto. Taxa e desconto informados valem para esse restante
     /// (os dos recebimentos parciais já foram cobrados).
+    /// Com <paramref name="enviarPendentes"/> o cliente paga antes (ex.: balcão): os itens ainda não enviados
+    /// vão para a cozinha junto com o fechamento (o cupom sai com PAGO). Devolve esses itens, para imprimir.
     /// </summary>
-    public void Fechar(decimal desconto, decimal taxaServico, IEnumerable<PagamentoInformado> pagamentos, string por, DateTime agora)
+    public IReadOnlyList<ItemComanda> Fechar(decimal desconto, decimal taxaServico, IEnumerable<PagamentoInformado> pagamentos,
+        string por, DateTime agora, bool enviarPendentes = false)
     {
         GarantirAberta();
-        if (ItensPendentes.Any()) throw new RegraDeNegocioException(MensagensDeErro.ITENS_NAO_ENVIADOS);
+        var pendentes = ItensPendentes.ToList();
+        if (pendentes.Count > 0 && !enviarPendentes) throw new RegraDeNegocioException(MensagensDeErro.ITENS_NAO_ENVIADOS);
         var (desc, taxa) = ValidarAjustes(desconto, taxaServico);
 
         var resultado = CalculadoraFechamento.Calcular(SubtotalEmAberto + taxa - desc, pagamentos);
         if (!resultado.Ok) throw new RegraDeNegocioException(resultado.Erro!);
 
+        pendentes.ForEach(i => i.MarcarEnviado(agora));
         Desconto += desc;
         TaxaServico += taxa;
         _pagamentos.AddRange(resultado.Pagamentos);
         Concluir(resultado.Troco, por, agora);
+        return pendentes;
     }
 
     /// <summary>

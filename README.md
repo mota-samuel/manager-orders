@@ -54,6 +54,8 @@ O sistema roda num computador da lanchonete. Os aparelhos acessam pelo navegador
   cobrar/descontar só a diferença, manter o preço do lanche ou outro valor. O valor de troca de cada ingrediente
   é cadastrado em **Cardápio → Ingredientes**. O ajuste aparece na pré-conta e no comprovante; a cozinha não é
   avisada quando só o preço muda.
+- **Pediu e já pagou no balcão**: lance os itens e vá direto em **Fechar conta**, sem enviar antes. Ao
+  confirmar o pagamento, o pedido vai para a cozinha com **PAGO** em destaque no cupom.
 - Pix e cartão não geram troco; só o dinheiro.
 - Preço do item é guardado no pedido: mudar o cardápio não altera pedidos antigos.
 - Todos os registros guardam **quem** fez (nome do aparelho) e **quando**.

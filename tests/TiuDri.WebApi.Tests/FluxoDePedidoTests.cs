@@ -421,6 +421,35 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
     }
 
     [Fact]
+    public async Task Cliente_do_balcao_paga_antes_e_o_pedido_sai_na_cozinha_com_pago()
+    {
+        var http = await ClienteIdentificado("Caixa");
+        var categoria = await Json(await http.PostAsJsonAsync("/api/categorias", new { nome = "Pago antes", ordem = 10 }));
+        var produtoId = (await Json(await http.PostAsJsonAsync("/api/produtos", new
+        {
+            nome = "Bauru Pago", preco = 20, categoriaId = categoria.GetProperty("id").GetInt32(), ativo = true,
+        }))).GetProperty("id").GetInt32();
+        var id = (await Json(await http.PostAsJsonAsync("/api/comandas", new { tipo = "Balcao", cliente = "Rafa Pagou", consumo = "Levar" }))).GetProperty("id").GetInt32();
+        await Json(await http.PostAsJsonAsync($"/api/comandas/{id}/itens", new { produtoId, quantidade = 1 }));
+        var pagamento = new[] { new { forma = "Dinheiro", valor = 50 } };
+
+        // Sem pedir o envio junto, continua exigindo enviar antes.
+        Assert.Equal(HttpStatusCode.UnprocessableEntity,
+            (await http.PostAsJsonAsync($"/api/comandas/{id}/fechar", new { desconto = 0, taxaServico = 0, pagamentos = pagamento })).StatusCode);
+
+        var r = await Json(await http.PostAsJsonAsync($"/api/comandas/{id}/fechar",
+            new { desconto = 0, taxaServico = 0, pagamentos = pagamento, enviarPendentes = true }));
+        Assert.Equal("Fechada", r.GetProperty("comanda").GetProperty("status").GetString());
+        Assert.Equal(30m, r.GetProperty("comanda").GetProperty("troco").GetDecimal());
+        Assert.NotEqual(JsonValueKind.Null, r.GetProperty("impressaoCozinha").ValueKind);
+        Assert.All(r.GetProperty("comanda").GetProperty("itens").EnumerateArray(), i => Assert.Equal("Enviado", i.GetProperty("status").GetString()));
+
+        var cozinha = Directory.GetFiles(Path.Combine(factory.Pasta, "impressoes")).Select(File.ReadAllText)
+            .Last(t => t.Contains("BAURU PAGO") && t.Contains("Comanda #" + id));
+        Assert.Contains("P A G O", cozinha);   // letra grande sai espaçada no arquivo de teste
+    }
+
+    [Fact]
     public async Task Pagamento_com_pix_imprime_o_qr_com_o_valor()
     {
         var http = await ClienteIdentificado("Duda");

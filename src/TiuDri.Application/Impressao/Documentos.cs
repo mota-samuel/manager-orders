@@ -21,6 +21,16 @@ public static class Documentos
         c.Centro(titulo, Tamanho.Grande, true);
     }
 
+    /// <summary>
+    /// Cliente já pagou (ex.: pediu e pagou no balcão): a cozinha vê PAGO e entrega sem mandar ao caixa.
+    /// Vale para a conta fechada ou quando todos os itens do cupom já foram recebidos.
+    /// </summary>
+    private static void AvisoPago(Cupom c, Comanda comanda, IEnumerable<ItemComanda> itens)
+    {
+        var lista = itens.ToList();
+        if (comanda.Status == StatusComanda.Fechada || (lista.Count > 0 && lista.All(i => i.Pago))) Aviso(c, "PAGO");
+    }
+
     private static void Cabecalho(Cupom c, Comanda comanda, DateTime agora, string atendente)
     {
         c.Centro(comanda.Local, Tamanho.Grande, true);
@@ -54,6 +64,7 @@ public static class Documentos
     {
         var c = new Cupom(colunas);
         c.Centro(reimpressao ? "*** REIMPRESSÃO ***" : "PEDIDO", Tamanho.Alto, true);
+        AvisoPago(c, comanda, itens);
         Cabecalho(c, comanda, agora, atendente);
         var lista = itens.ToList();
         foreach (var i in lista.Where(i => !i.Bebida))
@@ -84,6 +95,7 @@ public static class Documentos
         if (reimpressao) c.Centro("*** REIMPRESSÃO ***", negrito: true);
         Aviso(c, "BEBIDAS");
         c.Centro("ENTREGAR AGORA", Tamanho.Alto, true);
+        AvisoPago(c, comanda, itens);
         Cabecalho(c, comanda, agora, atendente);
         foreach (var i in itens)
         {

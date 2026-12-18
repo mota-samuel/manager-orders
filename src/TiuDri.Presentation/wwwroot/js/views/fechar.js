@@ -47,7 +47,7 @@ export async function render(app, id) {
   const pendentes = emAberto.filter(i => i.status === 'Pendente').length;
 
   // 'conta' = fecha tudo o que falta; 'itens' = recebe só os itens marcados (cada um paga o seu).
-  let modo = pendentes ? 'itens' : 'conta';
+  let modo = 'conta';
   let pessoas = 1;
   const selecionados = new Set();
   const pagamentos = [];
@@ -85,8 +85,7 @@ export async function render(app, id) {
     const falta = Math.max(0, total - pago);
     const troco = Math.max(0, pago - total);
     let erro = null;
-    if (modo === 'conta' && pendentes) erro = `Há ${pendentes} item(ns) não enviado(s) para a cozinha. Envie ou remova antes de fechar a conta inteira.`;
-    else if (modo === 'itens' && selecionados.size === 0) erro = 'Marque os itens que esta pessoa vai pagar.';
+    if (modo === 'itens' && selecionados.size === 0) erro = 'Marque os itens que esta pessoa vai pagar.';
     else if (Number.isNaN(desc) || desc < 0) erro = 'Desconto inválido.';
     else if (total < 0) erro = 'O desconto é maior que a conta.';
     else if (centavos(semTroco) > centavos(total)) erro = 'Pix/cartão passam do total. Só dinheiro pode gerar troco.';
@@ -139,7 +138,10 @@ export async function render(app, id) {
       pagamentos.length ? h('div', { class: 'linha' }, h('span', {}, 'Recebido'), h('span', {}, moeda(k.pago))) : null,
       k.falta > 0 && pagamentos.length ? h('div', { class: 'linha falta' }, h('span', {}, 'Falta'), h('span', {}, moeda(k.falta))) : null,
       k.troco > 0 ? h('div', { class: 'linha troco' }, h('span', {}, 'TROCO'), h('span', {}, moeda(k.troco))) : null,
-      k.erro ? h('p', { class: 'aviso' }, k.erro) : null);
+      k.erro ? h('p', { class: 'aviso' }, k.erro) : null,
+      // Pagou antes (balcão): o que não foi para a cozinha vai agora, com PAGO no cupom.
+      modo === 'conta' && pendentes ? h('p', { class: 'aviso pago-antes' },
+        `🍳 ${pendentes} item(ns) ainda não foram para a cozinha: saem ao confirmar, com PAGO no cupom.`) : null);
     desenharDivisao(k.total);
     encher(lista, ...pagamentos.map((p, idx) => h('div', { class: 'pagamento' },
       h('span', {}, rotuloForma(p.forma)),
@@ -153,7 +155,7 @@ export async function render(app, id) {
     ] : null);
     confirmar.textContent = modo === 'itens'
       ? (selecionados.size === emAberto.length ? 'Receber e fechar a conta' : 'Receber itens marcados')
-      : 'Confirmar fechamento';
+      : pendentes ? 'Confirmar e enviar para a cozinha' : 'Confirmar fechamento';
     confirmar.disabled = !!k.erro || centavos(k.falta) > 0;
   };
 
@@ -198,10 +200,12 @@ export async function render(app, id) {
       desconto: k.desc, taxaServico: k.taxa,
       pagamentos: pagamentos.map(p => ({ forma: p.forma, valor: p.valor })),
       imprimir: !pagamentos.some(p => p.contaImpressa),
+      enviarPendentes: modo === 'conta' && pendentes > 0,
     };
     if (modo === 'conta') {
       const r = await tentar(() => api.post(`/comandas/${c.id}/fechar`, corpo));
       if (!r) return;
+      if (r.impressaoCozinha) avisarImpressao({ ...r.impressaoCozinha, mensagem: `Pedido na cozinha (PAGO): ${r.impressaoCozinha.mensagem}` });
       avisarImpressao(r.impressao);
       toast(r.comanda.troco > 0 ? `Conta fechada. TROCO: ${moeda(r.comanda.troco)}` : 'Conta fechada.', 'ok', 8000);
       location.hash = '#/';
