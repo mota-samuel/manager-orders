@@ -150,6 +150,9 @@ body.tela-registro {
 /* ---------- Comanda */
 .titulo-comanda h1 { margin-bottom: .15rem; }
 .titulo-comanda p { margin: 0 0 1rem; }
+.btn-nome-cliente { background: none; border: 1px solid var(--borda); border-radius: 999px; padding: .35rem .8rem; margin: .2rem 0 .4rem;
+  font: inherit; font-weight: 700; cursor: pointer; color: inherit; }
+.btn-nome-cliente.vazio { border-style: dashed; color: #1a4fa0; font-weight: 600; }
 .faixa { padding: .65rem .9rem; border-radius: 10px; margin-bottom: 1rem; font-weight: 600; }
 .faixa.ok { background: #e3f3e7; color: var(--verde); }
 .faixa.erro { background: #fdeceb; color: #b3261e; }

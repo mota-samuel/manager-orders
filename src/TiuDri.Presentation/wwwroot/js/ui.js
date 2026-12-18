@@ -93,10 +93,10 @@ export function confirmar(titulo, mensagem, { textoSim = 'Confirmar', perigo = f
 }
 
 /** Pede um texto. Retorna null se cancelar. */
-export function perguntar(titulo, rotulo, { valor = '', textoSim = 'OK', obrigatorio = false } = {}) {
+export function perguntar(titulo, rotulo, { valor = '', textoSim = 'OK', obrigatorio = false, max = 200, dica = '' } = {}) {
   return new Promise(resolve => {
     let resposta = null;
-    const campo = h('input', { type: 'text', value: valor, maxlength: 200 });
+    const campo = h('input', { type: 'text', value: valor, maxlength: max, placeholder: dica });
     const ok = () => {
       if (obrigatorio && !campo.value.trim()) { campo.focus(); return; }
       resposta = campo.value.trim(); j.fechar();

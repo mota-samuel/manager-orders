@@ -58,6 +58,8 @@ async function desenhar(c) {
       aberta ? h('button', { class: 'btn', onclick: () => editarCabecalho(c) }, 'Mesa / cliente / levar') : null),
     h('div', { class: 'titulo-comanda' },
       h('h1', {}, c.identificacao, etiquetaConsumo(c.consumo)),
+      aberta ? h('button', { class: 'btn-nome-cliente' + (c.cliente ? '' : ' vazio'), onclick: () => editarNomeCliente(c) },
+        c.cliente ? `👤 ${c.cliente} ✏️` : '＋ Nome do cliente') : null,
       h('p', { class: 'sutil' }, `Comanda #${c.id} · aberta ${dataHora(c.abertaEm)} por ${c.abertaPor}`)),
 
     c.status === 'Fechada' ? h('div', { class: 'faixa ok' },
@@ -424,6 +426,18 @@ async function cancelarComanda(c) {
   if (motivo === null) return;
   const r = await tentar(() => api.post(`/comandas/${c.id}/cancelar`, { motivo }));
   if (r) { avisarImpressao(r.impressao); toast('Comanda cancelada.'); location.hash = '#/'; }
+}
+
+/** Só o nome do cliente, num toque (mesa, tipo e forma de consumo ficam como estão; não imprime nada). */
+async function editarNomeCliente(c) {
+  const nome = await perguntar(c.cliente ? 'Trocar nome do cliente' : 'Nome do cliente', 'Nome',
+    { valor: c.cliente || '', textoSim: 'Salvar', max: 40, dica: c.tipo === 'Mesa' ? 'Ex.: João' : 'Ex.: João, moto azul…' });
+  if (nome === null || nome === (c.cliente || '')) return;
+  const r = await tentar(() => api.put(`/comandas/${c.id}`, { tipo: c.tipo, mesa: c.mesa, cliente: nome, consumo: c.consumo }));
+  if (!r) return;
+  if (r.impressao) avisarImpressao(r.impressao);
+  toast(nome ? `Cliente: ${nome}` : 'Nome do cliente removido.');
+  desenhar(r.comanda);
 }
 
 async function editarCabecalho(c) {
