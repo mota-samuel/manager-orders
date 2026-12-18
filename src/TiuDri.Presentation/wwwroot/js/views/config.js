@@ -262,7 +262,7 @@ function blocoDestinos(destinos, impressoras) {
 
 const NIVEIS = {
   Equipe: { rotulo: 'Equipe', texto: 'Só a tela de Pedidos: lançar, enviar, pré-conta. O pagamento é no caixa.' },
-  Caixa: { rotulo: 'Caixa', texto: 'Pedidos + receber e fechar conta (também por itens). Sem histórico, cardápio e configurações.' },
+  Caixa: { rotulo: 'Caixa', texto: 'Pedidos + receber e fechar conta (também por itens) + histórico. Sem cardápio e configurações.' },
   Gerente: { rotulo: 'Gerente', texto: 'Tudo: fechar conta, histórico, cardápio, configurações, impressoras e aparelhos.' },
 };
 

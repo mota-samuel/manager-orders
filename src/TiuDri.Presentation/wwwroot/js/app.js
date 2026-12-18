@@ -16,7 +16,7 @@ const rotas = [
   { padrao: /^\/comanda\/(\d+)$/, nome: 'painel', view: comanda },
   // caixa/gerente: o computador do caixa ou aparelho que ele liberou (o servidor também bloqueia).
   { padrao: /^\/comanda\/(\d+)\/fechar$/, nome: 'painel', view: fechar, caixa: true },
-  { padrao: /^\/historico$/, nome: 'historico', view: historico, gerente: true },
+  { padrao: /^\/historico$/, nome: 'historico', view: historico, caixa: true },
   { padrao: /^\/cardapio$/, nome: 'cardapio', view: cardapio, gerente: true },
   { padrao: /^\/config$/, nome: 'config', view: config, gerente: true },
   { padrao: /^\/qrcodes$/, nome: 'config', view: qrcodes, gerente: true },
@@ -37,7 +37,7 @@ async function navegar() {
   let rota = rotas.find(r => r.padrao.test(caminho)) || rotas[0];
   if ((rota.gerente && !ehGerente()) || (rota.caixa && !ehCaixa())) {
     toast(rota.caixa
-      ? 'Receber e fechar conta é só para o caixa. Entre com um nome de caixa ou gerente (👤 → Sair / trocar de usuário).'
+      ? `${rota.nome === 'historico' ? 'O histórico' : 'Receber e fechar conta'} é só para caixa e gerente. Entre com um nome de caixa ou gerente (👤 → Sair / trocar de usuário).`
       : usuario.local
         ? 'Esta tela é só para o gerente. Toque em 👤 → Entrar como gerente e digite o PIN.'
         : 'Esta tela é só para o gerente. Entre com o seu nome de gerente e o PIN (👤 → Sair / trocar de usuário).', 'aviso', 6000);
@@ -96,6 +96,7 @@ async function iniciar(u) {
   mostrarNome(u.nome);
   // Garçom vê só "Pedidos"; o menu inteiro é do gerente.
   document.querySelectorAll('.menu a[data-gerente]').forEach(a => { a.hidden = !u.gerente; });
+  document.querySelectorAll('.menu a[data-caixa]').forEach(a => { a.hidden = !(u.caixa || u.gerente); });
   document.getElementById('topo').hidden = false;
   document.body.classList.remove('tela-registro');
   ouvirEventos();

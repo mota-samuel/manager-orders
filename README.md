@@ -97,8 +97,8 @@ antes do cadastro de pessoas continuam funcionando; em *Editar*, ligue cada um �
 | Quem | O que acessa |
 |------|--------------|
 | **Equipe** | Só a tela de **Pedidos**: abrir comanda, lançar/alterar itens, enviar para a cozinha, reimprimir pedido, pré-conta, cancelar, atender chamado |
-| **Caixa** | Pedidos + **receber e fechar conta** (conta inteira ou por itens) e reimprimir comprovante |
-| **Gerente** | Tudo: o do caixa + histórico, cardápio, configurações, impressoras, QR Codes, pessoas e aparelhos |
+| **Caixa** | Pedidos + **receber e fechar conta** (conta inteira ou por itens), reimprimir comprovante e **histórico** |
+| **Gerente** | Tudo: o do caixa + cardápio, configurações, impressoras, QR Codes, pessoas e aparelhos |
 | **Computador do caixa** (`localhost`) | Caixa, sem login; gerente só com nome de gerente + PIN |
 
 O nível é da pessoa (**Config. → Pessoas**) e vale para todos os aparelhos dela. As regras valem

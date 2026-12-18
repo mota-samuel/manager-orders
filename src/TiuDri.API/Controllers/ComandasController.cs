@@ -27,7 +27,8 @@ public class ComandasController : ControllerBase
     [HttpGet("painel")]
     public async Task<IActionResult> Painel([FromServices] IObterPainelUseCase useCase) => Ok(await useCase.Execute());
 
-    [SoGerente]
+    /// <summary>Contas fechadas e canceladas do dia: caixa e gerente.</summary>
+    [SoCaixa]
     [HttpGet("historico")]
     public async Task<IActionResult> Historico([FromServices] IObterHistoricoUseCase useCase, [FromQuery] DateOnly? data) =>
         Ok(await useCase.Execute(data));

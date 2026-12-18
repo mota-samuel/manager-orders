@@ -284,7 +284,8 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
         Assert.Equal("Léo", eu.GetProperty("nome").GetString());   // o aparelho segue o nome da pessoa
         fechar = await garcom.PostAsJsonAsync($"/api/comandas/{id}/fechar", new { desconto = 0, taxaServico = 0, pagamentos = Array.Empty<object>() });
         Assert.NotEqual(HttpStatusCode.Forbidden, fechar.StatusCode);   // passa da permissão (a comanda vazia é recusada pela regra)
-        Assert.Equal(HttpStatusCode.Forbidden, (await garcom.GetAsync("/api/historico")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await garcom.GetAsync("/api/historico")).StatusCode);   // caixa vê o histórico
+        Assert.Equal(HttpStatusCode.Forbidden, (await garcom.GetAsync("/api/config")).StatusCode);
         var lista = await Json(await caixa.GetAsync("/api/dispositivos"));
         Assert.Contains(lista.EnumerateArray(), d => d.GetProperty("id").GetInt32() == garcomId && d.GetProperty("nivel").GetString() == "Caixa");
 
@@ -318,7 +319,8 @@ public class FluxoDePedidoTests(TiuDriApiFactory factory) : IClassFixture<TiuDri
         Assert.False(euLivre.GetProperty("gerente").GetBoolean());
         Assert.Equal(HttpStatusCode.OK, (await pcLivre.GetAsync("/api/painel")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await pcLivre.GetAsync("/api/acessos/pendentes")).StatusCode);
-        foreach (var rota in new[] { "/api/config", "/api/historico", "/api/pessoas", "/api/dispositivos" })
+        Assert.Equal(HttpStatusCode.OK, (await pcLivre.GetAsync("/api/historico")).StatusCode);
+        foreach (var rota in new[] { "/api/config", "/api/produtos", "/api/pessoas", "/api/dispositivos" })
             Assert.Equal(HttpStatusCode.Forbidden, (await pcLivre.GetAsync(rota)).StatusCode);
         // O token reservado do computador do caixa não serve num celular.
         var falso = Remoto();
