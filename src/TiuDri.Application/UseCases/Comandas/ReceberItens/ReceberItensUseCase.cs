@@ -12,7 +12,7 @@ public class ReceberItensUseCase(
 
         var pagamentos = (request.Pagamentos ?? []).Select(p => new PagamentoInformado(p.Forma.ParaDominio(), p.Valor));
         var parcial = comanda.ReceberItens(request.ItemIds!, request.Desconto, request.TaxaServico, pagamentos,
-            usuario.Obter().Nome, relogio.Agora);
+            usuario.Obter().Nome, relogio.Agora, request.Quantidades);
         await unitOfWork.Commit();
         notificador.Publicar(Eventos.Comandas);
 

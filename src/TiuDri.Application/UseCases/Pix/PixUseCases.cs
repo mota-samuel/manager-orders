@@ -50,7 +50,7 @@ public class ImprimirCobrancaPixUseCase(IComandaRepository comandas, IGerarCobra
         if (comanda.Status != StatusComanda.Aberta) throw new RegraDeNegocioException(MensagensDeErro.COMANDA_NAO_ESTA_ABERTA);
         var cobranca = await gerar.Execute(request.Valor, comandaId);   // valida Pix configurado e valor
         // A conta inteira (o que está em aberto) ou só os itens marcados no "por itens".
-        var itens = comanda.ItensEmAberto.Where(i => request.ItemIds is null || request.ItemIds.Contains(i.Id)).OrderBy(i => i.Id).ToList();
+        var itens = comanda.ItensParaConta(request.ItemIds, request.Quantidades);
         return new(cobranca, await impressor.CobrancaPix(comanda, cobranca.Valor, itens,
             Math.Max(0, request.TaxaServico), Math.Max(0, request.Desconto)));
     }

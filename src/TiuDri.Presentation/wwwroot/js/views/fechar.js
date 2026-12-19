@@ -53,7 +53,15 @@ export async function render(app, id) {
   // 'conta' = fecha tudo o que falta; 'itens' = recebe só os itens marcados (cada um paga o seu).
   let modo = 'conta';
   let pessoas = 1;
-  const selecionados = new Set();
+  // Itens marcados no "por itens": id → unidades a pagar (ex.: 1 dos 2 X-Bacon da mesma linha).
+  const selecionados = new Map();
+  const unidades = i => selecionados.get(i.id) ?? 0;
+  const valorDe = i => Math.round(i.total / i.quantidade * unidades(i) * 100) / 100;
+  // Para a API: ids marcados e, só dos pagos em parte, quantas unidades.
+  const escolha = () => ({
+    itemIds: [...selecionados.keys()],
+    quantidades: Object.fromEntries(emAberto.filter(i => selecionados.has(i.id) && unidades(i) < i.quantidade).map(i => [i.id, unidades(i)])),
+  });
   const pagamentos = [];
   const pct = painel.taxaServicoPercentual;
 
@@ -72,10 +80,11 @@ export async function render(app, id) {
   };
 
   const itensDaBase = () => modo === 'conta' ? emAberto : emAberto.filter(i => selecionados.has(i.id));
-  const base = () => modo === 'conta' ? c.subtotalEmAberto : itensDaBase().reduce((s, i) => s + i.total, 0);
+  const valorNaBase = i => modo === 'conta' ? i.total : valorDe(i);
+  const base = () => modo === 'conta' ? c.subtotalEmAberto : itensDaBase().reduce((s, i) => s + valorDe(i), 0);
   // Taxa de serviço só sobre o que é para comer aqui (levar/retirada não tem serviço de mesa).
   const aqui = i => (i.consumo ?? 'Aqui') === 'Aqui';
-  const baseTaxa = () => itensDaBase().filter(aqui).reduce((s, i) => s + i.total, 0);
+  const baseTaxa = () => itensDaBase().filter(aqui).reduce((s, i) => s + valorNaBase(i), 0);
   const temAqui = emAberto.some(aqui);
   const temOutros = emAberto.some(i => !aqui(i));
 
@@ -105,8 +114,19 @@ export async function render(app, id) {
       !pago && i.status === 'Pendente' ? h('span', { class: 'etiqueta pendente' }, 'não enviado') : null);
     if (!marcavel) return h('div', { class: 'linha' + (pago ? ' item-pago' : '') }, texto, h('span', {}, moeda(i.total)));
     const chk = h('input', { type: 'checkbox', checked: selecionados.has(i.id) });
-    chk.addEventListener('change', () => { chk.checked ? selecionados.add(i.id) : selecionados.delete(i.id); atualizar(); });
-    return h('label', { class: 'check linha selecionavel' }, chk, texto, h('span', { class: 'valor' }, moeda(i.total)));
+    chk.addEventListener('change', () => { chk.checked ? selecionados.set(i.id, i.quantidade) : selecionados.delete(i.id); atualizar(); });
+    const linha = h('label', { class: 'check linha selecionavel' }, chk, texto,
+      h('span', { class: 'valor' }, moeda(selecionados.has(i.id) ? valorDe(i) : i.total)));
+    // Mais de uma unidade na linha: escolhe quantas esta pessoa paga.
+    if (!selecionados.has(i.id) || i.quantidade < 2) return linha;
+    const mudar = d => { selecionados.set(i.id, Math.min(i.quantidade, Math.max(1, unidades(i) + d))); atualizar(); };
+    return h('div', { class: 'item-unidades' }, linha,
+      h('div', { class: 'linha pagar-unidades' },
+        h('span', { class: 'sutil' }, 'Pagar'),
+        h('div', { class: 'stepper' },
+          h('button', { class: 'btn', 'aria-label': 'Menos unidades', disabled: unidades(i) <= 1, onclick: () => mudar(-1) }, '−'),
+          h('span', { class: 'qtd' }, `${unidades(i)} de ${i.quantidade}`),
+          h('button', { class: 'btn', 'aria-label': 'Mais unidades', disabled: unidades(i) >= i.quantidade, onclick: () => mudar(1) }, '+'))));
   }));
 
   const desenharDivisao = total => {
@@ -159,7 +179,7 @@ export async function render(app, id) {
       notasProvaveis(k.falta).map(n => h('button', { class: 'btn', onclick: () => receber('Dinheiro', n) }, `💵 ${moeda(n)}`)),
     ] : null);
     confirmar.textContent = modo === 'itens'
-      ? (selecionados.size === emAberto.length ? 'Receber e fechar a conta' : 'Receber itens marcados')
+      ? (selecionados.size === emAberto.length && emAberto.every(i => unidades(i) === i.quantidade) ? 'Receber e fechar a conta' : 'Receber itens marcados')
       : pendentes ? 'Confirmar e enviar para a cozinha' : 'Confirmar fechamento';
     confirmar.disabled = !!k.erro || centavos(k.falta) > 0;
   };
@@ -184,7 +204,7 @@ export async function render(app, id) {
     if (forma === 'Pix' && painel.pixAtivo) {
       if (centavos(v) > centavos(calcular().falta)) { toast(`O Pix não pode passar do que falta (${moeda(calcular().falta)}).`, 'aviso'); return; }
       const k = calcular();
-      const conta = { itemIds: modo === 'itens' ? [...selecionados] : null, taxaServico: k.taxa, desconto: k.desc };
+      const conta = { ...(modo === 'itens' ? escolha() : { itemIds: null }), taxaServico: k.taxa, desconto: k.desc };
       if (!await mostrarPix(v, c.id, { imprimir: true, conta })) return;
       // A conta já saiu impressa junto com o QR: no fim não imprime de novo.
       pagamentos.push({ forma, valor: v, contaImpressa: true });
@@ -216,7 +236,7 @@ export async function render(app, id) {
       location.hash = '#/';
       return;
     }
-    const r = await tentar(() => api.post(`/comandas/${c.id}/receber-itens`, { ...corpo, itemIds: [...selecionados] }));
+    const r = await tentar(() => api.post(`/comandas/${c.id}/receber-itens`, { ...corpo, ...escolha() }));
     if (!r) return;
     avisarImpressao(r.impressao);
     const troco = r.recebimento.troco > 0 ? ` TROCO: ${moeda(r.recebimento.troco)}` : '';

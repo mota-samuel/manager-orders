@@ -203,26 +203,28 @@ public class Comanda : Entidade
     /// Recebe só os itens escolhidos (ex.: cada um paga o seu). A comanda segue aberta para o resto;
     /// se não sobrar nada em aberto, ela fecha sozinha.
     /// </summary>
+    /// <param name="quantidades">Unidades a pagar de cada item (ex.: 1 dos 2 X-Bacon); item fora dele = todas as unidades.</param>
     public RecebimentoParcial ReceberItens(IEnumerable<int> itemIds, decimal desconto, decimal taxaServico,
-        IEnumerable<PagamentoInformado> pagamentos, string por, DateTime agora)
+        IEnumerable<PagamentoInformado> pagamentos, string por, DateTime agora, IReadOnlyDictionary<int, int>? quantidades = null)
     {
         GarantirAberta();
-        var itens = itemIds.Distinct().Select(BuscarItem).ToList();
-        if (itens.Count == 0) throw new RegraDeNegocioException(MensagensDeErro.NENHUM_ITEM_SELECIONADO);
-        foreach (var i in itens)
+        var escolhidos = Escolher(itemIds, quantidades);
+        foreach (var (i, _) in escolhidos)
         {
             if (i.Status == StatusItem.Cancelado) throw new RegraDeNegocioException(MensagensDeErro.ITEM_CANCELADO);
             if (i.Pago) throw new RegraDeNegocioException(MensagensDeErro.ITEM_JA_PAGO);
             if (i.Status == StatusItem.Pendente) throw new RegraDeNegocioException(MensagensDeErro.ITEM_SELECIONADO_NAO_ENVIADO);
         }
         var (desc, taxa) = ValidarAjustes(desconto, taxaServico);
-        var subtotal = itens.Sum(i => i.Total);
+        var subtotal = escolhidos.Sum(e => e.Item.PrecoUnitarioFinal * e.Unidades);
 
         var resultado = CalculadoraFechamento.Calcular(subtotal + taxa - desc, pagamentos);
         if (!resultado.Ok) throw new RegraDeNegocioException(resultado.Erro!);
 
         var parcial = new RecebimentoParcial(_parciais.Count + 1, subtotal, taxa, desc, resultado.Troco, por, agora);
         _parciais.Add(parcial);
+        // Pagou só parte das unidades: separa numa linha própria, que fica paga; o resto segue em aberto.
+        var itens = escolhidos.Select(e => e.Unidades == e.Item.Quantidade ? e.Item : Adicionar(e.Item.Separar(e.Unidades))).ToList();
         itens.ForEach(i => i.MarcarPago(parcial.Numero));
         foreach (var p in resultado.Pagamentos) p.MarcarParcial(parcial.Numero);
         _pagamentos.AddRange(resultado.Pagamentos);
@@ -231,6 +233,34 @@ public class Comanda : Entidade
 
         if (!ItensEmAberto.Any()) Concluir(resultado.Troco, por, agora);
         return parcial;
+    }
+
+    /// <summary>
+    /// Os itens em aberto como vão na conta impressa do Pix "por itens": com só parte das unidades, sai uma cópia
+    /// com essa quantidade (nada muda na comanda). <paramref name="itemIds"/> nulo = tudo o que está em aberto.
+    /// </summary>
+    public IReadOnlyList<ItemComanda> ItensParaConta(IEnumerable<int>? itemIds, IReadOnlyDictionary<int, int>? quantidades = null) =>
+        itemIds is null
+            ? ItensEmAberto.OrderBy(i => i.Id).ToList()
+            : Escolher(itemIds, quantidades).Where(e => ItensEmAberto.Contains(e.Item)).OrderBy(e => e.Item.Id)
+                .Select(e => e.Unidades == e.Item.Quantidade ? e.Item : e.Item.CopiaCom(e.Unidades)).ToList();
+
+    private List<(ItemComanda Item, int Unidades)> Escolher(IEnumerable<int> itemIds, IReadOnlyDictionary<int, int>? quantidades)
+    {
+        var escolhidos = itemIds.Distinct().Select(BuscarItem).Select(i =>
+        {
+            var unidades = quantidades != null && quantidades.TryGetValue(i.Id, out var n) ? n : i.Quantidade;
+            if (unidades < 1 || unidades > i.Quantidade) throw new RegraDeNegocioException(MensagensDeErro.QUANTIDADE_A_PAGAR_INVALIDA);
+            return (i, unidades);
+        }).ToList();
+        if (escolhidos.Count == 0) throw new RegraDeNegocioException(MensagensDeErro.NENHUM_ITEM_SELECIONADO);
+        return escolhidos;
+    }
+
+    private ItemComanda Adicionar(ItemComanda item)
+    {
+        _itens.Add(item);
+        return item;
     }
 
     private static (decimal Desconto, decimal Taxa) ValidarAjustes(decimal desconto, decimal taxaServico)

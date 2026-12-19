@@ -491,3 +491,6 @@ button.usuario:hover { background: rgba(255,255,255,.12); }
 .fila-texto { flex: 1; color: inherit; text-decoration: none; }
 .previsao { background: #eef4ff; color: #1a4fa0; border-radius: 10px; padding: .5rem .8rem; margin: .5rem 0; font-weight: 600; }
 .etiqueta.pronto { background: #e3f3e7; color: var(--verde); }
+.item-unidades { display: grid; }
+.pagar-unidades { padding: 0 0 .35rem 2rem; align-items: center; }
+.pagar-unidades .qtd { min-width: 4.5rem; text-align: center; font-size: 1.1rem; }

@@ -156,6 +156,26 @@ public class ItemComanda : Entidade
 
     internal void MarcarPronto(DateTime agora) => ProntoEm = agora;
 
+    /// <summary>Cópia idêntica (mesmo preço da época, opções, status e horários) com outra quantidade.</summary>
+    internal ItemComanda CopiaCom(int quantidade) => new()
+    {
+        ComandaId = ComandaId, ProdutoId = ProdutoId, NomeProduto = NomeProduto, PrecoUnitario = PrecoUnitario, Quantidade = quantidade,
+        Observacao = Observacao, SemIngredientes = [.. SemIngredientes],
+        Retirados = Retirados.Select(r => new IngredienteRetirado(r.Nome, r.Quantidade, r.DeTotal, r.Desconto)).ToList(),
+        Adicionais = Adicionais.Select(a => new ItemAdicional(a.Nome, a.Preco, a.Quantidade)).ToList(),
+        AjusteTroca = AjusteTroca, Bebida = Bebida, EntregarAgora = EntregarAgora, Consumo = Consumo,
+        Status = Status, LancadoEm = LancadoEm, LancadoPor = LancadoPor, EnviadoEm = EnviadoEm, ProntoEm = ProntoEm,
+        Parcial = Parcial, PeloCliente = PeloCliente,
+    };
+
+    /// <summary>Tira <paramref name="quantidade"/> unidades deste item numa linha própria (ex.: pagar 1 dos 2 X-Bacon).</summary>
+    internal ItemComanda Separar(int quantidade)
+    {
+        var parte = CopiaCom(quantidade);
+        Quantidade -= quantidade;
+        return parte;
+    }
+
     internal void SeguirComanda() => Consumo = null;
 
     internal void MarcarPago(int parcial) => Parcial = parcial;

@@ -52,6 +52,7 @@ public static class MensagensDeErro
     public const string RETIRADA_MAIOR_QUE_O_PRODUTO = "Não dá para tirar mais unidades do ingrediente do que o lanche leva.";
     public const string ITEM_CANCELADO = "Este item foi cancelado.";
     public const string NADA_PARA_ENVIAR = "Não há itens novos para enviar.";
+    public const string QUANTIDADE_A_PAGAR_INVALIDA = "Quantidade a pagar inválida para o item.";
     public const string NADA_NA_COZINHA = "Não há itens aguardando na cozinha.";
     public const string COMANDA_CANCELADA_SEM_COZINHA = "Comanda cancelada: não há pedido para marcar como pronto.";
     public const string NADA_ENVIADO = "Nenhum item foi enviado para a cozinha ainda.";
