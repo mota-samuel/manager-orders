@@ -585,6 +585,9 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
                     b.Property<decimal>("Preco")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("PrecoLivre")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CategoriaId");

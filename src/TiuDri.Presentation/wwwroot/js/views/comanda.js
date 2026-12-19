@@ -160,7 +160,7 @@ function escolherProduto(c) {
       .flatMap(cat => cat.produtos)
       .filter(p => !termo || p.nome.toLowerCase().includes(termo));
     encher(grade, ...(produtos.length
-      ? produtos.map(p => semOpcoes(p)
+      ? produtos.map(p => semOpcoes(p) && !p.precoLivre
         // Sem ingredientes nem adicionais (bebidas, porções): 1 toque já lança; ⚙ abre as opções.
         ? h('div', { class: 'produto-rapido' },
           h('button', { class: 'produto', onclick: e => adicionarRapido(c, p, e.currentTarget) },
@@ -170,7 +170,7 @@ function escolherProduto(c) {
           h('button', { class: 'produto-opcoes', 'aria-label': `Opções de ${p.nome}`, title: 'Quantidade, observação…', onclick: () => opcoesItem(c, p) }, '⚙'))
         : h('button', { class: 'produto', onclick: () => opcoesItem(c, p) },
           h('span', { class: 'produto-nome' }, p.nome),
-          h('span', { class: 'produto-preco' }, moeda(p.preco))))
+          h('span', { class: 'produto-preco' }, p.precoLivre ? '💲 digitar valor' : moeda(p.preco))))
       : [h('p', { class: 'vazio' }, cardapio.length ? 'Nenhum produto encontrado.' : 'Cardápio vazio. Cadastre produtos em "Cardápio".')]));
   };
   const desenharAbas = () => encher(abas, 
@@ -235,7 +235,13 @@ function opcoesItem(c, produto, existente) {
   const qtdEl = h('span', { class: 'qtd' }, qtd);
   const botao = h('button', { class: 'btn primario', onclick: () => salvar() });
 
-  const precoBase = existente ? existente.precoUnitario : produto.preco;
+  // Preço livre ("Diversos"): o atendente digita o valor de uma unidade.
+  const livre = !!produto?.precoLivre;
+  let precoBase = existente ? existente.precoUnitario : produto.preco;
+  const valorLivre = h('input', { type: 'text', inputmode: 'decimal', class: 'valor-grande', placeholder: '0,00',
+    value: livre && precoBase > 0 ? valorParaCampo(precoBase) : '' });
+  valorLivre.addEventListener('input', () => { const v = lerValor(valorLivre.value); precoBase = v > 0 ? v : 0; atualizar(); });
+  if (livre) obs.placeholder = 'O que é? Ex.: bala, cigarro, lanche fora do cardápio…';
   // Na edição, adicional que já estava mantém o preço original.
   const precoAdicional = a => existente?.adicionais.find(x => x.nome === a.nome)?.preco ?? a.preco;
   const removidos = () => ingredientes.filter(i => tirados.has(i.id));
@@ -269,6 +275,7 @@ function opcoesItem(c, produto, existente) {
       h('legend', {}, 'Quando entregar a bebida?'),
       h('div', { class: 'segmentos' }, botoesEntrega),
       h('small', { class: 'sutil' }, 'Agora: sai um cupom só de bebidas. Junto: vai no cupom da cozinha, com o lanche.')) : null,
+    livre ? campo('Valor (R$)', valorLivre, 'Valor de uma unidade.') : null,
     h('div', { class: 'stepper' },
       h('button', { class: 'btn', onclick: () => { if (qtd > 1) { qtd--; atualizar(); } } }, '−'),
       qtdEl,
@@ -281,11 +288,12 @@ function opcoesItem(c, produto, existente) {
     adicionais.length ? h('details', { class: 'adicionais', open: colocados.size > 0 },
       resumoAdicionais,
       listaAdicionais(adicionais, colocados, atualizar, precoAdicional)) : null,
-    campo('Observação', obs),
+    campo(livre ? 'Descrição / observação' : 'Observação', obs),
     h('fieldset', {}, h('legend', {}, 'Este item é para'), consumo.el),
     existente?.status === 'Enviado' ? h('p', { class: 'aviso' }, 'Este item já está na cozinha: ao salvar, será impresso um aviso de ALTERAÇÃO.') : null);
 
   const salvar = () => ocupado(botao, async () => {
+    if (livre && !(lerValor(valorLivre.value) > 0)) { toast('Digite o valor do item.', 'aviso'); valorLivre.focus(); return; }
     // Tirou ingrediente e colocou adicional: o atendente avalia quanto cobrar.
     let ajusteTroca = 0;
     if (!produto) ajusteTroca = null;
@@ -305,6 +313,7 @@ function opcoesItem(c, produto, existente) {
       ajusteTroca,
       entregarAgora: podeEscolherEntrega ? entregarAgora : null,
       consumo: consumo.valor(),
+      valor: livre ? lerValor(valorLivre.value) : null,
     };
     const r = existente
       ? await tentar(() => api.put(`/comandas/${c.id}/itens/${existente.id}`, corpo))
@@ -318,6 +327,7 @@ function opcoesItem(c, produto, existente) {
   atualizar();
   const j = janela(existente ? `Editar · ${existente.nomeProduto}` : produto.nome, conteudo,
     [h('button', { class: 'btn', onclick: () => j.fechar() }, 'Cancelar'), botao]);
+  if (livre) setTimeout(() => valorLivre.focus(), 50);
 }
 
 /**

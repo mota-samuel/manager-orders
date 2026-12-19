@@ -12,4 +12,6 @@ namespace TiuDri.Communication.Requests;
 /// <paramref name="Consumo"/>: comer aqui/levar/retirada só deste item; igual ao da comanda = segue a comanda; nulo = mantém.
 /// </summary>
 public record RequestItemJson(int ProdutoId, int Quantidade, string? Observacao, List<int>? SemIngredienteIds, List<int>? AdicionalIds,
-    decimal? AjusteTroca = null, bool? EntregarAgora = null, FormaConsumo? Consumo = null);
+    decimal? AjusteTroca = null, bool? EntregarAgora = null, FormaConsumo? Consumo = null,
+    // Preço de uma unidade, só para produto de preço livre ("Diversos").
+    decimal? Valor = null);

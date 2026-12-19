@@ -57,7 +57,7 @@ function listaProdutos(d) {
   const linha = p => h('button', { class: 'tabela-linha' + (p.ativo ? '' : ' inativo'), onclick: () => formProduto(p, d) },
     h('strong', {}, p.nome),
     h('span', { class: 'sutil' }, [
-      moeda(p.preco),
+      p.precoLivre ? 'valor digitado na hora' : moeda(p.preco),
       p.ingredienteIds.length && `${p.ingredienteIds.length} ingred.`,
       p.adicionalIds.length && `${p.adicionalIds.length} adicionais`,
       !p.ativo && 'inativo',
@@ -94,6 +94,8 @@ function formProduto(p, d) {
   const categoria = h('select', {}, d.categorias.map(c => h('option', { value: c.id, selected: p?.categoriaId === c.id }, c.nome)));
   const descricao = h('input', { type: 'text', value: p?.descricao ?? '', maxlength: 300 });
   const ativo = h('input', { type: 'checkbox', checked: p ? p.ativo : true });
+  // "Diversos": o atendente digita o valor ao lançar (o preço aqui, se houver, é só sugestão).
+  const livre = h('input', { type: 'checkbox', checked: !!p?.precoLivre });
 
   // Listas de marcação com opção de criar na hora.
   // Ingredientes: id → quantidade no produto (Hambúrguer Duplo = 2 hambúrgueres).
@@ -151,15 +153,17 @@ function formProduto(p, d) {
     campo('Categoria', categoria),
     campo('Descrição (opcional)', descricao),
     h('label', { class: 'check' }, ativo, 'Ativo (aparece na tela de pedidos)'),
+    h('label', { class: 'check' }, livre, 'Preço livre: digitar o valor ao lançar (ex.: Diversos). Não aparece no pedido pelo celular.'),
     h('fieldset', { class: 'inteiro' }, h('legend', {}, 'Ingredientes (o atendente pode retirar: "sem cebola")'),
       h('small', { class: 'sutil' }, 'Leva mais de um (ex.: Duplo = 2× Hambúrguer)? Escolha a quantidade ao lado: o cliente pode tirar 1 ou todos.'),
       caixaIng, criarRapido('ing')),
     h('fieldset', { class: 'inteiro' }, h('legend', {}, 'Adicionais pagos permitidos'), caixaAd, criarRapido('ad'))),
   {
     salvar: async () => {
-      const v = lerPreco(preco); if (v === null) return false;
+      const v = livre.checked && !preco.value.trim() ? 0 : lerPreco(preco); if (v === null) return false;
       return salvarVia(p?.id, '/produtos', {
         nome: nome.value, preco: v, categoriaId: Number(categoria.value), descricao: descricao.value, ativo: ativo.checked,
+        precoLivre: livre.checked,
         ingredienteIds: [...marcados.ing.keys()], adicionalIds: [...marcados.ad],
         ingredientes: [...marcados.ing].map(([ingredienteId, quantidade]) => ({ ingredienteId, quantidade })),
       });

@@ -14,6 +14,8 @@ public class Produto : Entidade
     public int CategoriaId { get; private set; }
     public Categoria? Categoria { get; private set; }
     public bool Ativo { get; private set; } = true;
+    /// <summary>Valor digitado na hora de lançar (ex.: "Diversos"); <see cref="Preco"/> é só uma sugestão.</summary>
+    public bool PrecoLivre { get; private set; }
     /// <summary>Ingredientes que podem ser retirados pelo cliente, com a quantidade de cada um.</summary>
     public IReadOnlyCollection<ProdutoIngrediente> Ingredientes => _ingredientes;
     /// <summary>Adicionais pagos permitidos neste produto.</summary>
@@ -21,11 +23,12 @@ public class Produto : Entidade
 
     private Produto() { }
 
-    public Produto(string nome, string? descricao, decimal preco, int categoriaId, bool ativo)
-        => Atualizar(nome, descricao, preco, categoriaId, ativo);
+    public Produto(string nome, string? descricao, decimal preco, int categoriaId, bool ativo, bool precoLivre = false)
+        => Atualizar(nome, descricao, preco, categoriaId, ativo, precoLivre);
 
-    public void Atualizar(string nome, string? descricao, decimal preco, int categoriaId, bool ativo)
+    public void Atualizar(string nome, string? descricao, decimal preco, int categoriaId, bool ativo, bool precoLivre = false)
     {
+        PrecoLivre = precoLivre;
         Nome = Guarda.Texto(nome, 80, MensagensDeErro.NOME_OBRIGATORIO);
         Descricao = Guarda.TextoOpcional(descricao, 300);
         Preco = Guarda.Preco(preco);

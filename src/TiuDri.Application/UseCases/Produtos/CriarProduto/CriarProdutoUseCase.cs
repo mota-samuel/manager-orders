@@ -9,7 +9,7 @@ public class CriarProdutoUseCase(
         new ProdutoValidator().ValidarOuLancar(request);
         if (!await categorias.Existe(request.CategoriaId)) throw new RegraDeNegocioException(MensagensDeErro.CATEGORIA_OBRIGATORIA);
 
-        var produto = new Produto(request.Nome!, request.Descricao, request.Preco, request.CategoriaId, request.Ativo);
+        var produto = new Produto(request.Nome!, request.Descricao, request.Preco, request.CategoriaId, request.Ativo, request.PrecoLivre);
         produto.DefinirIngredientes(await ComposicaoDoProduto.Montar(request, ingredientes));
         produto.DefinirAdicionais(await adicionais.PorIds(request.AdicionalIds ?? []));
         await produtos.Adicionar(produto);

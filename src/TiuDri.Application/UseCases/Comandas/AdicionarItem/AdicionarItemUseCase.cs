@@ -13,7 +13,7 @@ public class AdicionarItemUseCase(
 
         comanda.AdicionarItem(produto,
             new OpcoesDoItem(request.Quantidade, request.Observacao, request.SemIngredienteIds ?? [], request.AdicionalIds ?? [], request.AjusteTroca ?? 0, request.EntregarAgora ?? false,
-                request.Consumo.ParaDominio()),
+                request.Consumo.ParaDominio(), request.Valor),
             usuario.Obter().Nome, relogio.Agora);
         await unitOfWork.Commit();
         notificador.Publicar(Eventos.Comandas);

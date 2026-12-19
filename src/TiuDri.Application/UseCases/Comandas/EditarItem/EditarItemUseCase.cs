@@ -17,7 +17,7 @@ public class EditarItemUseCase(
 
         var alteracao = comanda.EditarItem(itemId, produto,
             new OpcoesDoItem(request.Quantidade, request.Observacao, request.SemIngredienteIds, request.AdicionalIds, request.AjusteTroca, request.EntregarAgora,
-                request.Consumo.ParaDominio()));
+                request.Consumo.ParaDominio(), request.Valor));
         await unitOfWork.Commit();
         notificador.Publicar(Eventos.Comandas);
 

@@ -79,7 +79,8 @@ public class ItemComanda : Entidade
         if (!produto.Ativo) throw new RegraDeNegocioException(MensagensDeErro.PRODUTO_INATIVO);
         ProdutoId = produto.Id;
         NomeProduto = produto.Nome;
-        PrecoUnitario = produto.Preco;
+        // Preço livre: começa zerado e só vale o valor digitado (o preço do cadastro é só sugestão na tela).
+        PrecoUnitario = produto.PrecoLivre ? 0 : produto.Preco;
         Bebida = produto.Categoria?.Bebida ?? false;
         LancadoPor = lancadoPor;
         LancadoEm = agora;
@@ -104,6 +105,17 @@ public class ItemComanda : Entidade
         var colocar = (opcoes.AdicionalIds ?? []).GroupBy(id => id).ToDictionary(g => g.Key, g => g.Count());
         if (colocar.Values.Any(n => n > ItemAdicional.QuantidadeMaxima))
             throw new RegraDeNegocioException(MensagensDeErro.QUANTIDADE_ADICIONAL_INVALIDA);
+
+        if (produto.PrecoLivre)
+        {
+            // "Diversos": o atendente digita o valor; sem valor só na edição (mantém o que já estava).
+            if (opcoes.Valor is decimal valor)
+            {
+                if (valor <= 0) throw new RegraDeNegocioException(MensagensDeErro.VALOR_DIVERSOS_OBRIGATORIO);
+                PrecoUnitario = Guarda.Preco(valor);
+            }
+            else if (PrecoUnitario <= 0) throw new RegraDeNegocioException(MensagensDeErro.VALOR_DIVERSOS_OBRIGATORIO);
+        }
 
         Quantidade = opcoes.Quantidade;
         Observacao = Guarda.TextoOpcional(opcoes.Observacao, 200);

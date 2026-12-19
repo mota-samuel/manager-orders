@@ -12,7 +12,7 @@ public class AtualizarProdutoUseCase(
         var produto = await produtos.PorId(id) ?? throw new NotFoundException(MensagensDeErro.PRODUTO_NAO_ENCONTRADO);
         if (!await categorias.Existe(request.CategoriaId)) throw new RegraDeNegocioException(MensagensDeErro.CATEGORIA_OBRIGATORIA);
 
-        produto.Atualizar(request.Nome!, request.Descricao, request.Preco, request.CategoriaId, request.Ativo);
+        produto.Atualizar(request.Nome!, request.Descricao, request.Preco, request.CategoriaId, request.Ativo, request.PrecoLivre);
         produto.DefinirIngredientes(await ComposicaoDoProduto.Montar(request, ingredientes));
         produto.DefinirAdicionais(await adicionais.PorIds(request.AdicionalIds ?? []));
         await unitOfWork.Commit();
