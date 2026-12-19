@@ -53,6 +53,7 @@ public class ItemComandaConfiguration : IEntityTypeConfiguration<ItemComanda>
     public void Configure(EntityTypeBuilder<ItemComanda> b)
     {
         b.ToTable("ItensComanda");
+        b.HasIndex(i => i.EnviadoEm);   // histórico do modelo de tempo de cozinha
         b.Ignore(i => i.Total).Ignore(i => i.PrecoUnitarioFinal).Ignore(i => i.ValorAdicionais).Ignore(i => i.TemTroca).Ignore(i => i.Pago).Ignore(i => i.DescontoRetirada).Ignore(i => i.NaCozinha);
         b.OwnsMany(i => i.Retirados, r => r.ToJson());
         // Adicionais cobrados ficam numa coluna JSON dentro do próprio item.

@@ -2,7 +2,7 @@ import { api, tentar } from '../api.js';
 import { h, moeda, lerValor, valorParaCampo, campo, toast, avisarImpressao, ocupado, encher, temTeclado } from '../ui.js';
 import { etiquetaConsumo } from '../consumo.js';
 import { mostrarPix } from '../pix.js';
-import { previsao, minutos, contarLanches } from '../cozinha.js';
+import { previsao, contarLanches, textoPrevisao } from '../cozinha.js';
 
 const FORMAS = [
   { id: 'Dinheiro', rotulo: '💵 Dinheiro', tecla: 'D' },
@@ -166,7 +166,7 @@ export async function render(app, id) {
       // Pagou antes (balcão): o que não foi para a cozinha vai agora, com PAGO no cupom.
       modo === 'conta' && pendentes ? h('p', { class: 'aviso pago-antes' },
         `🍳 ${pendentes} item(ns) ainda não foram para a cozinha: saem ao confirmar, com PAGO no cupom.`,
-        prev ? h('strong', {}, ` Previsão: ~${minutos(prev)}.`) : null) : null);
+        prev ? h('strong', {}, ` Previsão: ${textoPrevisao(painel.cozinha, lanchesNovos)}.`) : null) : null);
     desenharDivisao(k.total);
     encher(lista, ...pagamentos.map((p, idx) => h('div', { class: 'pagamento' },
       h('span', {}, rotuloForma(p.forma)),

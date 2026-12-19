@@ -489,6 +489,8 @@ namespace TiuDri.Infrastructure.DataAccess.Migrations
 
                     b.HasIndex("ComandaId");
 
+                    b.HasIndex("EnviadoEm");
+
                     b.ToTable("ItensComanda", (string)null);
                 });
 

@@ -1,6 +1,6 @@
 import { api, tentar } from '../api.js';
 import { h, moeda, hora, janela, campo, ocupado, encher, toast } from '../ui.js';
-import { minutos } from '../cozinha.js';
+import { minutos, textoPrevisao } from '../cozinha.js';
 import { CHAVE_ABRIR_CARDAPIO } from './comanda.js';
 import { seletorConsumo, etiquetaConsumo } from '../consumo.js';
 
@@ -54,16 +54,31 @@ async function pronto(botao, id) {
   if (r) { toast(`Pronto: ${r.identificacao}`); desenhar(); }
 }
 
+/** Pelo modelo: quanto falta para ficar pronto, ou quanto já passou do previsto. */
+function restante(p) {
+  if (!p.previstoEm) return null;
+  const falta = Math.round((new Date(p.previstoEm) - Date.now()) / 60000);
+  return falta >= 0
+    ? h('small', { class: 'sutil' }, ` · falta ~${minutos(falta)}`)
+    : h('small', { class: 'atrasado' }, ` · ${minutos(-falta)} além do previsto`);
+}
+
 /** Tempo médio por lanche, previsão de um pedido novo e a fila da cozinha (com botão Pronto). */
 function blocoCozinha(dados) {
   const k = dados.cozinha;
   if (!k) return null;
-  const media = k.minutosPorLanche != null
+  const n = v => String(Math.round(v * 10) / 10).replace('.', ',');
+  const media = k.modelo || k.minutosPorLanche != null
     ? h('div', { class: 'cozinha-tempo' },
-        h('span', {}, '⏱ ', h('strong', {}, `${String(k.minutosPorLanche).replace('.', ',')} min`), ' por lanche'),
+        k.modelo
+          ? h('span', {}, '⏱ ', h('strong', {}, `${n(k.modelo.tempoFixo)} min`), ' + ', h('strong', {}, n(k.modelo.porLanche)), ' por lanche',
+              k.modelo.porLancheNaFila > 0 ? [' + ', h('strong', {}, n(k.modelo.porLancheNaFila)), ' por lanche na fila'] : null)
+          : h('span', {}, '⏱ ', h('strong', {}, `${n(k.minutosPorLanche)} min`), ' por lanche'),
         h('span', {}, '🍳 ', h('strong', {}, k.lanchesNaFila), k.lanchesNaFila === 1 ? ' lanche na fila' : ' lanches na fila'),
-        h('span', {}, 'Pedido novo (1 lanche): ', h('strong', {}, `~${minutos(k.previsaoUmLanche)}`)),
-        h('small', { class: 'sutil' }, `média de ${k.pedidosConsiderados} pedido(s) ${k.soDoDia ? 'de hoje' : 'das últimas 2 h'}`))
+        h('span', {}, 'Pedido novo (1 lanche): ', h('strong', {}, textoPrevisao(k, 1))),
+        h('small', { class: 'sutil' }, k.modelo
+          ? `previsão estatística com ${k.modelo.pedidos} pedidos (últimos 60 dias, recentes pesam mais); "até" = 8 em cada 10 saem antes`
+          : `média de ${k.pedidosConsiderados} pedido(s) ${k.soDoDia ? 'de hoje' : 'das últimas 2 h'} · com 20 pedidos prontos a previsão fica mais precisa`))
     : h('div', { class: 'cozinha-tempo' }, h('small', { class: 'sutil' },
         '⏱ O tempo médio aparece depois que os primeiros pedidos forem marcados como ✓ Pronto.'));
   return h('section', { class: 'cozinha' },
@@ -72,7 +87,8 @@ function blocoCozinha(dados) {
       h('a', { class: 'fila-texto', href: `#/comanda/${p.comandaId}` },
         h('strong', {}, p.identificacao),
         p.contaFechada ? h('span', { class: 'etiqueta caixa' }, 'PAGO') : null,
-        h('small', { class: 'sutil' }, ` ${p.lanches} ${p.lanches === 1 ? 'lanche' : 'lanches'} · há ${ha(p.enviadoEm)}`)),
+        h('small', { class: 'sutil' }, ` ${p.lanches} ${p.lanches === 1 ? 'lanche' : 'lanches'} · há ${ha(p.enviadoEm)}`),
+        restante(p)),
       h('button', { class: 'btn sucesso', onclick: e => pronto(e.currentTarget, p.comandaId) }, '✓ Pronto'))));
 }
 

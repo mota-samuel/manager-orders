@@ -494,3 +494,4 @@ button.usuario:hover { background: rgba(255,255,255,.12); }
 .item-unidades { display: grid; }
 .pagar-unidades { padding: 0 0 .35rem 2rem; align-items: center; }
 .pagar-unidades .qtd { min-width: 4.5rem; text-align: center; font-size: 1.1rem; }
+.atrasado { color: #b3261e; font-weight: 700; }

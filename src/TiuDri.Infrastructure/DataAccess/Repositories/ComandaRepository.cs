@@ -1,3 +1,4 @@
+using TiuDri.Domain.Services.Cozinha;
 using Microsoft.EntityFrameworkCore;
 using TiuDri.Domain.Entities;
 using TiuDri.Domain.Enums;
@@ -19,6 +20,12 @@ public class ComandaRepository(TiuDriDbContext db) : IComandaRepository
 
     public Task<List<Comanda>> ComEnviosDesde(DateTime desde) => Completas.AsNoTracking()
         .Where(c => c.Status != StatusComanda.Cancelada && c.Itens.Any(i => i.EnviadoEm >= desde))
+        .ToListAsync();
+
+    public Task<List<ItemEnviado>> LanchesEnviadosDesde(DateTime desde) => db.Set<ItemComanda>().AsNoTracking()
+        .Where(i => i.Status == StatusItem.Enviado && !i.Bebida && i.EnviadoEm >= desde
+            && db.Comandas.Any(c => c.Id == i.ComandaId && c.Status != StatusComanda.Cancelada))
+        .Select(i => new ItemEnviado(i.ComandaId, i.EnviadoEm!.Value, i.ProntoEm, i.Quantidade))
         .ToListAsync();
 
     public Task<int?> MaiorMesaEmUso() => db.Comandas

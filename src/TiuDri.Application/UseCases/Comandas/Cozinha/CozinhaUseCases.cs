@@ -22,8 +22,23 @@ public class ObterTempoDeCozinhaUseCase(IComandaRepository comandas, IRelogio re
         var agora = relogio.Agora;
         // Pedido pronto agora pode ter sido enviado até 2 h antes do começo da janela.
         var e = TempoDeCozinha.Calcular(await comandas.ComEnviosDesde(TempoDeCozinha.Desde(agora) - TempoDeCozinha.MaiorTempoValido), agora);
-        return new(e.MinutosPorLanche, e.PisoMinutos, e.PedidosConsiderados, e.SoDoDia, e.LanchesNaFila, e.PrevisaoMinutos(1),
-            e.Fila.Select(p => new ResponsePedidoNaFilaJson(p.ComandaId, p.Identificacao, p.ContaFechada, p.EnviadoEm, p.Lanches)).ToList());
+
+        // Modelo estatístico com o histórico (60 dias); sem pedidos suficientes, fica a média simples.
+        var itens = await comandas.LanchesEnviadosDesde(agora - ModeloDeTempo.Historico);
+        var modelo = ModeloDeTempo.Ajustar(ModeloDeTempo.MontarHistorico(itens), agora);
+        var envios = ModeloDeTempo.Envios(itens);
+        DateTime? PrevistoEm(PedidoNaFila p)
+        {
+            if (modelo is null) return null;
+            var k = envios.FindIndex(x => x.ComandaId == p.ComandaId && x.EnviadoEm == p.EnviadoEm);
+            return p.EnviadoEm.AddMinutes(modelo.Prever(p.Lanches, k < 0 ? 0 : ModeloDeTempo.FilaNoEnvio(envios, k)));
+        }
+
+        return new(e.MinutosPorLanche, e.PisoMinutos, e.PedidosConsiderados, e.SoDoDia, e.LanchesNaFila,
+            modelo?.Prever(1, e.LanchesNaFila) ?? e.PrevisaoMinutos(1),
+            e.Fila.Select(p => new ResponsePedidoNaFilaJson(p.ComandaId, p.Identificacao, p.ContaFechada, p.EnviadoEm, p.Lanches, PrevistoEm(p))).ToList(),
+            modelo is null ? null : new ResponseModeloTempoJson(modelo.TempoFixo, modelo.PorLanche, modelo.PorLancheNaFila, modelo.Margem80, modelo.Pedidos),
+            modelo?.Ate(1, e.LanchesNaFila));
     }
 }
 

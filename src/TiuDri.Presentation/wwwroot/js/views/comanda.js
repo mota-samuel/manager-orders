@@ -2,7 +2,7 @@ import { api, tentar } from '../api.js';
 import { chipsIngredientes, idsTirados, descontoTotal, textoRetirada, listaAdicionais, idsRepetidos, textoAdicional } from '../ingredientes.js';
 import { ehCaixa } from '../app.js';
 import { seletorConsumo, etiquetaConsumo, ROTULO_CONSUMO } from '../consumo.js';
-import { previsao, minutos, contarLanches } from '../cozinha.js';
+import { previsao, minutos, contarLanches, textoPrevisao, explicacao } from '../cozinha.js';
 import { h, moeda, hora, dataHora, janela, campo, confirmar, perguntar, toast, avisarImpressao, ocupado, encher, lerValor, valorParaCampo } from '../ui.js';
 
 /** Painel avisa a comanda recém-aberta de uma mesa para já abrir o cardápio (menos toques para o garçom). */
@@ -475,8 +475,8 @@ function blocoCozinha(c, cozinha) {
         h('small', { class: 'sutil' }, ` há ${minutos(minDesde(desde))}`)),
       h('button', { class: 'btn sucesso', onclick: e => marcarPronto(e.currentTarget, c) }, '✓ Pronto')) : null,
     prev ? h('div', { class: 'previsao' },
-      `⏱ Se enviar agora: ~${minutos(prev)}`,
-      h('small', { class: 'sutil' }, ` (${cozinha.lanchesNaFila} na fila + ${novos} deste pedido × ${String(cozinha.minutosPorLanche).replace('.', ',')} min)`)) : null);
+      `⏱ Se enviar agora: ${textoPrevisao(cozinha, novos)}`,
+      h('small', { class: 'sutil' }, ` (${explicacao(cozinha, novos)})`)) : null);
 }
 
 async function marcarPronto(botao, c) {
